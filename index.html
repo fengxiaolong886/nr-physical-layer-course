@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="NR 物理层第 01 课。跟随一次下行传输，读懂 NR 无线接口、控制面、用户面和协议栈。">
+  <title>第 01 课 · NR 无线接口与协议栈</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</span>
+      <span class="edition">第 01 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">NR 物理层知识框架</p>
+        <h1>NR 无线接口<br class="narrow-break">与协议栈</h1>
+        <p class="dek">一段下行数据怎样从基站到达手机？<br class="narrow-break">顺着这次传输，看清各协议层的分工。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+
+      <figure class="figure overview">
+        <div class="cover-air" aria-hidden="true">
+          <div class="cover-endpoint">
+            <div class="endpoint-illustration"><div class="tower"><i></i><b></b></div></div>
+            <strong>基站</strong><span>gNB</span>
+          </div>
+          <div class="cover-link"><strong>NR 无线接口</strong><span>Uu</span><div class="signal-track"><i></i><i></i><i></i><i></i><i></i></div><small>下行数据</small></div>
+          <div class="cover-endpoint">
+            <div class="endpoint-illustration"><div class="handset"><i></i><b></b></div></div>
+            <strong>终端</strong><span>UE</span>
+          </div>
+        </div>
+        <figcaption><span>图 1</span> 基站和终端各有一套协议栈。它们通过 Uu 接口收发无线信号。</figcaption>
+      </figure>
+
+      <nav class="reading-nav" aria-label="本课目录">
+        <a href="#stack"><span>1</span>协议栈</a>
+        <a href="#packet"><span>2</span>数据分段</a>
+        <a href="#transmission"><span>3</span>下行传输</a>
+        <a href="#recovery"><span>4</span>重传与恢复</a>
+      </nav>
+
+      <section class="reading-section" id="stack" aria-labelledby="stack-heading">
+        <h2 id="stack-heading"><span>1</span>协议栈里有两条路</h2>
+        <p>NR（New Radio，5G 新空口）连接 NR 基站（NR Base Station，gNB）与用户设备（User Equipment，UE）。基站发往终端是下行（Downlink），终端发往基站是上行（Uplink）。</p>
+        <p>手机收取业务数据之前，双方要先建立无线连接、配置承载和资源。传业务数据的路径叫<strong>用户面（User Plane）</strong>，传连接与配置等信令的路径叫<strong>控制面（Control Plane）</strong>。</p>
+
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>基站发送侧的两条路径</strong><span>箭头表示向下交付</span></div>
+          <div class="stack-diagram" role="img" aria-label="用户面经 SDAP、PDCP、RLC 到 MAC。控制面经 RRC、PDCP、RLC 到 MAC。MAC 将传输块交给 PHY 后经空口发送。">
+            <div class="stack-lanes">
+              <div class="stack-lane data-lane">
+                <b class="lane-title">用户面</b>
+                <div class="stack-item"><strong>SDAP</strong><span>业务流选承载</span></div>
+                <div class="stack-link"><small>数据无线承载</small></div>
+                <div class="stack-item"><strong>PDCP</strong><span>用户数据</span></div>
+                <div class="stack-link"></div>
+                <div class="stack-item"><strong>RLC</strong><span>数据承载</span></div>
+              </div>
+              <div class="stack-lane control-lane">
+                <b class="lane-title">控制面</b>
+                <div class="stack-item"><strong>RRC</strong><span>生成配置消息</span></div>
+                <div class="stack-link"><small>信令无线承载</small></div>
+                <div class="stack-item"><strong>PDCP</strong><span>信令数据</span></div>
+                <div class="stack-link"></div>
+                <div class="stack-item"><strong>RLC</strong><span>信令承载</span></div>
+              </div>
+            </div>
+            <div class="stack-join" aria-hidden="true"><i></i><i></i></div>
+            <div class="common-lane">
+              <div class="stack-item"><strong>MAC</strong><span>组织本次传输</span></div>
+              <div class="stack-link"><small>传输块</small></div>
+              <div class="stack-item"><strong>PHY</strong><span>生成空口波形</span></div>
+              <div class="stack-link air"></div>
+              <div class="air-label">Uu <span>→</span> 终端</div>
+            </div>
+          </div>
+          <figcaption><span>图 2</span> 两条路径在上层有各自的承载状态，在下层共用 MAC 和 PHY。终端从 PHY 开始向上处理。</figcaption>
+        </figure>
+
+        <p>无线资源控制（Radio Resource Control，RRC）发送连接、承载和资源配置。业务数据适配协议（Service Data Adaptation Protocol，SDAP）按业务流选择数据无线承载（Data Radio Bearer，DRB）。已建立连接中的 RRC 消息通常沿相应的信令无线承载（Signalling Radio Bearer，SRB）传送。</p>
+        <dl class="layer-explanations">
+          <div><dt><b>PDCP</b><span>分组数据汇聚协议</span></dt><dd lang="en" class="english">Packet Data Convergence Protocol</dd><dd>为承载上的数据维护序号，按配置执行加密等安全处理。</dd></div>
+          <div><dt><b>RLC</b><span>无线链路控制</span></dt><dd lang="en" class="english">Radio Link Control</dd><dd>一次装不下时，将数据分段。接收端把各段重新拼成完整的数据单元。</dd></div>
+          <div><dt><b>MAC</b><span>媒体接入控制</span></dt><dd lang="en" class="english">Medium Access Control</dd><dd>从各逻辑信道取出本次要发的数据，用子头标明归属，装进传输块（Transport Block，TB）。</dd></div>
+          <div><dt><b>PHY</b><span>物理层</span></dt><dd lang="en" class="english">Physical Layer</dd><dd>给传输块添加校验，编码、调制并映射到时频资源。接收端从波形恢复比特。</dd></div>
+        </dl>
+        <p class="margin-note">图 2 画的是独立组网中已建立连接的常见路径。初始接入时，部分 RRC 消息经 SRB0 直接交给 RLC，再由 MAC 和 PHY 发送。</p>
+      </section>
+
+      <section class="reading-section" id="packet" aria-labelledby="packet-heading">
+        <h2 id="packet-heading"><span>2</span>一个业务包可能分两次送达</h2>
+        <p>设基站收到一个要发往手机的互联网协议数据包（Internet Protocol packet，IP 包）。SDAP 选好数据承载，PDCP 完成本层处理，再把数据交给 RLC。</p>
+        <p>此时如果本次可用字节数不足，RLC 可以先送分段 A，下次再送分段 B。两次传输各自以传输块为单位。接收端 RLC 要等所需分段到齐，才会把完整数据交给 PDCP。</p>
+
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一段数据的两次传输</strong></div>
+          <div class="packet-diagram">
+            <div class="packet-stage"><span class="stage-label">PDCP 交给 RLC</span><div class="piece-bar original-piece"><i>头</i><b>一个待传的数据单元</b></div></div>
+            <div class="packet-arrow"><span>RLC 分段</span></div>
+            <div class="packet-stage"><span class="stage-label">分别装入两个传输块</span><div class="packet-pair"><div><small>传输块 1</small><div class="piece-bar piece-a"><i>封装</i><b>分段 A</b></div></div><div><small>传输块 2</small><div class="piece-bar piece-b"><i>封装</i><b>分段 B</b></div></div></div></div>
+            <div class="packet-arrow"><span>终端 RLC 重组</span></div>
+            <div class="packet-stage"><span class="stage-label">A、B 齐全后交给 PDCP</span><div class="piece-bar joined-piece"><i>原头</i><b>A</b><b>B</b></div></div>
+          </div>
+          <figcaption><span>图 3</span> 两个传输块可以分别译码成功。只有 A 到达时，原来的上层数据仍未收齐。方块长度用于示意。</figcaption>
+        </figure>
+
+        <p>从 PDCP 看，交出去的是它组织好的<strong>协议数据单元（Protocol Data Unit，PDU）</strong>。从 RLC 看，收到的同一段字节是它要为上层传送的<strong>服务数据单元（Service Data Unit，SDU）</strong>。带上层名，就能看出两个名字描述的是哪个接口。</p>
+        <p>RLC 与 MAC 之间通过逻辑信道（Logical Channel）交付数据。一个传输块可以装下某个业务包的一段，也可以装入来自多条逻辑信道的数据。终端 MAC 根据子头分送，RLC 再按各自的承载状态处理。</p>
+      </section>
+
+      <section class="reading-section" id="transmission" aria-labelledby="transmission-heading">
+        <h2 id="transmission-heading"><span>3</span>终端怎么知道去哪儿接收</h2>
+        <p>基站选中一片时频资源后，终端也必须找到同一片位置。两端先共享配置，基站再指明这一次怎么用。以下用两个连续的时隙（Slot）说明。</p>
+
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一次下行传输的时间线</strong><span>时间向下</span></div>
+          <ol class="signal-timeline">
+            <li class="control-step"><span class="event-time">先前配置</span><div><b>RRC 配置送达终端</b><small>两端知道资源范围及可选的时域位置。</small></div></li>
+            <li class="control-step"><span class="event-time">时隙 <i>n</i></span><div><b>PDCCH 发送本次 DCI</b><small>终端结合已有配置确定实际资源。</small></div></li>
+            <li class="data-step"><span class="event-time">时隙 <i>n</i>+1</span><div><b>PDSCH 发送数据</b><small>终端在被指派的位置接收波形。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收后</span><div><b>PHY、MAC、RLC 依次处理</b><small>恢复传输块、按信道分送、按需重组。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 前三行是基站到终端的空口传输。最后一行发生在终端内部。</figcaption>
+        </figure>
+
+        <p><strong>先定规则。</strong> RRC 为这个终端配置一个下行带宽部分（Bandwidth Part，BWP）。它已经激活，包含编号 0–47 的 48 个物理资源块（Physical Resource Block，PRB），子载波间隔为 30 kHz。时域候选表里有一项指定下一时隙的符号 0–13。</p>
+        <p><strong>再作指派。</strong> 基站的 MAC 侧调度选中这项时域候选，并给本次传输分配 PRB 8–31。基站在时隙 <i>n</i> 用物理下行控制信道（Physical Downlink Control Channel，PDCCH）把下行控制信息（Downlink Control Information，DCI）送给终端。</p>
+
+        <figure class="figure shaded resource-figure">
+          <div class="diagram-heading"><strong>同一个带宽部分内的一次指派</strong><span>数据时隙 <i>n</i>+1</span></div>
+          <div class="resource-diagram">
+            <span class="resource-y-title">频率 · PRB 编号</span>
+            <div class="resource-plot" role="img" aria-label="时域为符号 0 到 13，频域为 PRB 0 到 47。紫色区域为本次 PDSCH 的分配，占用连续的 PRB 8 到 31 和全部十四个符号。">
+              <span class="prb-index tick-47">47</span><span class="prb-index tick-31">31</span><span class="prb-index tick-8">8</span><span class="prb-index tick-0">0</span>
+              <div class="resource-allocation"><strong>本次 PDSCH</strong><span>24 个 PRB × 14 个符号</span></div>
+            </div>
+            <div class="resource-x-axis"><span>0</span><b>时间 · OFDM 符号</b><span>13</span></div>
+          </div>
+          <div class="resource-legend"><span><i></i>已激活 BWP</span><span><i></i>本次数据分配</span></div>
+          <figcaption><span>图 5</span> 浅蓝底是已经激活的频域范围。紫色是时隙 <i>n</i>+1 的分配，频域从 PRB 8 到 31，跨 14 个正交频分复用（Orthogonal Frequency Division Multiplexing，OFDM）符号。</figcaption>
+        </figure>
+
+        <p><strong>按指派收发。</strong> 下一时隙，基站 PHY 使用物理下行共享信道（Physical Downlink Shared Channel，PDSCH）发送数据。终端 PHY 在指定位置解调、译码，并用循环冗余校验（Cyclic Redundancy Check，CRC）检查传输块。校验通过后，数据由 MAC 分送给对应的 RLC。</p>
+        <p class="margin-note">如果下次改用 PRB 16–39，改变的是这一次的频域位置。它仍然占 24 个 PRB，可以沿用同一个 BWP 的编号规则与承载状态。</p>
+      </section>
+
+      <section class="reading-section" id="recovery" aria-labelledby="recovery-heading">
+        <h2 id="recovery-heading"><span>4</span>接收失败时，哪一层负责恢复</h2>
+        <p>若传输块校验失败，PHY 仍可保留软信息，即对编码比特取值的置信程度。同一 TB 后续重传时，混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）由 MAC 管理进程，PHY 合并对应位置的软信息后再译码。</p>
+        <p>在 RLC 确认模式（Acknowledged Mode，AM）下，如果接收端发现某个分段仍未到达，可以通过状态报告告知对端。重发的 RLC 分段随后可装进一个新组织的传输块。</p>
+
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两层关注不同的数据边界</strong></div>
+          <div class="recovery-diagram">
+            <div class="recovery-band harq-band"><div><span>HARQ</span><strong>追踪同一个传输块</strong></div><p><b>校验失败</b><i>→</i><b>同一 TB 重传</b><i>→</i><b>软合并再译码</b></p></div>
+            <div class="recovery-band rlc-band"><div><span>RLC AM</span><strong>追踪缺失的分段</strong></div><p><b>发现缺段</b><i>→</i><b>报告并重发</b><i>→</i><b>收齐后重组</b></p></div>
+          </div>
+          <figcaption><span>图 6</span> HARQ 利用同一传输块的多次观测。RLC AM 依据承载中缺失的数据做恢复。</figcaption>
+        </figure>
+      </section>
+
+      <section class="reading-section review" aria-labelledby="review-heading">
+        <h2 id="review-heading">读完想一想</h2>
+        <ol class="review-questions">
+          <li>第一份传输块通过校验，为什么终端可能仍无法交付原业务包？</li>
+          <li>谁配置时域候选？谁选中其中一项？终端依据什么执行？</li>
+          <li>将分配从 PRB 8–31 改到 PRB 16–39，哪些量发生变化？</li>
+          <li>译码失败和 RLC 缺段分别以什么数据为恢复单位？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol class="review-answers">
+          <li>第一个传输块可能只装了分段 A。RLC 还要收到 B 才能重组。</li>
+          <li>RRC 配置候选表，MAC 侧调度选中一项，终端 PHY 结合 DCI 和已有配置确定接收时刻。</li>
+          <li>频域位置改变。两次分配均为 24 个 PRB，BWP 与承载状态可以沿用。</li>
+          <li>HARQ 追踪传输块，RLC AM 追踪数据单元或分段。</li>
+        </ol>
+      </section>
+
+      <footer class="lesson-footer"><span>第 01 课 · NR 无线接口与协议栈</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
