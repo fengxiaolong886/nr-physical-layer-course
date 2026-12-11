@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="一边用稀疏校验方程恢复码块，一边把信息放进更可靠的合成位置。从两组可手算的例子读懂 NR 的两类编码。">
+  <title>第 16 课 · LDPC 与 Polar 编码原理</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 16 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">物理层数据处理</p>
+        <h1>LDPC 与 Polar<br class="narrow-break">编码原理</h1>
+        <p class="dek">一边用稀疏校验方程恢复码块，一边把信息放进更可靠的合成位置。从两组可手算的例子读懂 NR 的两类编码。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 17 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>LDPC</strong><span>用稀疏校验互相约束</span></div>
+          <div><strong>Polar</strong><span>在可靠位置放信息</span></div>
+          <div><strong>译码</strong><span>结合信道观测和约束</span></div>
+        </div>
+        <figcaption>图中的校验关系与冻结位都由收发双方共享。接收端把这些结构和软观测结合起来。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>稀疏校验</a>
+        <a href="#first-path"><span>2</span>NR LDPC</a>
+        <a href="#second-path"><span>3</span>信道极化</a>
+        <a href="#example"><span>4</span>使用位置</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>码块已经有 CRC，为什么还要再编码？CRC 可以检查结果，信道编码则在发送前加入可供译码利用的约束。接收端即使遇到个别位置不可靠，也能借助别的位置恢复信息。</p>
+<p>本课从<a href="../lesson-15/">第 15 课</a>的两个 LDPC 码块继续向下走，再用一个四位算例解释 Polar 编码。先把编码规则和接收端如何利用规则连起来，最后回到 NR 的共享数据与下行控制。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>LDPC 用一组稀疏方程约束编码比特</h2>
+        <p>低密度奇偶校验码（<strong>Low-Density Parity-Check Code，LDPC</strong>）用校验矩阵 <strong>H</strong> 描述比特之间的约束。每列对应一个编码位置，每行是一个异或方程。该行的 1 表示对应位置参与校验。编码器补上校验位，使整串满足 <strong>H·xᵀ = 0</strong>。运算按模 2 进行。</p>
+        <p>举一个五位的教学码。输入为 <strong>a、b、c</strong>，增加 <strong>p = a ⊕ b</strong> 和 <strong>q = b ⊕ c</strong>。固定 a、b、c = 1、0、1，得到 p = 1、q = 1。下面两行都要满足，参与的比特异或应为 0。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>五个比特共享两条校验关系</strong><span>1 表示参与</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="五个比特共享两条校验关系">
+              <thead><tr><th scope="col">校验矩阵 H</th><th scope="col">a</th><th scope="col">b</th><th scope="col">c</th><th scope="col">p</th><th scope="col">q</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">校验 1</th><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td></tr>
+              <tr><th scope="row">校验 2</th><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td></tr>
+              <tr><th scope="row">发送比特</th><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td></tr>
+              <tr><th scope="row">接收示意</th><td>1</td><td>？</td><td>1</td><td>1</td><td>1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 1</span> 两条校验都连到 b。若接收端缺少 b 的观测，可以用第一条方程恢复，再用第二条检查一致性。</figcaption>
+        </figure>
+
+        <p>设 b 被擦除，其余位都正确。第一条给出 <strong>b = a ⊕ p = 0</strong>，第二条也给出 <strong>b = c ⊕ q = 0</strong>。这个例子展示了信息如何从已观测的位置传给未知位置。</p>
+        <p>在实际接收机里，每个位置通常有一个软信息值，例如对数似然比（<strong>Log-Likelihood Ratio，LLR</strong>）。常见的 LDPC 译码器在比特节点和校验节点之间迭代更新可信度。校验只连接少量位置，所以每次更新只用到有限的邻居。多个校验能间接传播信息，但校验满足只说明候选序列符合约束。接收端还需按<a href="../lesson-15/">第 15 课</a>的规则做 CRC 检查。消息传递属于接收端实现，规范定义的是可互通的编码结构。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>NR 用基图和提升尺寸构造 LDPC 码</h2>
+        <p>基图规定哪些组之间相连。提升尺寸（<strong>Lifting Size，Z<sub>c</sub></strong>）把基图的一格展开为 Z<sub>c</sub> × Z<sub>c</sub> 的小矩阵。空位置展开为全零块，有连接的位置展开为按规范偏移循环移位的单位矩阵。这样可以扩展校验矩阵，同时保持每行连接稀疏，硬件也可以按相同的小块结构组织运算。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>提升与固定打孔</strong><span>沿用第 15 课的 BG2</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">基图</span><div><b>BG2 有 42 行、52 列</b><small>每格按提升尺寸展开，行对应校验关系，列对应编码位置。</small></div></li>
+            <li class="data-step"><span class="event-time">提升</span><div><b>Zc = 240，输入 K = 2,400</b><small>10 个信息列组来自 2,296 个有效比特和 104 个填充位置。</small></div></li>
+            <li class="data-step"><span class="event-time">校验</span><div><b>增加 42 × 240 = 10,080 个校验位</b><small>完整结构有 52 × 240 = 12,480 个位置。</small></div></li>
+            <li class="receive-step"><span class="event-time">固定打孔</span><div><b>前 2 × 240 = 480 个系统位不输出</b><small>N = 50 × 240 = 12,000，仍保留填充位置的 NULL 标记。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 箭头顺序由上至下。完整校验结构包含固定打孔的位置。N 表示 LDPC 编码过程交给速率匹配的长度。</figcaption>
+        </figure>
+
+        <p>系统位是编码字中对应原输入的位置。前两个列组的系统位参加校验方程，编码输出省去这些位置，这一步叫<strong>固定打孔（Puncturing）</strong>。译码时，这些位置没有直接信道观测，仍可利用校验关系估计原比特。填充位则有已知值，生成校验时按 0 处理，交给速率匹配时相应位置标为 NULL。把这两类位置区分开，才能给译码器正确的先验。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两个算例的编码长度</strong><span>每码块计数</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="两个算例的编码长度">
+              <thead><tr><th scope="col">参数</th><th scope="col">BG2</th><th scope="col">BG1</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">传输块 TBS</th><td>2,280</td><td>8,968</td></tr>
+              <tr><th scope="row">码块总数</th><td>1</td><td>2</td></tr>
+              <tr><th scope="row">提升尺寸 Zc</th><td>240</td><td>208</td></tr>
+              <tr><th scope="row">编码输入 K</th><td>2,400</td><td>4,576</td></tr>
+              <tr><th scope="row">完整位置数</th><td>12,480</td><td>14,144</td></tr>
+              <tr><th scope="row">固定打孔数</th><td>480</td><td>416</td></tr>
+              <tr><th scope="row">交给速率匹配 N</th><td>12,000</td><td>13,728</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> 完整长度由基图列数乘 Zc 得到。固定打孔后，BG1 和 BG2 分别交给速率匹配 66Zc 和 50Zc 个位置。</figcaption>
+        </figure>
+
+        <p>双码块算例中，两个 BG1 码块各有 <strong>13,728</strong> 个输出位置。这个数由基图和提升尺寸决定。每次实际要发多少编码比特，则由调度资源决定，由第 17 课讲解的速率匹配处理。可以用<a href="../lesson-18/">第 18 课</a>对照完整路径。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>Polar 把信息放进更可靠的合成位置</h2>
+        <p>极化码（<strong>Polar Code</strong>）也用异或产生约束，但先通过递归变换构造一组可靠性不同的<strong>合成比特信道</strong>。它们是译码时能从一组接收观测中恢复各个输入位的能力，和时频资源上的具体 RE 无一一对应关系。</p>
+        <p>最小的两位变换把 u₀、u₁ 映射为 <strong>x₀ = u₀ ⊕ u₁、x₁ = u₁</strong>。假设两个输出位置独立被擦除，概率都为 ε。译码先恢复 u₀，需要两个位置都收到，因此擦除概率是 <strong>2ε − ε²</strong>。随后若 u₀ 已正确知道，收到任一个输出就能恢复 u₁，因此擦除概率是 <strong>ε²</strong>。取 ε = 0.2，两者分别为 0.36 和 0.04。这就是一次极化产生强弱分化的直观例子。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>四位变换怎样带来约束</strong><span>教学用冻结位置</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">输入</span><div><b>冻结 u₀ = 0、u₁ = 0</b><small>把两位信息 1、0 放到 u₂、u₃。</small></div></li>
+            <li class="data-step"><span class="event-time">第 1 层</span><div><b>相隔两位的两组做异或</b><small>对 0、2 与 1、3 分别做 (a,b) → (a⊕b,b)，得 1、0、1、0。</small></div></li>
+            <li class="data-step"><span class="event-time">第 2 层</span><div><b>相邻的两组做同样变换</b><small>对 0、1 与 2、3 分别处理，输出仍为 1、0、1、0。两层合成四位编码。</small></div></li>
+            <li class="receive-step"><span class="event-time">擦除例</span><div><b>x₂ 擦除，x₀ 仍可提供约束</b><small>本例冻结条件使 x₀ = x₂，同时 x₁ = x₃。若其余位正确，可恢复 x₂ = 1。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 令 u₀、u₁ 为 0，演示较少信息位如何借助额外编码位置恢复。NR 按规范为实际块长和速率匹配方式确定位置。</figcaption>
+        </figure>
+
+        <p>递归变换使合成位置的可靠性进一步分化。选出较可靠的位置承载信息，未分配给信息及适用校验位的位置可设置为双方已知的<strong>冻结位（Frozen Bit）</strong>。NR 使用规范规定的可靠性序列，并考虑块长和速率匹配对可用位置的影响。这个小例子的擦除推导用于解释机制，真实接收端通常处理软信息。</p>
+        <p>常见的逐次抵消译码按顺序估计输入位，前面已判定的结果会参与后续计算。若前面判错，后续的估计可能受影响。一种常见的改进是列表译码，同时保留若干候选路径，再结合 CRC 选择候选。列表大小是接收端的实现参数，会影响搜索和计算量。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>回到 NR 的共享数据与下行控制</h2>
+        <p><strong>普通 DL-SCH</strong> 的传输块附加 CRC、按需分段，逐个码块用 LDPC 编码。PDSCH 样章中的 2,280 比特传输块正是单个 BG2 码块。普通 UL-SCH 的共享数据也使用 LDPC。</p>
+        <p><strong>下行控制信息（Downlink Control Information，DCI）</strong> 加 CRC24C。计算 CRC 时在净荷前临时补 24 个 1，附加到净荷的只有 24 个校验位。再用无线网络临时标识（Radio Network Temporary Identifier，RNTI）掩码处理最后 16 个 CRC 位，然后经 Polar 编码和速率匹配，由 PDCCH 发送。以 DCI 净荷 40 位、PDCCH 聚合等级 1 为长度算例。一个 CCE 的 6 个 REG 各有 9 个 PDCCH 数据 RE，用 QPSK 后 <strong>E = 6 × 9 × 2 = 108</strong>。Polar 编码输入 <strong>K = 40 + 24 = 64</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两条实际承载路径</strong><span>数据与控制</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>PDSCH 的 DL-SCH</b><div><strong>2,280 位 TB 加 CRC 和填充</strong><span class="route-arrow" aria-hidden="true">→</span><strong>BG2 LDPC 交付 12,000 个位置</strong><span class="route-arrow" aria-hidden="true">→</span><strong>速率匹配到 E = 7,776</strong></div></li>
+            <li class="route-control"><b>PDCCH 的 DCI</b><div><strong>40 位净荷加 24 位 CRC</strong><span class="route-arrow" aria-hidden="true">→</span><strong>Polar 编码 N = 128</strong><span class="route-arrow" aria-hidden="true">→</span><strong>速率匹配到 E = 108</strong></div></li>
+          </ul>
+          <figcaption><span>图 5</span> 长度单位为比特或编码位置。E 是当前可发的速率匹配输出长度，和编码器生成的 N 分开。</figcaption>
+        </figure>
+
+        <p>DCI 例中，按 TS 38.212 §5.3.1 可得到两个指数候选。E = 108 的上取整指数为 7，未满足取 6 的条件（108 已大于 72）。按 K 和最小码率 1/8 算出的上限指数是 9，结合 DCI 的指数上下限 5 到 9，得到 <strong>N = 2⁷ = 128</strong>。因为 E &lt; N 且 K/E = 64/108 &gt; 7/16，Polar 速率匹配采用缩短（Shortening），保留子块交织后的前 108 个位置，省去末尾 20 个位置。不同承载有各自的编码和速率匹配规则。后续的循环缓冲和 RV 算例聚焦 DL-SCH 的 LDPC。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>五位教学码中，若 p 被擦除、其他比特正确，用哪条方程求 p？</li>
+        <li>本例中，BG2 的 480 个固定打孔位和 104 个填充位，在译码先验上有什么区别？</li>
+        <li>两位极化算例取 ε = 0.5，两条合成信道的擦除概率分别是多少？恢复第二位依赖什么条件？</li>
+        <li>为什么 PDCCH 例中编码输出的 128 与实际发送的 108 都合理？</li>
+        <li>BG1 算例的两个码块一共生成多少个交给速率匹配的输出位置？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>用第一条校验。p = a ⊕ b = 1。</li>
+        <li>固定打孔位原来承载未知比特，缺少直接信道观测。填充位置的值已知为 0，可作为先验。</li>
+        <li>0.75 和 0.25。第二条假设第一位已经正确得知，收到任一个输出就能求第二位。</li>
+        <li>Polar 编码长度由 K、E 与允许的块长规则确定。E 由 PDCCH 的实际可用数据 RE 和 QPSK 决定，速率匹配完成长度适配。</li>
+        <li>每块 66 × 208 = 13,728 个，两块合计 27,456 个位置，含 NULL 标记。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>Polar 构造与 LDPC 编码，§5.3.1、§5.3.2。Polar 速率匹配，§5.4.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf#page=14">TS 38.212（Release 17）</a></li>
+        <li>DL-SCH 编码，§7.2。DCI CRC、编码和速率匹配，§7.3.2～§7.3.4。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf#page=193">TS 38.212（Release 17）</a></li>
+        <li>REG、CCE、PDCCH 的 QPSK 与映射，§7.3.2.1～§7.3.2.5。PDCCH DMRS 的 RE 位置，§7.4.1.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-15/"><small>上一篇已上线 · 第 15 课</small><strong>CRC、Transport Block Segmentation 与 Code Block</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 16 课 · LDPC 与 Polar 编码原理</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
