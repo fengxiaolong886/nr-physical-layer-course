@@ -279,3 +279,22 @@ a.course-entry:hover, .current-course { background: var(--data); color: var(--ac
   .pdsch-grid th:first-child { width: 23px; }
   .pdsch-grid { font-size: 9px; }
 }
+
+/* Shared lesson figures and adjacent-lesson navigation */
+.course-pager { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.course-pager strong { overflow-wrap: anywhere; }
+.course-chapters a { min-height: 42px; text-align: center; }
+.course-cover { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 18px 12px; text-align: center; color: #fff; background: radial-gradient(ellipse at 53% -12%, #5753a6, transparent 75%), radial-gradient(circle, #afabd54a .8px, transparent 1px) 0 0 / 12px 12px, #272b53; }
+.course-cover div { display: grid; gap: 4px; padding: 5px 2px; }
+.course-cover div + div { border-left: 1px solid #d2cdff45; }
+.course-cover strong { font-size: clamp(15px, 4vw, 23px); }
+.course-cover div span { color: #e6e2ff; font-size: 11px; }
+.course-flow .event-time { overflow-wrap: anywhere; }
+.channel-routes { display: grid; gap: 8px; padding: 8px 13px 13px; margin: 0; list-style: none; }
+.channel-routes li { display: grid; gap: 4px; color: var(--ink); font-size: 13px; }
+.channel-routes li > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; color: var(--route-ink); }
+.channel-routes strong { padding: 4px 7px; border-radius: 5px; background: var(--route-fill); overflow-wrap: anywhere; }
+.route-arrow { color: var(--muted); }
+.route-data { --route-ink: var(--data-ink); --route-fill: var(--data); }
+.route-control { --route-ink: var(--control-ink); --route-fill: var(--control); }
+.route-receive { --route-ink: var(--success-ink); --route-fill: var(--success); }

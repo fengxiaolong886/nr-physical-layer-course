@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="两条调度都由基站发出。顺着同一部手机的两次传输，看清数据、资源和反馈如何配合。">
+  <title>第 02 课 · NR 上下行完整数据处理流程</title>
+  <link rel="stylesheet" href="../styles.css?v=4">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 02 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">NR 物理层知识框架</p>
+        <h1>NR 上下行<br class="narrow-break">完整数据处理流程</h1>
+        <p class="dek">两条调度都由基站发出。顺着同一部手机的两次传输，看清数据、资源和反馈如何配合。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 3 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>02</b><span>NR 上下行完整数据处理流程</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>04</b><span>无线帧、子帧、Slot、Mini-slot与Symbol</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>05</b><span>Numerology、子载波间隔、CP与时间结构</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB与VRB</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>07</b><span>Carrier、Channel Bandwidth、BWP与Guard Band</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>08</b><span>时域与频域资源分配机制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>09</b><span>OFDM原理：正交性、FFT、IFFT与CP</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>10</b><span>QPSK、16QAM、64QAM、256QAM调制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>11</b><span>CP-OFDM与DFT-s-OFDM</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>PDCCH</strong><span>基站发指派和授权</span></div>
+          <div><strong>PDSCH</strong><span>基站发下行数据</span></div>
+          <div><strong>PUSCH</strong><span>终端发上行数据</span></div>
+        </div>
+        <figcaption>控制指向两条数据路径。先看清谁发送控制，再看清谁发送数据、谁反馈接收结果。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>调度入口</a>
+        <a href="#first-path"><span>2</span>下行路径</a>
+        <a href="#second-path"><span>3</span>上行路径</a>
+        <a href="#example"><span>4</span>时隙算例</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>两条调度都从基站发出，为什么一条让手机接收，另一条却让手机发射？沿着同一部手机的两次传输，把基站和终端各自要准备的数据、资源和反馈放到一张时间表里。</p>
+<p>接着<a href="../">第 01 课</a>的协议栈，本课跟踪连接态终端的一次动态下行指派和一次动态上行授权。上、下行各传一个传输块。终端已经同步，具备可用的上行定时和两侧的带宽部分（Bandwidth Part，BWP）配置。本例的反馈使用独立的上行控制资源。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>两次调度从哪里开始</h2>
+        <p>应用下行有数据时，数据已在基站侧进入无线协议栈。上行有数据时，数据先在终端侧排队。两边的发送端都会经业务数据适配协议（Service Data Adaptation Protocol，SDAP）、分组数据汇聚协议（Packet Data Convergence Protocol，PDCP）、无线链路控制（Radio Link Control，RLC），再由媒体接入控制（Medium Access Control，MAC）组织本次传输块（Transport Block，TB）。</p>
+        <p>无线资源控制（Radio Resource Control，RRC）可以预先提供带宽部分、时域分配候选和参考信号配置。基站调度器选定本次分配，再用物理下行控制信道（Physical Downlink Control Channel，PDCCH）把下行控制信息（Downlink Control Information，DCI）发给终端。<strong>两条 DCI 都沿基站到终端的方向传送，字段所指的共享信道方向不同。</strong></p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两次调度中的空口方向</strong><span>按本例顺序</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">控制</span><div><b>基站 → 终端 · PDCCH</b><small>下行指派要求接收 PDSCH，上行授权允许发送 PUSCH。</small></div></li>
+            <li class="data-step"><span class="event-time">下行数据</span><div><b>基站 → 终端 · PDSCH</b><small>发送端的 MAC 形成传输块，终端完成接收和译码。</small></div></li>
+            <li class="receive-step"><span class="event-time">下行反馈</span><div><b>终端 → 基站 · PUCCH</b><small>本例用独立的上行控制资源报告下行共享数据接收结果。</small></div></li>
+            <li class="data-step"><span class="event-time">上行数据</span><div><b>终端 → 基站 · PUSCH</b><small>终端取得授权后组织传输块，基站完成接收和译码。</small></div></li>
+          </ol>
+          <figcaption><span>图 1</span> 箭头标明空口方向。下行反馈与本例的上行数据各自占用独立资源。</figcaption>
+        </figure>
+
+        <p>上行队列在终端内部，基站需要获得调度线索。若已有合适的上行资源，终端可在 MAC PDU 中发送<strong>缓冲区状态报告（Buffer Status Report，BSR）</strong>，按逻辑信道组报告积压量。若没有上行资源可发被触发并待发送的 BSR，且符合触发条件，终端可先在配置的资源上发送<strong>调度请求（Scheduling Request，SR）</strong>。SR 请求资源。基站可先给一份上行授权，终端有了可用资源后再用 BSR 报告缓冲数据量。基站随后可结合这份报告安排后续授权。</p>
+        <p>基站也可依据已有信息调度上行。因此本例直接从一条有效的上行授权开始。基站在前一次收到的 BSR 可能已经过时，终端如何在新授权里分配有限的字节，还要结合实际队列和逻辑信道优先级。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>下行：基站发数据，终端回结果</h2>
+        <p>下行指派由终端在 PDCCH 上解读。字段与配置一起确定物理下行共享信道（Physical Downlink Shared Channel，PDSCH）在哪些资源上传输，以及调制与编码方案（Modulation and Coding Scheme，MCS）、混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）进程等接收条件。</p>
+        <p>基站 MAC 按调度得出的传输块大小组织数据，物理层（Physical Layer，PHY）加校验、编码、速率匹配、调制，再将数据符号放进分配的时频位置并生成波形。解调参考信号（Demodulation Reference Signal，DMRS）占用规定的资源位置，供终端估计数据所经历的有效信道。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一次下行传输</strong><span>从上往下</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">下行指派</span><div><b>基站 → 终端 · PDCCH</b><small>选定时间、频率与传输参数。</small></div></li>
+            <li class="data-step"><span class="event-time">实际发送</span><div><b>基站 → 终端 · PDSCH</b><small>从基站传输块生成带 DMRS 的时频栅格和波形。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收恢复</span><div><b>终端 PHY → 终端 MAC</b><small>定位资源，估计信道，解调并译码。校验成功后交付传输块。</small></div></li>
+            <li class="receive-step"><span class="event-time">结果反馈</span><div><b>终端 → 基站 · PUCCH</b><small>本例在事先确定的时刻反馈 HARQ-ACK。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 终端用 DCI 和已有配置找到资源，再用收到的 DMRS 估计信道。译码校验结果用于产生反馈。</figcaption>
+        </figure>
+
+        <p>终端在已知位置提取数据与 DMRS。控制信息告诉它去哪里接收、怎样解释数据。DMRS 帮它估计传播造成的幅度和相位变化。接收机利用估计结果做均衡，产生软信息并译码。</p>
+        <p>本例的单传输块接收结果通过物理上行控制信道（Physical Uplink Control Channel，PUCCH）反馈，称为混合自动重传请求确认信息（Hybrid Automatic Repeat Request Acknowledgement，HARQ-ACK）。成功时反馈 ACK，译码失败时可反馈 NACK，后续由基站决定是否重传。此处假定反馈资源独立且没有冲突。若满足相应条件，上行控制信息也可能被复用到 PUSCH。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>上行：基站给授权，终端发数据</h2>
+        <p>上行授权也由基站在 PDCCH 上发送。终端结合授权和配置确定物理上行共享信道（Physical Uplink Shared Channel，PUSCH）的时频位置、调制编码与其他发送条件。终端 MAC 按授权对应的传输块大小，从可用队列组织 MAC PDU，可按规则包含 MAC 控制单元，必要时填充。</p>
+        <p>终端 PHY 对传输块加校验并编码，做速率匹配以适应本次容量，再调制和映射。PUSCH 的波形还取决于是否启用变换预编码。此处假定配置为带循环前缀的正交频分复用（CP-OFDM），第 19 课再展开变换预编码与复用。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一次上行传输</strong><span>从上往下</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">上行授权</span><div><b>基站 → 终端 · PDCCH</b><small>提供 PUSCH 的资源与处理参数。</small></div></li>
+            <li class="data-step"><span class="event-time">实际发送</span><div><b>终端 → 基站 · PUSCH</b><small>按可用队列和授权大小组成传输块，编码、调制并发射。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收恢复</span><div><b>基站 PHY → 基站 MAC</b><small>按授权找资源，估计信道并译码。校验成功后向基站 MAC 交付传输块。</small></div></li>
+            <li class="control-step"><span class="event-time">后续调度</span><div><b>基站 → 终端 · PDCCH</b><small>如需动态重传，以后续授权控制同一 HARQ 进程的发送。</small></div></li>
+          </ol>
+          <figcaption><span>图 3</span> 授权与数据分属两个方向。基站知道自己给出的授权，接收时仍需要用收到的 DMRS 估计上行信道。</figcaption>
+        </figure>
+
+        <p>上行的译码结果首先在基站侧产生。在本例的动态授权场景下，若基站需要重传且终端仍保留该传输块，可再次调度同一 HARQ 进程，并让新数据指示（New Data Indicator，NDI）相对该进程保持不变，告诉终端继续发送同一传输块。调度也可选用不同冗余版本（Redundancy Version，RV）。基站按编码位置合并这几次接收的软信息，再尝试译码。</p>
+        <p>两种方向的 HARQ 都在追踪传输块。<strong>区别来自谁负责译码。</strong> 下行由终端译码，结果需由终端反馈给基站。上行由基站译码，基站直接使用接收结果作后续授权决策。第 23 课会再讨论初传、重传与进程状态。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>算例：把指派、授权和反馈放进时间轴</h2>
+        <p>两个链路使用频分双工（Frequency Division Duplex，FDD），PDCCH、PDSCH、PUCCH 和 PUSCH 都采用 30 kHz 子载波间隔。以同一组对齐的时隙编号记录事件，每时隙 <strong>0.5 ms</strong>。设基站在时隙 <strong>100</strong> 给这部终端发送两条独立 DCI，配置和处理时间均满足本例要求。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>时隙 100 发出两条 DCI</strong><span>时间向下 · 从各时隙起点计</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">100 · 0 ms</span><div><b>PDCCH · 下行指派与上行授权</b><small>下行时域候选 K₀ = 1，上行时域候选 K₂ = 7。</small></div></li>
+            <li class="data-step"><span class="event-time">101 · 0.5 ms</span><div><b>PDSCH · 下行数据</b><small>100 + K₀ = 101。本例 PDSCH 在这一个时隙内结束。</small></div></li>
+            <li class="receive-step"><span class="event-time">105 · 2.5 ms</span><div><b>PUCCH · 下行 HARQ-ACK</b><small>101 + K₁ = 105，其中 K₁ = 4。</small></div></li>
+            <li class="data-step"><span class="event-time">107 · 3.5 ms</span><div><b>PUSCH · 上行数据</b><small>100 + K₂ = 107。该授权没有依赖时隙 105 的反馈。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> K₀ 和 K₂ 以各自的调度为起点。K₁ 以本例 PDSCH 最后占用的时隙为起点。</figcaption>
+        </figure>
+
+        <ul>
+        <li><strong>K₀ = 1。</strong> 从调度 PDSCH 的时隙算起，数据在第 101 时隙发送。第 01 课的下行分配可放在这一个时隙内。</li>
+        <li><strong>K₁ = 4。</strong> 本例从结束 PDSCH 的第 101 时隙算起，反馈在第 105 时隙发送。反馈时隙起点比 PDSCH 时隙起点晚 <strong>2 ms</strong>。</li>
+        <li><strong>K₂ = 7。</strong> 从调度 PUSCH 的时隙算起，上行数据在第 107 时隙发送，比授权时隙起点晚 <strong>3.5 ms</strong>。</li>
+        </ul>
+        <p>这些时间差按<strong>时隙起点</strong>计算。真实的控制解码、收发处理和空口符号可以落在时隙内部。采用不同子载波间隔时，需要先用规范把控制、数据和反馈关联到相应的时隙，再应用偏移。</p>
+        <p>如果此次下行改选 K₀ = 2，而 K₁ 保持 4，PDSCH 移到第 <strong>102</strong> 时隙，对应反馈随之移到第 <strong>106</strong> 时隙。原上行授权继续指向第 <strong>107</strong> 时隙。检查这种变化时，先找每个偏移所依赖的事件，再重算受影响的时隙。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>同一时隙收到下行指派和上行授权，哪条控制消息从终端发出？</li>
+        <li>两次调度都在时隙 100。若 K₀ = 2、K₁ = 3、K₂ = 8，数据与反馈分别在哪些时隙？</li>
+        <li>终端有数据但暂时无法发送待发的 BSR。SR、BSR、上行授权分别解决什么问题？</li>
+        <li>终端正确解出了下行指派，但接收到的 PDSCH DMRS 被显著干扰。哪部分接收条件仍然已知？哪一步首先受影响？</li>
+        <li>下行 PDSCH 与上行 PUSCH 各有一次译码失败。哪一侧先知道结果？本例各如何推进重传？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>两条 DCI 都经下行 PDCCH 从基站传向终端。上行授权指定后续 PUSCH 的发送条件。</li>
+        <li>PDSCH 在 102，反馈在 105，PUSCH 在 108。三者的时隙起点相对时隙 100 分别晚 1.0、2.5、4.0 ms。</li>
+        <li>满足条件时 SR 请求资源。取得可用资源后，BSR 通报缓冲区积压。上行授权指定某次发送可使用的资源和处理参数。</li>
+        <li>终端仍知道资源位置、调制编码和参考信号配置。干扰首先影响对有效信道的估计，进而影响均衡与译码。</li>
+        <li>下行由终端先知道，终端可反馈 NACK，再由基站决定是否重传。上行由基站先知道，基站可用后续上行授权调度同一 HARQ 进程。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>PDSCH 与 PUSCH 的时域分配，§5.1.2.1、§6.1.2.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        <li>PUCCH 上 HARQ-ACK 的时序和资源，§9.2.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.11.00_60/ts_138213v171100p.pdf">TS 38.213（Release 17）</a></li>
+        <li>上下行 HARQ、SR 与 BSR，§5.3、§5.4。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.13.00_60/ts_138321v171300p.pdf">TS 38.321（Release 17）</a></li>
+        <li>数字参数集、帧与时隙，§4.2、§4.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../"><small>上一篇已上线 · 第 01 课</small><strong>NR 无线接口与协议栈</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 02 课 · NR 上下行完整数据处理流程</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
