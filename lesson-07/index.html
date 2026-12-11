@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="从一个 100 MHz 信道一路缩到一次 PDSCH 的分配，看清每个宽度的边界由谁确定。">
+  <title>第 07 课 · Carrier、Channel Bandwidth、BWP 与 Guard Band</title>
+  <link rel="stylesheet" href="../styles.css?v=6">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 07 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">NR 时间与频率资源</p>
+        <h1>载波、信道带宽<br class="narrow-break">BWP 与保护带</h1>
+        <p class="dek">从一个 100 MHz 信道一路缩到一次 PDSCH 的分配，看清每个宽度的边界由谁确定。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 8 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>08</b><span>时域与频域资源分配机制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>09</b><span>OFDM原理：正交性、FFT、IFFT与CP</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>10</b><span>QPSK、16QAM、64QAM、256QAM调制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>11</b><span>CP-OFDM与DFT-s-OFDM</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>100 MHz</strong><span>射频信道宽度</span></div>
+          <div><strong>98.28 MHz</strong><span>273 RB 的栅格宽度</span></div>
+          <div><strong>17.28 MHz</strong><span>例中的 48 RB BWP</span></div>
+        </div>
+        <figcaption>三个宽度分别来自射频信道、30 kHz 的传输带宽配置和终端的 BWP 配置。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>频率范围</a>
+        <a href="#first-path"><span>2</span>栅格与保护带</a>
+        <a href="#second-path"><span>3</span>BWP 切换</a>
+        <a href="#example"><span>4</span>调度边界</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>一个 100 MHz 的 NR 载波里，为什么按 30 kHz 算出的栅格只有 98.28 MHz？终端用 48 RB 的 BWP 时，剩下的频率又归谁？本课把射频边界、传输栅格、终端带宽部分与一次调度放到同一条频率轴上。</p>
+<p><a href="../lesson-06/">第 06 课</a>说明了如何从 BWP 内的 PRB 换算到 CRB。这里保留那一课的 <strong>BWP 从 CRB 24 开始、长度 48 RB</strong> 的设定，把它放进一个典型的 FR1 n78 下行载波。示例使用 100 MHz 基站信道带宽和 30 kHz 子载波间隔。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>先区分四个频率范围</h2>
+        <p><strong>载波（Carrier）</strong>在本课指用于这次下行的射频载波。射频参考频率定位这个信道在频率轴上的位置，<strong>信道带宽（Channel Bandwidth）</strong>描述该信道的标称宽度。两者一起用来理解信道的低频与高频边界。工作频段 n78 能包含许多不同的载波位置，本例只讨论其中一个信道。</p>
+        <p><strong>传输带宽配置（Transmission Bandwidth Configuration）</strong>用 RB 数描述给定子载波间隔下的栅格宽度。它给出一块可以规划物理资源的范围。每个 OFDM 符号是否真的在每条子载波上发送数据，还要看实际调度、参考信号和保留资源。</p>
+        <p><strong>带宽部分（Bandwidth Part，BWP）</strong>是同一载波上、某一参数集的一段连续公共资源块（Common Resource Block，CRB）。它的位置和长度由配置指定。激活 BWP 给出本例终端解释物理资源块（Physical Resource Block，PRB）编号的范围，一次调度还要从该范围内选出本次发送的资源。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从射频信道到一次 PDSCH</strong><span>共用 100 MHz 频率轴</span></div>
+          <ul class="duration-bars spectrum-rows">
+            <li>
+              <div class="duration-label"><b>射频信道</b><span>100 MHz</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-control" style="left: 0.000%; width: 100.000%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>30 kHz 传输栅格</b><span>273 RB · 98.28 MHz</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-data" style="left: 0.845%; width: 98.280%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>终端激活的 BWP A</b><span>48 RB · 17.28 MHz</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-receive" style="left: 9.485%; width: 17.280%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>此次 PDSCH</b><span>24 RB · 8.64 MHz</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-data" style="left: 12.365%; width: 8.640%"></span>
+              </div>
+            </li>
+          </ul>
+          <figcaption><span>图 1</span> 横轴从信道低端向高端。栅格两侧细窄的空隙为载波边缘余量，BWP 以及本次分配都处在栅格内部。</figcaption>
+        </figure>
+
+        <p>图中每一行比上一行多了一个约束。以信道来看，先有频带位置和宽度；以基站来看，再有指定参数集的传输栅格；以终端来看，还要查激活的 BWP；以一次传输来看，最终只用该次分配的 PRB 和 OFDM 符号。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>100 MHz 为什么不能全换成 RB</h2>
+        <p>在本例的 <strong>30 kHz</strong> 下，一个资源块（Resource Block，RB）包含 12 条子载波，标称宽度是 <strong>360 kHz</strong>。TS 38.104 的 FR1 表给出 100 MHz 对应 <strong>273 RB</strong>。因此传输带宽配置的标称频域宽度为 <strong>273 × 12 × 30 kHz = 98.28 MHz</strong>。</p>
+        <p>直接算 100 MHz ÷ 360 kHz 得到约 277.8，并不能取整为可配置的 RB 数。<strong>保护带（Guard Band）</strong>在传输栅格边缘与信道边界之间留出空间。频谱在栅格边缘不会瞬间降为零，配置 RB 数时需要给载波边缘的射频要求留出余量。BS 侧具体的最小保护带应查对应的信道带宽和子载波间隔表。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从 100 MHz 复算边缘余量</strong><span>30 kHz · 按频率位置算</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">98.28 MHz</span><div><b>传输栅格宽度</b><small>273 RB × 12 × 30 kHz，共 3,276 个子载波位置。</small></div></li>
+            <li class="data-step"><span class="event-time">1.72 MHz</span><div><b>信道宽度减栅格宽度</b><small>100 − 98.28 = 1.72 MHz，这是两侧余量的合计。</small></div></li>
+            <li class="control-step"><span class="event-time">0.845 MHz</span><div><b>低端余量，等于表列最小值</b><small>该栅格相对射频参考频率偏半个子载波间隔，两侧余量为 0.860 − 0.015 和 0.860 + 0.015 MHz。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 本例采用 38.104 的载波参考频率到资源元素映射。栅格名义边缘取在外侧子载波中心再向外半个子载波间隔处。</figcaption>
+        </figure>
+
+        <p>以射频参考频率为 0 计算偏移。273 个 RB 的参考位置在栅格内第 136 个块（从 0 编号）的第 6 号子载波，从低端数的子载波索引是 <strong>136 × 12 + 6 = 1,638</strong>。因此最低和最高子载波中心分别在 <strong>−49.140 MHz</strong> 与 <strong>+49.110 MHz</strong>。两边再各向外取半个 30 kHz，得到名义边缘 <strong>−49.155 MHz</strong> 与 <strong>+49.125 MHz</strong>。</p>
+        <p>信道边界在 <strong>±50 MHz</strong>，所以两侧余量分别为 <strong>0.845 MHz</strong> 和 <strong>0.875 MHz</strong>。在本例中较小的一侧恰为规范表列的 <strong>845 kHz</strong>。两侧余量的平均值是 860 kHz，求最小保护带时应保留参考频率的对齐规则，并核对规范表。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>切换 BWP 时，同一个 PRB 号可能换了频率</h2>
+        <p>从 <strong>Point A</strong> 可以找到公共 CRB 0 的最低子载波中心。载波低端还取决于这个子载波间隔下配置的频域偏移（在 RRC 中由 <code>offsetToCarrier</code> 表示）。为让本例便于复算，取偏移为 0，让 30 kHz 栅格从 <strong>CRB 0</strong> 开始，到 <strong>CRB 272</strong> 结束。Point A 对应栅格最低子载波的中心，此时也与本例的射频参考频率相距 49.140 MHz。</p>
+        <p>BWP A 从 CRB 24 开始，占 <strong>48 × 360 kHz = 17.28 MHz</strong>，覆盖 CRB 24～71。终端在 BWP A 激活时，内部 PRB 编号为 0～47。一次调度分配的 VRB 8～31 经非交织映射落到 PRB 8～31，等价于 <strong>CRB 32～55</strong>。这次 PDSCH 横跨 <strong>24 × 360 kHz = 8.64 MHz</strong>，时域长度由独立的时域分配给出。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一载波上比较两个 48 RB 的 BWP</strong><span>共用 273 RB 频率轴</span></div>
+          <ul class="duration-bars spectrum-rows">
+            <li>
+              <div class="duration-label"><b>BWP A</b><span>CRB 24～71</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-receive" style="left: 8.791%; width: 17.582%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>A 中 PRB 8～31</b><span>CRB 32～55</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-data" style="left: 11.722%; width: 8.791%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>BWP B</b><span>CRB 48～95</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-receive" style="left: 17.582%; width: 17.582%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>B 中 PRB 8～31</b><span>CRB 56～79</span></div>
+              <div class="spectrum-track" aria-hidden="true">
+                <span class="spectrum-data" style="left: 20.513%; width: 8.791%"></span>
+              </div>
+            </li>
+          </ul>
+          <figcaption><span>图 3</span> BWP A 和 BWP B 分别激活。两种情况下都选 PRB 8～31，第二种方案的实际位置向高频移了 24 RB。</figcaption>
+        </figure>
+
+        <p>切换到 BWP B 后，PRB 编号仍从 0 到 47。即使调度仍选 PRB 8～31，实际落点也变成 <strong>CRB 56～79</strong>，向高频移动 <strong>(48 − 24) × 360 kHz = 8.64 MHz</strong>。载波的射频信道宽度与 30 kHz 传输栅格都未改变。</p>
+        <p>若希望切换后仍使用原来的 CRB 32～55，就要先查新 BWP 是否覆盖整段。BWP B 从 CRB 48 开始，只有原来的 CRB 48～55 仍在范围内，对应新 BWP 的 PRB 0～7。一个 BWP 内的调度无法覆盖它边界之外的那一段。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>查资源日志时先找到变化发生在哪一层</h2>
+        <p>缩小或移动某个终端的 BWP 时，终端可用于本例共享信道的资源范围随之改变。载波上其余在传输栅格内的位置仍可安排给合适的其他传输。<strong>BWP 边界之外的栅格资源和载波边缘的保护带是两类范围</strong>。基站可以在满足配置和能力条件时让终端在更窄的活动范围工作。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>三个变化分别要重查什么</strong><span>按配置层级读</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">改信道宽度</span><div><b>重新查传输带宽配置和保护带</b><small>例如 40 MHz、30 kHz 对应 106 RB、38.16 MHz 的栅格，表列最小保护带为 0.905 MHz。</small></div></li>
+            <li class="receive-step"><span class="event-time">改激活 BWP</span><div><b>重新查 PRB 编号起点和有效区间</b><small>同一载波上，BWP A 与 BWP B 的起始 CRB 不同。</small></div></li>
+            <li class="data-step"><span class="event-time">改本次分配</span><div><b>重新找占用的 PRB 与时域窗口</b><small>同一 BWP 下，PRB 号的公共坐标换算规则保持不变。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 先确定改变的是射频信道、BWP，还是单次分配，再找到要重算的边界。</figcaption>
+        </figure>
+
+        <p>仅比较基站射频规范的表列值，<strong>100 MHz、60 kHz</strong> 对应 <strong>135 RB</strong>，即 <strong>135 × 12 × 60 kHz = 97.20 MHz</strong>，表列最小保护带为 <strong>1.370 MHz</strong>。这组数字来自 60 kHz 的基站传输带宽配置，前面的 BWP A/B 算例仍使用 30 kHz。第 08 课将进一步从 DCI 中找出一次调度的具体时频位置。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>有人把一个 100 MHz、30 kHz 信道内的 273 RB 解释成“每个符号都传送了 273 RB 的用户数据”。他混淆了哪些范围？</li>
+        <li>为什么 100 MHz − 98.28 MHz 得到的 1.72 MHz 除以 2，不能直接作本例的最小保护带？</li>
+        <li>BWP A 和 BWP B 都有 48 RB，保持选择 PRB 8～31 时，各自对应哪些 CRB？在 30 kHz 下相差多少频率？</li>
+        <li>如果终端从 BWP A 切到 BWP B，原先的 CRB 50 仍可用吗？在新 BWP 内叫什么块号？原先的 CRB 40 呢？</li>
+        <li>在 40 MHz、30 kHz 的比较场景中，106 RB 的栅格标称宽度是多少？表列最小保护带是多少？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>273 RB 是传输带宽配置。实际用户数据要看终端的激活 BWP、当次的时频分配，以及参考信号或保留资源等开销。</li>
+        <li>平均值是 0.860 MHz。本例的射频参考频率落在一个子载波中心，资源栅格的名义中心偏半个子载波间隔，两侧分别余 0.845 与 0.875 MHz。表列最小值为 0.845 MHz。</li>
+        <li>BWP A 对应 CRB 32～55，BWP B 对应 CRB 56～79。第二段相对第一段向高频移 24 × 360 kHz = 8.64 MHz。</li>
+        <li>CRB 50 在 BWP B 范围内，可编号为 PRB 2。CRB 40 小于 BWP B 的起始 CRB 48，已经不在这个终端当前的 BWP 中。</li>
+        <li>106 × 12 × 30 kHz = 38.16 MHz。表列最小保护带为 0.905 MHz。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>基站信道带宽、FR1 的 RB 数与最小保护带，§5.3.1～§5.3.3。n78 的带宽组合见 §5.3.5，射频参考频率到资源元素的映射见 §5.4.2.2。<a href="https://www.etsi.org/deliver/etsi_ts/138100_138199/138104/17.14.00_60/ts_138104v171400p.pdf">TS 38.104（Release 17）</a></li>
+        <li>资源栅格、Point A 和 BWP，§4.4.2、§4.4.4.2～§4.4.4.4、§4.4.5。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>BWP 操作，§12。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.11.00_60/ts_138213v171100p.pdf">TS 38.213（Release 17）</a></li>
+        <li>SCS-SpecificCarrier、BWP 和相关频域配置，§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.00.00_60/ts_138331v170000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-06/"><small>上一篇已上线 · 第 06 课</small><strong>Resource Grid、RE、RB、PRB、CRB 与 VRB</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 07 课 · Carrier、Channel Bandwidth、BWP 与 Guard Band</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
