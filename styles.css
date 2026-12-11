@@ -357,3 +357,8 @@ a.course-entry:hover, .current-course { background: var(--data); color: var(--ac
 .power-track { display: grid; align-items: end; justify-items: center; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to right,#b8b0cf 0 2px,transparent 2px 4px) left 75% / 100% 1px no-repeat; }
 .power-track b { width: 72%; min-height: 1px; border-radius: 2px 2px 0 0; background: #7865c9; }
 .power-row + .power-row .power-track b { background: #478276; }
+
+.stage-table { font-size: clamp(11px, 3.25vw, 14px); }
+.stage-table th:first-child { width: 90px; padding-inline: 4px; }
+.stage-table th, .stage-table td { padding-block: 4px; }
+.stage-table td { overflow-wrap: anywhere; }
