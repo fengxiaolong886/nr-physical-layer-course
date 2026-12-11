@@ -314,3 +314,10 @@ a.course-entry:hover, .current-course { background: var(--data); color: var(--ac
 @media (max-width: 355px) {
   .symbol-band th:first-child { width: 40px; }
 }
+
+.spectrum-rows { padding-bottom: 12px; }
+.spectrum-track { position: relative; height: 16px; border-radius: 3px; background: #e8e6f3; }
+.spectrum-track span { position: absolute; inset-block: 0; border-radius: 3px; }
+.spectrum-control { background: #c18a48; }
+.spectrum-data { background: #7865c9; }
+.spectrum-receive { background: #478276; }
