@@ -330,3 +330,30 @@ a.course-entry:hover, .current-course { background: var(--data); color: var(--ac
 .sample-grid th:first-child { width: 42px; }
 .sample-grid th, .sample-grid td { padding: 4px 0; }
 .sample-grid td { font-size: clamp(9px, 2.8vw, 13px); white-space: nowrap; }
+
+/* Modulation and waveform figures */
+.constellation-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; max-width: 610px; margin-inline: auto; padding: 10px 13px 13px; }
+.constellation-card { min-width: 0; }
+.constellation-card p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 6px; align-items: baseline; margin-bottom: 4px; font-size: 13px; }
+.constellation-card p span { color: var(--muted); font-size: 11px; }
+.star-plane { position: relative; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 7px; background: linear-gradient(#b8b3cd,#b8b3cd) center / 1px 100% no-repeat, linear-gradient(#b8b3cd,#b8b3cd) center / 100% 1px no-repeat, var(--paper); }
+.star-point, .decision-point, .decision-observation { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%); }
+.star-point { width: clamp(3px, 1vw, 5px); aspect-ratio: 1; border-radius: 50%; background: #5b48aa; }
+.axis-i, .axis-q { position: absolute; color: var(--muted); font-size: 11px; line-height: 1; }
+.axis-i { right: 4px; top: calc(50% + 5px); }
+.axis-q { left: calc(50% + 4px); top: 4px; }
+.decision-wrap { max-width: 350px; margin-inline: auto; padding: 10px 13px; }
+.decision-plane { background: var(--paper); }
+.decision-plane::before { position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(0deg, transparent 0 3px,#9d95b5 3px 6px) 25% 0 / 1px 100% no-repeat, repeating-linear-gradient(0deg, transparent 0 3px,#9d95b5 3px 6px) 50% 0 / 1px 100% no-repeat, repeating-linear-gradient(0deg, transparent 0 3px,#9d95b5 3px 6px) 75% 0 / 1px 100% no-repeat, repeating-linear-gradient(90deg, transparent 0 3px,#9d95b5 3px 6px) 0 25% / 100% 1px no-repeat, repeating-linear-gradient(90deg, transparent 0 3px,#9d95b5 3px 6px) 0 50% / 100% 1px no-repeat, repeating-linear-gradient(90deg, transparent 0 3px,#9d95b5 3px 6px) 0 75% / 100% 1px no-repeat; content: ''; }
+.decision-point b { display: block; width: 7px; height: 7px; border-radius: 50%; background: #5b48aa; }
+.decision-point small { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); font: 650 11px/1.1 system-ui,sans-serif; color: var(--ink); }
+.decision-winner b { outline: 2px solid #238277; outline-offset: 3px; }
+.decision-observation { width: 8px; height: 8px; transform: translate(-50%,-50%) rotate(45deg); background: #a5531a; }
+.decision-legend { justify-content: center; margin-top: 6px; }
+.power-comparison { display: grid; gap: 9px; padding: 9px 13px 11px; }
+.power-row p { margin-bottom: 4px; font-size: 13px; }
+.power-chart { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 3px; height: 100px; margin: 0; padding: 0; list-style: none; }
+.power-chart li { display: grid; grid-template-rows: 1fr auto; gap: 2px; color: var(--muted); font: 11px/1.2 system-ui,sans-serif; text-align: center; }
+.power-track { display: grid; align-items: end; justify-items: center; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to right,#b8b0cf 0 2px,transparent 2px 4px) left 75% / 100% 1px no-repeat; }
+.power-track b { width: 72%; min-height: 1px; border-radius: 2px 2px 0 0; background: #7865c9; }
+.power-row + .power-row .power-track b { background: #478276; }
