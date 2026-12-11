@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="两种波形都做 IFFT 并加 CP。用同一组 4 个输入符号，找出变换预编码究竟改变了什么。">
+  <title>第 11 课 · CP-OFDM 与 DFT-s-OFDM</title>
+  <link rel="stylesheet" href="../styles.css?v=8">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 11 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">无线波形与调制</p>
+        <h1>CP-OFDM 与<br class="narrow-break">DFT-s-OFDM</h1>
+        <p class="dek">两种波形都做 IFFT 并加 CP。用同一组 4 个输入符号，找出变换预编码究竟改变了什么。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 12 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>CP-OFDM</strong><span>子载波直接映射</span></div>
+          <div><strong>M 点 DFT</strong><span>变换预编码</span></div>
+          <div><strong>DFT-s-OFDM</strong><span>先扩展再映射</span></div>
+        </div>
+        <figcaption>两种方式共用 OFDM 波形生成。DFT-s-OFDM 在子载波映射前对一组调制符号做 DFT。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>两条发送链</a>
+        <a href="#first-path"><span>2</span>DFT 扩展</a>
+        <a href="#second-path"><span>3</span>峰均比算例</a>
+        <a href="#example"><span>4</span>接收与选择</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>两种 NR 上行波形都会做 IFFT，也都会加循环前缀。为什么打开变换预编码后，终端发射的时域波形可能有更低的峰值？本课让同一组调制符号走两条链，再从接收端把差别找回来。</p>
+<p>在<a href="../lesson-09/">第 09 课</a>的 OFDM 生成链上，接入<a href="../lesson-10/">第 10 课</a>得到的调制符号。本课聚焦物理上行共享信道（Physical Uplink Shared Channel，PUSCH），比较单层的数据处理。最后用一个 4 符号、8 点 IFFT 的简化算例计算峰均功率比。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>两条数据发送链在哪里分开</h2>
+        <p><strong>带循环前缀的正交频分复用（Cyclic Prefix Orthogonal Frequency Division Multiplexing，CP-OFDM）</strong>直接把待映射的各个复数调制符号放进各自的子载波位置，再生成 OFDM 波形。<a href="../lesson-18/">第 18 课</a>的 PDSCH 就沿用这条基本思路。</p>
+        <p><strong>离散傅里叶变换扩展正交频分复用（Discrete Fourier Transform Spread Orthogonal Frequency Division Multiplexing，DFT-s-OFDM）</strong>在映射到子载波之前，对一组调制符号多做一次 DFT。NR 把这个步骤称为<strong>变换预编码（Transform Precoding）</strong>。随后仍按 OFDM 的办法生成波形，包括 IFFT 与循环前缀（Cyclic Prefix，CP）。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同样的输入，两种映射方式</strong><span>在子载波映射前分开</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>关闭变换预编码 · CP-OFDM</b><div><strong>调制符号</strong><span class="route-arrow" aria-hidden="true">→</span><strong>直接映射到已分配子载波</strong><span class="route-arrow" aria-hidden="true">→</span><strong>N 点 IFFT + CP</strong></div></li>
+            <li class="route-receive"><b>开启变换预编码 · DFT-s-OFDM</b><div><strong>调制符号</strong><span class="route-arrow" aria-hidden="true">→</span><strong>M 点 DFT 后映射到已分配子载波</strong><span class="route-arrow" aria-hidden="true">→</span><strong>N 点 IFFT + CP</strong></div></li>
+          </ul>
+          <figcaption><span>图 1</span> 本图只展开单层数据分支，略去扰码、参考信号及空间权重。两条路径都用 N 点 IFFT 和 CP 生成发送块。</figcaption>
+        </figure>
+
+        <p>变换预编码作用于<strong>同一层上的一组调制符号</strong>，把它们线性组合后交给频域映射。空间预编码用于处理层与天线端口之间的关系。两者处理的维度不同，第 12、27 课会再把它们放到完整发送处理链上。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>DFT 扩展让每个频点承载一组符号的组合</h2>
+        <p>设同一个 OFDM 符号时间内有 <strong>M 个调制符号</strong>待发送，PUSCH 分到 M 个相应的数据频点。关闭变换预编码时，第一个调制符号映射到一个频点，第二个映射到下一个，依此类推。开启变换预编码时，先做 <strong>M 点 DFT</strong>，再把 M 个变换结果映射到这 M 个位置。每个变换结果都可含来自多个输入符号的贡献。映射长度相同，映射的数值不同。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>分清 M 点 DFT 和 N 点 IFFT</strong><span>以 12 个连续 PRB 为例</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">M = 144</span><div><b>分配给这次 PUSCH 的频点</b><small>12 个 PRB × 每块 12 个子载波 = 144，开启时做 144 点 DFT。</small></div></li>
+            <li class="control-step"><span class="event-time">放入频域栅格</span><div><b>把 144 个结果放进指定频点</b><small>本例只合成一条终端波形，频域分配连续，其余 IFFT 输入位置置零。</small></div></li>
+            <li class="receive-step"><span class="event-time">N 可更大</span><div><b>用 N 点 IFFT 生成整个采样块</b><small>例如 30 kHz 间隔、122.88 MHz 采样率对应 4,096 点 IFFT。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 本例选择普通的连续分配，忽略参考信号和其他避让，只观察一个用于数据的 OFDM 符号。</figcaption>
+        </figure>
+
+        <p>M 由分配和适用规则决定，N 对应所采用的 OFDM 采样实现。此处规范要求分配的 RB 数只含 2、3、5 这些素因子。例中的 12 = 2² × 3 满足这个条件，变换长度 M = 144。当两级变换同长度，且中间没有改变频点次序或占用范围时，它们在归一化相配的前提下互逆。一般情况是较短的 DFT 结果映射到更长的 IFFT 栅格中的一部分位置，仍保留 OFDM 的资源栅格和循环前缀。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>在同样平均功率下，算一次峰值</h2>
+        <p><strong>峰均功率比（Peak-to-Average Power Ratio，PAPR）</strong>衡量一个观察区间内的最大瞬时功率与平均功率之比。平均功率一样，PAPR 较高的波形有更大的采样峰值。实际发射机需要让功率放大器留出足够的线性余量，以免峰值被压缩或削顶。</p>
+        <p>用一个 8 点复基带算例。取 M = 4，N = 8，四个输入调制符号都取同一个单位能量的 QPSK 点 <strong>a = (1 + j) / √2</strong>。映射到 IFFT 的频点 0～3，其余四点为 0。选择这些编号是为了复算，本例不表示实际 NR 的资源占用。下文只观测 <strong>去掉 CP 的 8 个离散采样点</strong>，采用酉归一化的 4 点 DFT（系数 1/√4 = 1/2）和缩放 1/8 的 8 点 IFFT。</p>
+        <ul>
+        <li><strong>CP-OFDM。</strong> IFFT 的前四个输入都是 a，在第 0 个时域采样同相叠加，得到 <strong>4a / 8 = a / 2</strong>。该点功率是 <strong>1/4</strong>，也达到这个块的采样峰值。8 点平均功率为 <strong>1/16</strong>，PAPR 等于 <strong>4</strong>，即 <strong>6.02 dB</strong>。</li>
+        <li><strong>DFT-s-OFDM。</strong> 4 点 DFT 作用于四个相同的 a。频点 0 同相相加，结果为 <strong>2a</strong>，其余三个变换频点之和各自抵消为 0。映射后再做 8 点 IFFT，每个采样都等于 <strong>a / 4</strong>。峰值和平均功率都是 <strong>1/16</strong>，PAPR 等于 <strong>1</strong>，即 <strong>0 dB</strong>。</li>
+        </ul>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一输入、同一平均功率，采样峰值不同</strong><span>虚线为平均功率 1</span></div>
+        <div class="power-comparison">
+          <div class="power-row">
+            <p><strong>CP-OFDM · 最大为均值的 4 倍</strong></p>
+            <ol class="power-chart" aria-label="CP-OFDM · 最大为均值的 4 倍 的 0 到 7 号样本功率，以各块的平均功率为 1：4, 1.707, 0, 0.293, 0, 0.293, 0, 1.707">
+              <li data-sample="0" data-power="4"><div class="power-track"><b style="height:100.000%"></b></div><span>0</span></li><li data-sample="1" data-power="1.707"><div class="power-track"><b style="height:42.675%"></b></div><span>1</span></li><li data-sample="2" data-power="0"><div class="power-track"><b style="height:0.000%"></b></div><span>2</span></li><li data-sample="3" data-power="0.293"><div class="power-track"><b style="height:7.325%"></b></div><span>3</span></li><li data-sample="4" data-power="0"><div class="power-track"><b style="height:0.000%"></b></div><span>4</span></li><li data-sample="5" data-power="0.293"><div class="power-track"><b style="height:7.325%"></b></div><span>5</span></li><li data-sample="6" data-power="0"><div class="power-track"><b style="height:0.000%"></b></div><span>6</span></li><li data-sample="7" data-power="1.707"><div class="power-track"><b style="height:42.675%"></b></div><span>7</span></li>
+            </ol>
+          </div>
+          <div class="power-row">
+            <p><strong>DFT-s-OFDM · 8 个采样同功率</strong></p>
+            <ol class="power-chart" aria-label="DFT-s-OFDM · 8 个采样同功率 的 0 到 7 号样本功率，以各块的平均功率为 1：1, 1, 1, 1, 1, 1, 1, 1">
+              <li data-sample="0" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>0</span></li><li data-sample="1" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>1</span></li><li data-sample="2" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>2</span></li><li data-sample="3" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>3</span></li><li data-sample="4" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>4</span></li><li data-sample="5" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>5</span></li><li data-sample="6" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>6</span></li><li data-sample="7" data-power="1"><div class="power-track"><b style="height:25.000%"></b></div><span>7</span></li>
+            </ol>
+          </div>
+        </div>
+          <figcaption><span>图 3</span> 两行用相同的 0～4 功率比尺度。横轴是 8 点 IFFT 的采样编号，数值为采样功率除以该块平均功率。</figcaption>
+        </figure>
+
+        <p>两条路径的平均功率相同，可用 Parseval 关系复核。两组 IFFT 输入的能量和都是 4，采用 1/N 的逆变换缩放时，时域平均功率是 <strong>4 / N² = 1/16</strong>。差别来自这份能量在时域样本上的分布。</p>
+        <p>这个算例特意让输入全相同，DFT 后只剩一个非零频点。随机调制符号、导频、采样率、滤波和实际波形测量条件都会影响统计结果。<strong>6.02 dB 与 0 dB 是这个例子里的离散样本结果。</strong> DFT-s-OFDM 在许多可比较的上行配置中可以降低典型 PAPR，但其收益要在相应配置下评估。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>接收端怎样还原，系统怎样选用</h2>
+        <p>基站接收两种波形时都要做同步，选定有效窗口，做 N 点 FFT，提取本次分配的频点，并用解调参考信号（Demodulation Reference Signal，DMRS）等估计信道。在频域均衡后，关闭变换预编码的路径可直接对恢复出的调制符号做软解调。开启的路径还需要先恢复 DFT 前的调制符号。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>接收端在频域均衡后分流</strong><span>单层接收示意</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>CP-OFDM</b><div><strong>去 CP、做 FFT</strong><span class="route-arrow" aria-hidden="true">→</span><strong>提取与均衡本次分配的频点</strong><span class="route-arrow" aria-hidden="true">→</span><strong>软解调</strong></div></li>
+            <li class="route-receive"><b>DFT-s-OFDM</b><div><strong>去 CP、做 FFT</strong><span class="route-arrow" aria-hidden="true">→</span><strong>提取并均衡后做 M 点 IDFT 解扩</strong><span class="route-arrow" aria-hidden="true">→</span><strong>软解调</strong></div></li>
+          </ul>
+          <figcaption><span>图 4</span> 图中用逐子载波均衡加 IDFT 描述基本恢复过程。规范约定了发送波形，接收机可以采用不同的等效实现。</figcaption>
+        </figure>
+
+        <p><strong>为什么先均衡再解扩？</strong> 每个已映射频点都经历了各自的复数信道。频域均衡先补偿这些不同的权重。IDFT 再把经过 DFT 扩展的组合还原为原调制符号；若在做基本恢复时跳过频域补偿，频率选择性带来的权重变化会在解扩后的符号之间表现出来。</p>
+        <p>在 NR 中，终端是否对一次 PUSCH 使用变换预编码，要按适用的高层配置和授权场景确定。例如在满足 §6.1.3 所列调度条件的 DCI 0_1 下，若专用 PUSCH 配置提供了 <strong><code>transformPrecoder</code></strong>，终端按该参数判断开启或关闭。在此 DCI 0_1 场景中，若专用配置未提供该字段，则按共同配置中的 Msg3 参数判断。同一条款所列的 DCI 0_0 场景也按高层参数 <code>msg3-transformPrecoder</code> 判断，随机接入与配置授权也各有适用路径。本例的 38.211 变换预编码处理采用单层。关闭该步骤后，可以按另行适用的配置和能力使用多层。</p>
+        <p>在工程上，若终端发射功率受限，较低的 PAPR 可能减小所需的功率回退。若系统计划使用多层上行或另一类频域分配，波形与资源选择还要满足对应的能力和配置约束。判读日志时，先看当次传输是否启用变换预编码，再核实资源、层数和调制编码。第 19 课会把这些条件串入一次完整的 PUSCH 发送。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>变换预编码在发送链的什么位置？开启后还需要 IFFT 和 CP 吗？</li>
+        <li>一个数据 OFDM 符号分到 12 个连续 PRB。按本课条件，变换预编码的 DFT 长度是多少？为何不能直接断定 IFFT 也取同样的点数？</li>
+        <li>8 点算例中，两条波形的平均采样功率相同。它们各自的峰值功率和 PAPR 是多少？</li>
+        <li>基站做完 N 点 FFT 和频域均衡后，哪条路径还要解扩？这一步在软解调之前还是之后？</li>
+        <li>看到本课的 0 dB PAPR，能否用它估算任意 DFT-s-OFDM 上行发送的功率回退？应确认哪些条件？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>它在子载波映射之前，对一组调制符号做 DFT。两条链都需要 IFFT 和 CP。</li>
+        <li>M = 12 × 12 = 144。IFFT 点数 N 与所用的采样实现和 OFDM 栅格有关，变换后的 144 个结果可映射到更大的频域栅格中。</li>
+        <li>CP-OFDM 的峰值是 1/4，PAPR = 4，约 6.02 dB。DFT-s-OFDM 的峰值是 1/16，PAPR = 1，即 0 dB。</li>
+        <li>DFT-s-OFDM 还需做 M 点 IDFT，先恢复原调制符号，再做软解调。</li>
+        <li>0 dB 来自四个相同的输入、特定频点位置和 8 个离散采样。应根据实际调制、资源、参考信号、测量采样率、滤波与放大器性能评估。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>OFDM 基带波形，§5.3.1。PUSCH 变换预编码、频域映射，§6.3.1.4、§6.3.1.6。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>终端确定 PUSCH 变换预编码的过程，§6.1.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-10/"><small>上一篇已上线 · 第 10 课</small><strong>QPSK、16QAM、64QAM、256QAM 调制</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 11 课 · CP-OFDM 与 DFT-s-OFDM</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
