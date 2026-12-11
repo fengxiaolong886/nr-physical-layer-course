@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="子载波间隔翻倍，哪一段时间减半？沿着有效符号和循环前缀，算清一个符号与一个时隙。">
+  <title>第 05 课 · Numerology、子载波间隔、CP 与时间结构</title>
+  <link rel="stylesheet" href="../styles.css?v=5">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 05 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">NR 时间与频率资源</p>
+        <h1>Numerology、<br class="narrow-break">子载波间隔、CP<br class="narrow-break"> 与时间结构</h1>
+        <p class="dek">子载波间隔翻倍，哪一段时间减半？沿着有效符号和循环前缀，算清一个符号与一个时隙。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 6 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB与VRB</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>07</b><span>Carrier、Channel Bandwidth、BWP与Guard Band</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>08</b><span>时域与频域资源分配机制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>09</b><span>OFDM原理：正交性、FFT、IFFT与CP</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>10</b><span>QPSK、16QAM、64QAM、256QAM调制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>11</b><span>CP-OFDM与DFT-s-OFDM</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>15 kHz</strong><span>有效段 66.667 μs</span></div>
+          <div><strong>30 kHz</strong><span>有效段 33.333 μs</span></div>
+          <div><strong>60 kHz</strong><span>有效段 16.667 μs</span></div>
+        </div>
+        <figcaption>先分别计算有效段与循环前缀，再相加求某个 OFDM 符号的实际时长。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>间隔与有效段</a>
+        <a href="#first-path"><span>2</span>循环前缀</a>
+        <a href="#second-path"><span>3</span>时隙验算</a>
+        <a href="#example"><span>4</span>参数变化</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>第 04 课的短分配占四个符号。把子载波间隔从 30 kHz 改为 60 kHz，这四个符号会占多少时间？先拆开每个符号，再区分有效段的倒数关系、循环前缀的额外时间，以及子帧如何容纳不同数量的时隙。</p>
+<p>沿用<a href="../lesson-04/">第 04 课</a>的帧、子帧、时隙和符号坐标。本课使用 Release 17 的常见 15、30、60 kHz 档位，讨论普通的 OFDM 时间结构。以下时间均指物理波形中的标称时长或其四舍五入值。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>子载波间隔为什么决定有效符号时长</h2>
+        <p><strong>参数集（Numerology）</strong>用来组织 NR 波形的子载波间隔和时间结构。子载波间隔（Subcarrier Spacing，SCS）是相邻子载波中心频率的差，记为 <strong>Δf</strong>。本课三个档位遵循 <strong>Δf = 15 × 2<sup>μ</sup> kHz</strong>，参数集索引 μ = 0、1、2 分别对应 15、30、60 kHz。循环前缀（Cyclic Prefix，CP）的类型也影响时域组织。在 60 kHz 下，标准定义了普通和扩展 CP 两种结构。</p>
+        <p>OFDM（Orthogonal Frequency Division Multiplexing，正交频分复用）要求接收机在一个合适的有效观察窗口内分离各子载波。相邻两条子载波若相差 Δf，它们相对旋转一整圈的时间就是 <strong>1 / Δf</strong>。取这一个周期做观察窗口时，理想条件下相邻子载波的交叉项积分为零。隔开多个频点的子载波转过整数圈，也满足同样的条件。第 09 课再用 FFT 展开这个过程。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>不同间隔对应多长的有效段</strong><span>只算 1 / Δf</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">μ = 0</span><div><b>15 kHz → 66.667 μs</b><small>相邻子载波的相对变化在约 66.667 μs 内转一圈。</small></div></li>
+            <li class="data-step"><span class="event-time">μ = 1</span><div><b>30 kHz → 33.333 μs</b><small>频率差加倍，观察窗口减半。</small></div></li>
+            <li class="data-step"><span class="event-time">μ = 2</span><div><b>60 kHz → 16.667 μs</b><small>再加倍，又减半。</small></div></li>
+          </ol>
+          <figcaption><span>图 1</span> 有效段是接收机做 FFT 的观察窗口。空口符号还要加上循环前缀。</figcaption>
+        </figure>
+
+        <p>帧与子帧仍分别为 <strong>10 ms</strong> 和 <strong>1 ms</strong>。普通 CP 在这三个档位都采用 <strong>14 个 OFDM 符号/时隙</strong>，每个子帧分别是 <strong>1、2、4 个时隙</strong>，对应常说的 1、0.5、0.25 ms 时隙尺度。精确到符号边界时，还需要把各符号的 CP 分别计入。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>CP 为什么取自有效段的尾部</h2>
+        <p>空口接收的信号往往是多条传播路径的叠加。一条晚到的路径可能把前一符号的尾部带入当前符号的接收窗口。发射机把<strong>当前符号有效段末尾的一段样本复制到它的开头</strong>，形成 CP。于是当前符号的开头之前出现的是它自身周期延拓的一段样本。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>循环前缀来自哪里</strong><span>发送与接收</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>发射机生成有效段</b><div><strong>有效段 A B C</strong><span class="route-arrow" aria-hidden="true">→</span><strong>取尾段 C</strong><span class="route-arrow" aria-hidden="true">→</span><strong>在最前面接上 C</strong></div></li>
+            <li class="route-control"><b>空口实际发送</b><div><strong>CP：C</strong><span class="route-arrow" aria-hidden="true">→</span><strong>有效段：A B C</strong></div></li>
+            <li class="route-receive"><b>接收机选择 FFT 窗口</b><div><strong>避开前缀所保护的过渡区</strong><span class="route-arrow" aria-hidden="true">→</span><strong>截取有效长度的样本</strong><span class="route-arrow" aria-hidden="true">→</span><strong>分离各子载波</strong></div></li>
+          </ul>
+          <figcaption><span>图 2</span> 字母代表同一个 OFDM 符号内的几段样本。前方的 C 是当前有效段尾部 C 的复制，图中分段宽度不表示真实时长。</figcaption>
+        </figure>
+
+        <p>如果定时合适、有效的多径时延扩展落在 CP 可覆盖的范围内，而且信道在该符号期间可近似不变，那么 FFT 窗口里的多径叠加可用循环卷积描述。在频域，每条子载波主要体现为自身复数值的幅度和相位变化。接收机可在子载波上做估计和均衡。</p>
+        <p>CP 占用发送时间，但不会新增一列时频资源。它给接收窗口留出余量。若晚到路径或定时误差超出这份余量，前一符号可能进入观察窗口，子载波间的正交条件也可能被破坏。频偏和快速信道变化的影响还需要各自的同步或跟踪机制处理。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>CP 与有效段的实际比例</strong><span>各行用同一时间尺度</span></div>
+          <ul class="duration-bars">
+            <li>
+              <div class="duration-label"><b>15 kHz · 普通 CP</b><span>CP 4.688 μs · 有效段 66.667 μs</span></div>
+              <div class="duration-track" role="img" aria-label="前缀 4.688 微秒，有效段 66.667 微秒。">
+                <span class="duration-cp" style="width: 6.57%"></span>
+                <span class="duration-useful" style="width: 93.43%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>30 kHz · 普通 CP</b><span>CP 2.344 μs · 有效段 33.333 μs</span></div>
+              <div class="duration-track" role="img" aria-label="前缀 2.344 微秒，有效段 33.333 微秒。">
+                <span class="duration-cp" style="width: 3.28%"></span>
+                <span class="duration-useful" style="width: 46.71%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>60 kHz · 普通 CP</b><span>CP 1.172 μs · 有效段 16.667 μs</span></div>
+              <div class="duration-track" role="img" aria-label="前缀 1.172 微秒，有效段 16.667 微秒。">
+                <span class="duration-cp" style="width: 1.64%"></span>
+                <span class="duration-useful" style="width: 23.36%"></span>
+              </div>
+            </li>
+            <li>
+              <div class="duration-label"><b>60 kHz · 扩展 CP</b><span>CP 4.167 μs · 有效段 16.667 μs</span></div>
+              <div class="duration-track" role="img" aria-label="前缀 4.167 微秒，有效段 16.667 微秒。">
+                <span class="duration-cp" style="width: 5.84%"></span>
+                <span class="duration-useful" style="width: 23.36%"></span>
+              </div>
+            </li>
+          </ul>
+          <p class="duration-legend"><b class="duration-cp"></b>循环前缀 <b class="duration-useful"></b>有效段</p>
+          <figcaption><span>图 3</span> 普通 CP 的前三行使用短 CP 符号。每个条形上色部分从左到右为 CP、有效段，空白部分仅用于对齐横轴尺度。</figcaption>
+        </figure>
+
+        <p><strong>总符号时长 = CP 时长 + 有效段时长。</strong> 扩展 CP 和普通 CP 的 60 kHz 有效段都是 16.667 μs，差别在前缀长度。普通 CP 中用于部分符号的较长前缀，仍属于普通 CP。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>算例：30 kHz 的时隙怎样凑到 500 μs</h2>
+        <p>TS 38.211 在子帧内对普通 CP 的符号编号。这个编号为 0 或 <strong>7 × 2<sup>μ</sup></strong> 时，CP 比该档位的短 CP 多约 <strong>0.521 μs</strong>，其余符号用短 CP。在 30 kHz 下，两个较长前缀出现在子帧内符号 0 和 14，也就是两个时隙各自的首符号。</p>
+        <p>为复算数值，可把规范里的基准单位等效写成 <strong>T<sub>s</sub> = 1 / (15 kHz × 2048) ≈ 0.032552 μs</strong>。普通 CP 的短前缀是 <strong>(144 / 2<sup>μ</sup>) × T<sub>s</sub></strong>，较长前缀在此基础上加 <strong>16 × T<sub>s</sub></strong>。60 kHz 的扩展 CP 则是 <strong>(512 / 4) × T<sub>s</sub></strong>。这里的 T<sub>s</sub> 是时间换算基准。</p>
+        <p>以一个 30 kHz 普通 CP 时隙为例，有效段一律是 <strong>33.333… μs</strong>。短 CP 为 <strong>2.34375 μs</strong>，长一点的普通 CP 为 <strong>2.86458… μs</strong>。于是首符号长 <strong>36.198 μs</strong>，后面 13 个各约 <strong>35.677 μs</strong>。用未舍入值相加，就得到 <strong>500 μs</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>把第 04 课的符号 4～7 放回真实时间</strong><span>相对时隙起点</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">符号 0</span><div><b>有效段加较长的普通 CP</b><small>33.333… + 2.86458… ≈ 36.198 μs。</small></div></li>
+            <li class="data-step"><span class="event-time">符号 1～13</span><div><b>有效段加短 CP</b><small>每个约 35.677 μs。时隙总计 500 μs。</small></div></li>
+            <li class="control-step"><span class="event-time">143.229 μs</span><div><b>符号 4 的起点</b><small>先经过符号 0～3，其中只有符号 0 的 CP 较长。</small></div></li>
+            <li class="receive-step"><span class="event-time">285.938 μs</span><div><b>符号 8 的起点</b><small>符号 4～7 在这里结束，四个短 CP 符号共占 142.708 μs。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 整个算例使用同一个 30 kHz 普通 CP 时隙。输出只在最后一步四舍五入。</figcaption>
+        </figure>
+
+        <p>平均每个符号是 <strong>500 / 14 ≈ 35.714 μs</strong>。这个平均值能估算，却不能替代逐符号相加。本例四个符号都用短 CP，实际占 <strong>142.708 μs</strong>。如果把窗口从符号 4～7 改到符号 0～3，仍是四个符号，却因包含一个较长的普通 CP 而变为 <strong>143.229 μs</strong>。</p>
+        <p>60 kHz 普通 CP 的例子更能看出这一点。一个子帧有 56 个符号，较长 CP 在子帧内符号 <strong>0、28</strong>。因此子帧内第 0、2 个时隙约长 <strong>250.260 μs</strong>，第 1、3 个约长 <strong>249.740 μs</strong>。这四个时隙加起来仍是 1 ms。比较不同间隔时可用 0.25 ms 作为时隙尺度，定位精确边界时要按实际符号累加。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>改间隔和改 CP 是两个不同的动作</h2>
+        <p>在同样的 CP 类型下，把 SCS 从 30 kHz 改到 60 kHz，有效段从 <strong>33.333 μs</strong> 缩为 <strong>16.667 μs</strong>。本课关心的时隙内符号 4～7 在这两档都使用短 CP。切到 60 kHz 后，四个符号合计 <strong>71.354 μs</strong>，是 30 kHz 下 142.708 μs 的一半。同一 1 ms 子帧的普通 CP 时隙从 2 个变为 4 个。固定分配的 PRB 数时，因为每个 PRB 都有 12 个子载波，分配的频域资源宽度也随 Δf 增大。具体还能分到多少 PRB，取决于带宽配置。</p>
+        <p>在同样的 <strong>60 kHz</strong> 下改用扩展 CP，<strong>有效段仍是 16.667 μs</strong>，CP 约 <strong>4.167 μs</strong>，一个符号约 <strong>20.833 μs</strong>。时隙采用 <strong>12 个符号</strong>，合计正好 <strong>250 μs</strong>，每个子帧依旧有 4 个时隙。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同为 60 kHz，为什么会选不同 CP</strong><span>条件化算例</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">普通 CP</span><div><b>约 1.172 或 1.693 μs</b><small>两种普通 CP 都短于例子的 2.8 μs，观察窗口可能受到前一符号影响。</small></div></li>
+            <li class="receive-step"><span class="event-time">扩展 CP</span><div><b>约 4.167 μs</b><small>在本例理想定时下，前缀可覆盖 2.8 μs 的有效时延跨度。</small></div></li>
+            <li class="control-step"><span class="event-time">资源权衡</span><div><b>每时隙从 14 列变为 12 列</b><small>固定频域资源并暂不扣除参考信号等开销时，时隙内少两个可用的 OFDM 符号列。</small></div></li>
+          </ol>
+          <figcaption><span>图 5</span> 假定收发定时理想，符号内信道近似不变，多径的有效时延跨度为 2.8 μs。实际接收还需留出定时与实现余量。</figcaption>
+        </figure>
+
+        <p>读取参数变更时，可以依次判断三个量：<strong>SCS 决定有效段，CP 决定前缀时长，二者共同决定符号及其时隙组织。</strong> 第 06 课会把这根时间轴与子载波方向放在一起，得到完整资源栅格。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>子载波间隔从 15 kHz 加倍到 30 kHz，有效段和每子帧普通 CP 时隙数分别怎样变？</li>
+        <li>30 kHz 的首符号和后面符号各有多长？为什么不能把 500 / 14 当作每个符号的精确长度？</li>
+        <li>30 kHz、普通 CP 下，符号 4～7 与 0～3 都有四个符号。哪一组更长？相差多少？</li>
+        <li>同为 60 kHz，扩展 CP 会改变有效段时长吗？为什么每个时隙的符号数会减少？</li>
+        <li>晚到路径超过 CP 的有效保护余量时，接收端会观察到什么问题？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>有效段从约 66.667 μs 变为 33.333 μs。每个 1 ms 子帧从 1 个时隙变为 2 个。</li>
+        <li>首符号约 36.198 μs，其余约 35.677 μs。平均值把较长的首符号和其余符号混在一起，不能用于每个符号的精确边界。</li>
+        <li>0～3 更长，约长 0.521 μs。有效段都相同，差来自时隙首符号的较长普通 CP。</li>
+        <li>两者的有效段均为约 16.667 μs。扩展 CP 增加每个符号的前缀时间，同一时隙尺度内标准组织为 12 个符号。</li>
+        <li>前一个符号的成分可能进入当前 FFT 窗口，造成符号间干扰，也可能破坏理想的子载波正交性。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>参数集、帧结构、普通和扩展 CP 的时隙组织，§4.2、§4.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>有效段与 CP 长度、较长普通 CP 的子帧内位置，§5.3.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=28">TS 38.211（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-04/"><small>上一篇已上线 · 第 04 课</small><strong>无线帧、子帧、Slot、Mini-slot 与 Symbol</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 05 课 · Numerology、子载波间隔、CP 与时间结构</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
