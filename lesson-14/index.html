@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="同一片时频资源怎样算出编码容量和传输块大小？用两个 MCS 档位把小块和大块各算一遍。">
+  <title>第 14 课 · MCS 与 TBS：调制阶数、编码率和传输块大小</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 14 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">物理层数据处理</p>
+        <h1>MCS 与 TBS<br class="narrow-break">传输块大小怎么算</h1>
+        <p class="dek">同一片时频资源怎样算出编码容量和传输块大小？用两个 MCS 档位把小块和大块各算一遍。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 15 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>MCS</strong><span>选调制与目标编码率</span></div>
+          <div><strong>G</strong><span>实际编码比特预算</span></div>
+          <div><strong>TBS</strong><span>MAC 交付的块长</span></div>
+        </div>
+        <figcaption>本课固定资源分配，比较不同调制与编码配置如何改变实际容量与可交付块长。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>查 MCS 表</a>
+        <a href="#first-path"><span>2</span>数两种资源</a>
+        <a href="#second-path"><span>3</span>小块与大块</a>
+        <a href="#example"><span>4</span>参数变化</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>同样是 24 个 PRB、14 个符号，为什么这次能传 2,280 比特，下次却能传 8,968 比特？本课从查 MCS 表开始，把实际可发送的编码比特数与 MAC 要交付的传输块大小分别算出来。</p>
+<p>沿用<a href="../lesson-06/">第 06 课</a>的资源计数、<a href="../lesson-08/">第 08 课</a>的时频分配、<a href="../lesson-10/">第 10 课</a>的调制和<a href="../lesson-13/">第 13 课</a>的传输块与码字。本课只讨论一个码字、一个空间层的动态 PDSCH 新传输。选用同一张 MCS 表和同一片资源，分别计算小块与大块示例。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>查 MCS 要同时知道索引和表</h2>
+        <p><strong>调制与编码方案（Modulation and Coding Scheme，MCS）</strong>说明这次发送采用的调制阶数与目标编码率。终端结合配置和调度确定适用的 MCS 表，再用下行控制信息（Downlink Control Information，DCI）给出的索引查表。</p>
+        <p>调制阶数 <strong>Q<sub>m</sub></strong> 表示一个调制符号携带的编码比特数。<strong>目标编码率 R</strong> 是用于估算传输块大小的参数。下表的 R × 1,024 是规范中的表列数值，代入公式时要先除以 1,024。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>PDSCH MCS 表 1 的三个示例</strong><span>先选表，再查索引</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="PDSCH MCS 表 1 的三个示例">
+              <thead><tr><th scope="col">MCS 索引</th><th scope="col">4</th><th scope="col">5</th><th scope="col">15</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">调制</th><td>QPSK</td><td>QPSK</td><td>16QAM</td></tr>
+              <tr><th scope="row">Qₘ</th><td>2</td><td>2</td><td>4</td></tr>
+              <tr><th scope="row">R × 1,024</th><td>308</td><td>379</td><td>616</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 1</span> 索引 4 和 5 的调制相同，目标编码率不同。索引 15 同时改变调制阶数和目标编码率。</figcaption>
+        </figure>
+
+        <p>同一个索引在不同表里可能对应不同参数。比如 PDSCH MCS 表 3 的索引 4 对应 QPSK 与 78/1,024，与上表的索引 4 不同。知道适用表，才能从索引推导后面的量。本课的示例使用正常的新传输表项，重传时应结合原传输块及规范规定处理。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>在同一片资源上数出两个不同的量</h2>
+        <p>取<a href="../lesson-18/">第 18 课</a>的 <strong>24 个物理资源块（Physical Resource Block，PRB）</strong>和 <strong>14 个正交频分复用符号</strong>。每 PRB 的分配矩形有 12 × 14 = 168 个资源元素（Resource Element，RE）。本例采用 PDSCH 映射类型 A、配置类型 1 的单符号解调参考信号（Demodulation Reference Signal，DMRS）。其端口为 1000，首个 DMRS 在符号 2，附加位置先取 pos0。配置只用一个不承载数据的码分复用（Code Division Multiplexing，CDM）组，每 PRB 为此保留 <strong>6 个 RE</strong>。其他位置无需避让。</p>
+        <p>做<strong>实际数据映射</strong>时，每 PRB 有 168 − 6 = <strong>162 个数据 RE</strong>，24 个 PRB 共 <strong>3,888 个数据 RE</strong>。单层 QPSK 每 RE 承载 2 个编码比特，故速率匹配需输出 <strong>G = 3,888 × 2 = 7,776 比特</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一分配，分两条线计算</strong><span>14 个符号、24 PRB</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>本次实际映射</b><div><strong>每 PRB 162 个数据 RE</strong><span class="route-arrow" aria-hidden="true">→</span><strong>24 PRB 得 3,888 RE</strong><span class="route-arrow" aria-hidden="true">→</span><strong>QPSK 单层得到 G = 7,776</strong></div></li>
+            <li class="route-control"><b>TBS 资源估算</b><div><strong>min(156, 162) = 156</strong><span class="route-arrow" aria-hidden="true">→</span><strong>24 PRB 得 3,744 RE</strong><span class="route-arrow" aria-hidden="true">→</span><strong>结合 R、Qₘ 和层数计算 TBS</strong></div></li>
+          </ul>
+          <figcaption><span>图 2</span> 上面一行得到实际调制容量，下面一行给 TBS 算法的资源计数。156 的上限只用于 TBS 计算。</figcaption>
+        </figure>
+
+        <p>做 <strong>传输块大小（Transport Block Size，TBS）</strong>计算时，先从每 PRB 的符号总量中扣除按规范计入的 DMRS 位置及配置的额外开销。然后对每 PRB 的结果应用 <strong>156 RE 上限</strong>，再乘 PRB 数。本例额外开销参数为 0，所以用于 TBS 的计数是 <strong>24 × min(156, 168 − 6) = 3,744 RE</strong>。</p>
+        <p>令 TBS 用的 RE 数为 <strong>N<sub>RE</sub></strong>，此码字使用的层数为 <strong>ν</strong>。先算量化前的信息量估算值 <strong>N<sub>info</sub> = N<sub>RE</sub> × R × Q<sub>m</sub> × ν</strong>。它还需要按规范量化并选择允许的块长。算出的实际编码容量 G 则由本次真正能映射的数据位置、调制阶数和层数决定。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>小块与大块如何选出允许的 TBS</h2>
+        <p>先用 MCS <strong>4</strong>。代入 Q<sub>m</sub> = 2、R = 308/1,024、ν = 1，可得 <strong>N<sub>info</sub> = 3,744 × 2 × 308 / 1,024 = 2,252.25</strong>。它不超过 3,824，进入小块分支。</p>
+        <p>小块分支的步长为 <strong>2ⁿ</strong>，其中 n = max(3, ⌊log₂(N<sub>info</sub>)⌋ − 6)。本例 n = 5、步长 32。把 N<sub>info</sub> 向下对齐到 <strong>2,240</strong>，并应用最低值 24，再从小块表选<strong>不小于该结果的最小 TBS</strong>。相邻候选是 2,216 和 2,280，所以得到 <strong>TBS = 2,280 比特</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>相同资源下的两组 TBS 结果</strong><span>依照 TS 38.214 小块与大块分支</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="相同资源下的两组 TBS 结果">
+              <thead><tr><th scope="col">中间量</th><th scope="col">MCS 4</th><th scope="col">MCS 15</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">Ninfo</th><td>2,252.25</td><td>9,009</td></tr>
+              <tr><th scope="row">量化步长</th><td>32</td><td>256</td></tr>
+              <tr><th scope="row">量化后的 N′info</th><td>2,240</td><td>8,960</td></tr>
+              <tr><th scope="row">TBS</th><td>2,280</td><td>8,968</td></tr>
+              <tr><th scope="row">实际 G</th><td>7,776</td><td>15,552</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> 每一列都是同一份 24 PRB 时频分配的独立新传输。TBS 是 MAC 交给物理层的块长，在附加 TB CRC 之前计数。</figcaption>
+        </figure>
+
+        <p>再把 MCS 换成 <strong>15</strong>。此时 Q<sub>m</sub> = 4、R = 616/1,024，得到 <strong>N<sub>info</sub> = 3,744 × 4 × 616 / 1,024 = 9,009</strong>，进入大块分支。按大块公式：</p>
+        <ol>
+        <li>n = ⌊log₂(N<sub>info</sub> − 24)⌋ − 5 = 8，步长 <strong>256</strong>。将 (9,009 − 24) / 256 按最近整数取整得 35，故 N′<sub>info</sub> = max(3,840, 35 × 256) = <strong>8,960</strong>。</li>
+        <li>R 大于 1/4，且 N′<sub>info</sub> 大于 8,424。按这一分支得到 <strong>C = ⌈(8,960 + 24) / 8,424⌉ = 2</strong>。</li>
+        <li><strong>TBS = 8C × ⌈(N′<sub>info</sub> + 24) / (8C)⌉ − 24</strong>，代入为 16 × 562 − 24 = <strong>8,968 比特</strong>。此时 16QAM 的实际 G 为 <strong>3,888 × 4 = 15,552 比特</strong>。</li>
+        </ol>
+        <p>这里 C 用于这一步的 TBS 对齐。真正的 LDPC 码块划分还要根据确定后的 TBS、CRC 和编码规则执行。大块分支在 R ≤ 1/4 或量化后信息量较小时使用不同的对齐条件，不宜把本例的 8,424 当成适用于所有配置的常数。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>改一个参数，检查受影响的那条链</h2>
+        <p>继续看 MCS 4。如果保持时频分配、调制、编码和层数，只把单符号 DMRS 的附加位置从 pos0 调为 pos1，本例的常规类型 A 映射增加符号 11 处的参考信号位置。每 PRB 多保留 6 个 RE，实际数据 RE 从 162 降到 <strong>156</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>区分三个常见参数变化</strong><span>其余条件按各例保持相同</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">调 R</span><div><b>MCS 4 改为表 1 的 MCS 5</b><small>仍是 QPSK，实际 G 保持 7,776。目标编码率变高，Ninfo 变大，TBS 改为 2,792。</small></div></li>
+            <li class="control-step"><span class="event-time">加 DMRS</span><div><b>MCS 4 增加一个参考信号位置</b><small>实际 G 从 7,776 降到 7,488。TBS 两次都按每 PRB 156 RE 估算，仍为 2,280。</small></div></li>
+            <li class="receive-step"><span class="event-time">调 Qₘ 和 R</span><div><b>MCS 4 改为表 1 的 MCS 15</b><small>16QAM 提高实际编码容量，目标编码率也变高。大块分支得到 TBS 8,968。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 先判断参数改变的是实际数据容量、TBS 估算，还是两者都变。初传的块长需要按对应条件重算。</figcaption>
+        </figure>
+
+        <p>层数也会影响容量。如果是单一码字且每层有相同的实际数据位置，总编码容量随该码字所用层数变化。真实调度还要核对多层时的 DMRS 配置、数据 RE 和码字分组。<a href="../lesson-13/">第 13 课</a>给出了两个码字分别按各自层数计量的例子。</p>
+        <p>本课的小块案例中，R = 308/1,024 约为 <strong>30.1%</strong>，TBS/G = 2,280/7,776 约为 <strong>29.3%</strong>。后者的分子只数未附加 TB CRC 的交付比特，分母数实际映射的编码比特。比较失效率或实际编码率时，先确认采用了什么分子、分母，以及是否计入 CRC。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>PDSCH MCS 表 1 和表 3 的索引 4 都是 QPSK。为什么两次传输的 TBS 仍可能不同？</li>
+        <li>24 PRB、普通 CP 14 个符号、每 PRB 6 个 DMRS 相关 RE。实际数据 RE 和用于 TBS 的 RE 分别是多少？</li>
+        <li>MCS 4 的 Ninfo 为 2,252.25，先对齐到 2,240。小块表为什么选 2,280 而不是 2,216？</li>
+        <li>MCS 15 为什么先得到 8,960，TBS 却是 8,968？它的 15,552 个比特又是什么？</li>
+        <li>延用 MCS 4，只增加一个每 PRB 占 6 个 RE 的 DMRS 位置。TBS 和 G 各怎么变？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>表 1 对应 R = 308/1,024，表 3 对应 78/1,024。调制阶数一样，Ninfo 的 R 不同，按规则选出的 TBS 可以不同。</li>
+        <li>实际为 24 × 162 = 3,888 RE。TBS 计数应用 156 上限，得到 24 × 156 = 3,744 RE。</li>
+        <li>小块表选最小且不小于量化值的块长，2,216 低于 2,240。</li>
+        <li>8,960 是量化后的信息量，8,968 是根据 C = 2 等条件对齐得到的交付块长。15,552 是速率匹配后映射到 PDSCH 的编码比特预算。</li>
+        <li>G 降到 24 × 156 × 2 = 7,488。TBS 计算两次都用 3,744 RE，TBS 仍为 2,280。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>PDSCH 调制、目标编码率、TBS 计算和小块表，§5.1.3.1、§5.1.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf#page=34">TS 38.214（Release 17）</a></li>
+        <li>PDSCH 调制、资源映射与 DMRS 的符号位置，§7.3.1、§7.4.1.1.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=105">TS 38.211（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-13/"><small>上一篇已上线 · 第 13 课</small><strong>Transport Block、Codeword、Layer 与 Physical Channel</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 14 课 · MCS 与 TBS：调制阶数、编码率和传输块大小</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
