@@ -25,7 +25,7 @@
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
-        <summary>课程目录 <span>已上线 17 / 30 课</span></summary>
+        <summary>课程目录 <span>已上线 18 / 30 课</span></summary>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -43,7 +43,7 @@
           <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
-          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
           <li><span class="course-entry current-course" aria-current="page"><b>18</b><span>PDSCH 完整数据处理流程</span><small>本课</small></span></li>
           <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
           <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
@@ -168,7 +168,7 @@
 <h3>3.2 编码，再适配本次传输的容量</h3>
 <p>LDPC 编码把码块变为含冗余的序列。本例在编码过程规定的打孔后，交给速率匹配的序列长度为 12 000。速率匹配（Rate Matching）按可用的循环缓冲区组织这些编码位置。下行按限制缓冲区速率匹配估算上限。本例激活的带宽部分已有 48 PRB。即使按对应的 66 PRB 档估算，上限也高于 12 000，所以循环缓冲区覆盖上述 12 000 个位置。</p>
 <p>接着选择冗余版本（Redundancy Version，RV）0，从缓冲区起点读取，跳过填充位对应的位置，选出 7 776 比特。之后重排比特，以便按规定顺序组成调制符号。若有多个码块，逐块速率匹配，再将各输出序列级联成码字。本例只有一个码块，其速率匹配结果就是码字。</p>
-<p>速率匹配解决的是同一套编码结构如何适应不同的实际传输容量。一次重传也可以采用不同的 RV，使接收端得到另一组编码位置上的观测。第 17 课解释循环缓冲区、选位和交织，第 23 课进一步解释接收端如何合并多次观测。</p>
+<p>速率匹配解决的是同一套编码结构如何适应不同的实际传输容量。一次重传也可以采用不同的 RV，使接收端得到另一组编码位置上的观测。<a href="../lesson-17/">第 17 课</a>解释循环缓冲区、选位和交织，第 23 课进一步解释接收端如何合并多次观测。</p>
 <h3>3.3 把编码比特变成物理资源上的符号</h3>
 <ol>
 <li><strong>加扰（Scrambling）。</strong> 基站按本次传输的标识和配置生成扰码，对码字转换比特取值。终端能生成相同序列进行解扰。</li>
@@ -252,7 +252,7 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-16/"><small>上一篇已上线 · 第 16 课</small><strong>LDPC 与 Polar 编码原理</strong></a>
+        <a href="../lesson-17/"><small>上一篇已上线 · 第 17 课</small><strong>Rate Matching、Interleaving 与 Redundancy Version</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 18 课 · PDSCH 完整数据处理流程</span><a href="#top">回到开头 ↑</a></footer>
     </article>
