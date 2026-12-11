@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="多条子载波同时发射，接收机怎样在同一段波形里把它们分开？用一个 8 点算例走完整条链。">
+  <title>第 09 课 · OFDM 原理：正交性、FFT、IFFT 与 CP</title>
+  <link rel="stylesheet" href="../styles.css?v=7">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 09 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">无线波形与调制</p>
+        <h1>OFDM 原理<br class="narrow-break">子载波正交性<br class="narrow-break">FFT、IFFT 与 CP</h1>
+        <p class="dek">多条子载波同时发射，接收机怎样在同一段波形里把它们分开？用一个 8 点算例走完整条链。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 10 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>10</b><span>QPSK、16QAM、64QAM、256QAM调制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>11</b><span>CP-OFDM与DFT-s-OFDM</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>IFFT</strong><span>把频点叠成波形</span></div>
+          <div><strong>CP</strong><span>复制有效段尾部</span></div>
+          <div><strong>FFT</strong><span>恢复各频点</span></div>
+        </div>
+        <figcaption>发射端在同一时间叠加子载波，接收端在正确的有效窗口内分别恢复它们。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>正交性</a>
+        <a href="#first-path"><span>2</span>IFFT 发送</a>
+        <a href="#second-path"><span>3</span>CP 与多径</a>
+        <a href="#example"><span>4</span>FFT 恢复</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>两条频谱重叠的子载波，可以在同一段时间里同时发射。接收机为什么能把它们分开？本课用两个频点、八个时域样本和一条可复算的回波，走完从频域栅格到空口波形再回到频域的过程。</p>
+<p><a href="../lesson-05/">第 05 课</a>给出了有效符号时长和循环前缀，<a href="../lesson-06/">第 06 课</a>把一个 OFDM 符号画成时频栅格上的一列。本课固定这一个时间列，观察一列频率坐标怎样生成连续的一段波形。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>正交性来自接收窗口里的整数圈</h2>
+        <p><strong>正交频分复用（Orthogonal Frequency Division Multiplexing，OFDM）</strong>把多个子载波叠加在同一个时间窗口内。若子载波间隔为 Δf，有效观察窗口长 <strong>T<sub>u</sub> = 1 / Δf</strong>，那么相邻子载波在这个窗口中相对转过一整圈，间隔两个频点的转过两整圈。</p>
+        <p>接收机想取回某一条子载波时，可以把接收波形乘上该子载波的共轭旋转，再在有效窗口内求和。目标子载波的转动被抵消，留下它的复数调制值。另一条子载波仍在相对转动，若它在窗口内正好转过非零整数圈，求和结果为零。<strong>正交说的是这种投影的结果为零。</strong> 各个有限时长子载波的频谱仍可能重叠。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一段波形怎样投影到一个频点</strong><span>有效窗口长 1 / Δf</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">目标频点</span><div><b>乘以该频点的共轭旋转</b><small>它的转动被抵消，各样本的贡献同向相加。</small></div></li>
+            <li class="receive-step"><span class="event-time">邻近频点</span><div><b>在同一窗口继续相对转动</b><small>恰好转一整圈，正负和相位贡献相互抵消。</small></div></li>
+            <li class="control-step"><span class="event-time">其他整数频点</span><div><b>转过更多整圈</b><small>非零整数圈仍能抵消，使各数据符号可分别恢复。</small></div></li>
+          </ol>
+          <figcaption><span>图 1</span> 图中假设定时与频率同步正确，接收机取到有效周期内的样本。DFT 对每个频点执行这样的投影。</figcaption>
+        </figure>
+
+        <p>例如 30 kHz 间隔对应有效窗口约 <strong>33.333 μs</strong>。再加上普通 CP，才得到<a href="../lesson-05/">第 05 课</a>算过的空口符号总时长。接收机做频域投影使用的是有效长度，若把 CP 和有效段一起做成一个更长的 FFT 窗口，原子载波间隔便不再对应这个窗口的频点间距。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>IFFT 把一列频域值变成一段波形</h2>
+        <p>设频点 k 上要发送的复数值为 <strong>X[k]</strong>。发射端让每个频点按自己的频率旋转，以 X[k] 决定它的幅度与相位，然后把所有频点的时域贡献相加。这就是<strong>离散傅里叶逆变换（Inverse Discrete Fourier Transform，IDFT）</strong>。实际常用<strong>快速傅里叶逆变换（Inverse Fast Fourier Transform，IFFT）</strong>实现同一个运算。</p>
+        <p>下面取 <strong>8 点</strong>复基带算例。频点编号 0～7，只给 k = 0 与 k = 2 填入 1，其余填 0。这里的编号和样本数用于演算。实际 NR 的频点占用由资源映射决定。</p>
+        <p>本例将逆变换按 1/8 缩放，正向变换不再缩放。k = 0 对每个样本贡献相同的值；k = 2 在相邻样本间转过 90°，依次贡献 1、j、−1、−j。把两项相加后除以 8，可用下表逐项复核。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两个频点叠成八个样本</strong><span>两行索引含义不同</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid sample-grid" aria-label="OFDM 算例的频点与时域样本">
+              <thead><tr><th scope="col">索引</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th></tr></thead>
+              <tbody>
+            <tr><th scope="row">X[k]</th><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><th scope="row">8x[n]</th><td>2</td><td>1+j</td><td>0</td><td>1−j</td><td>2</td><td>1+j</td><td>0</td><td>1−j</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 2</span> 频域行以 k 编号，时域行以 n 编号。为便于读表，第二行显示 8x[n]，每个表值除以 8 就是对应的时域样本。</figcaption>
+        </figure>
+
+        <p>例如 n = 1 时，k = 0 和 k = 2 分别贡献 1 和 j，x[1] = <strong>(1 + j) / 8</strong>。n = 2 时后一项转到 −1，恰好抵消前一项，所以 x[2] = 0。一个时域样本可以同时包含多个频点的信息，接收端需要看完整的有效窗口才能分离它们。</p>
+        <p>在数字实现中，采样率、FFT 点数和子载波间隔满足 <strong>F<sub>s</sub> = N × Δf</strong>。例如以 122.88 MHz 采样来实现 30 kHz 间隔，可用 N = 4,096 点得到约 33.333 μs 的有效段。按<a href="../lesson-05/">第 05 课</a>的普通 CP 时间，有效段前可分别接 288 个短 CP 样本或 352 个较长普通 CP 样本。这是一组实现参数，规范给出了要生成的时间结构。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>CP 给晚到的当前符号留出位置</h2>
+        <p><strong>循环前缀（Cyclic Prefix，CP）</strong>是对当前有效段尾部的复制。给本例的 8 个有效样本加 2 个 CP 样本，就在 x[0] 前发送 x[6]、x[7]。发射顺序是 <strong>x[6]、x[7]、x[0]、…、x[7]</strong>。整个块有 10 个样本，接收端将从其中选定有效窗口并做 8 点 FFT。</p>
+        <p>设接收信号是一条直达路径和一条延后 2 个采样的回波的叠加。直达增益取 1，回波增益取 0.5。假定理想同步、没有噪声或频偏，且信道在这个块内不变。对有效窗口首样本 n = 0，直达项取 x[0]，回波项来自比它早 2 个采样的 x[6] 副本。下一点的回波同理来自 x[7] 副本。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两采样点的回波怎样落进窗口</strong><span>以有效样本 n = 0 起算</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">发送 10 点</span><div><b>前置 x[6]、x[7]</b><small>CP 复制当前符号的尾部，发完 CP 才接 x[0] 到 x[7]。</small></div></li>
+            <li class="data-step"><span class="event-time">接收 n = 0</span><div><b>直达取 x[0]，回波取 x[6]</b><small>CP 提供了晚到路径所需的两个历史样本中的第一个。</small></div></li>
+            <li class="data-step"><span class="event-time">接收 n = 1</span><div><b>直达取 x[1]，回波取 x[7]</b><small>回波仍来自当前符号的前缀。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收 n ≥ 2</span><div><b>直达取 x[n]，回波取 x[n−2]</b><small>两项都能在当前有效段内找到，无需再回到前缀。</small></div></li>
+          </ol>
+          <figcaption><span>图 3</span> 只要回波在有效窗口起点之前需要的样本全落在当前符号的 CP 内，窗口内的回波就等价于当前有效段的循环移位。</figcaption>
+        </figure>
+
+        <p>所以整个窗口的有效样本可以写成 <strong>y[n] = x[n] + 0.5 × x[(n − 2) mod 8]</strong>。这里 mod 8 表示索引超出范围时首尾相接。这就是两抽头信道与 8 点有效段的<strong>循环卷积</strong>。接收机不需要单独找出每条路径的波形，只需在频域估计各频点的复数增益。</p>
+        <p>若 CP 缩成 <strong>1 点</strong> 且保持同一个 FFT 窗口，n = 0 需要的两点之前的样本已经落入上一个符号。假定此时那个旧样本为 1/8，本该得到的 x[6] 却是 0，那么首个接收样本多出 <strong>0.5 × (1/8 − 0) = 1/16</strong>。前缀不足时，窗口中的旧样本贡献取代了本该出现的当前符号循环样本贡献。本例后者恰好为 0，因此 1/16 全部来自上一个符号。单个时域采样点上的这项误差，做 8 点 DFT 后会出现在每个频点。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>FFT 恢复的是经过信道的各频点</h2>
+        <p><strong>快速傅里叶变换（Fast Fourier Transform，FFT）</strong>是实现离散傅里叶变换（Discrete Fourier Transform，DFT）的高效算法。接收端在选定有效窗口后做 N 点 FFT。以 CP 足够且同步正确为前提，循环卷积在频域变成逐点相乘，即 <strong>Y[k] = H[k] × X[k]</strong>。有噪声时还会叠加对应的频域噪声项。</p>
+        <p>本例的回波延后了 2 点。对频点 k，它带来 <strong>−2π × k × 2 / 8</strong> 的相位旋转，幅度权重是 0.5。直达项的权重为 1。把两条路径的复数贡献相加，就得到 H[k]。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>相同的回波，对两个频点作用不同</strong><span>由左向右看</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>频点 k = 0</b><div><strong>回波不转相位</strong><span class="route-arrow" aria-hidden="true">→</span><strong>H[0] = 1.5</strong><span class="route-arrow" aria-hidden="true">→</span><strong>Y[0] = 1.5</strong></div></li>
+            <li class="route-receive"><b>频点 k = 2</b><div><strong>回波转 −π，贡献为 −0.5</strong><span class="route-arrow" aria-hidden="true">→</span><strong>H[2] = 0.5</strong><span class="route-arrow" aria-hidden="true">→</span><strong>Y[2] = 0.5</strong></div></li>
+            <li class="route-control"><b>各频点独立均衡</b><div><strong>分别求 Y[0] / H[0] 和 Y[2] / H[2]</strong><span class="route-arrow" aria-hidden="true">→</span><strong>两项都恢复为 1</strong></div></li>
+          </ul>
+          <figcaption><span>图 4</span> 在所设模型中，其他频点没有发射数据，FFT 输出仍为 0。实际接收端可以利用参考信号估计 H[k]。</figcaption>
+        </figure>
+
+        <p>这说明频域的「分开」与「恢复发送值」是两步。FFT 在合适窗口内把频点分开，均衡再用估计到的有效信道补偿幅度与相位。若某频点的信道增益很小，直接相除会放大噪声，实际均衡需要考虑噪声和估计误差。</p>
+        <p>改变子载波间隔会改变有效窗口时长；缩短 CP 会缩小可容纳的时延余量。残余频偏也会影响正交性，例如 30 kHz 栅格上的 3 kHz 残余偏移是 <strong>0.1 个频点间隔</strong>，原本在有效窗口里应抵消的频点贡献可能无法完全抵消。三种变化影响的处理条件不同，排查时可以分别检查带宽配置、定时与频率同步。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>相邻子载波的频谱可以重叠。为什么在理想的有效窗口里仍能通过 FFT 把它们分开？</li>
+        <li>本例只填 k = 0 与 k = 2，为什么 x[2] 等于 0？8 点 IFFT 的有效输出为多少点，加 CP 后总共有多少点？</li>
+        <li>两点回波下，有 2 点 CP 时，接收有效窗口的 n = 0、1 分别用了哪两个当前符号的历史样本？CP 只有 1 点时哪一处可能混入上一个符号？</li>
+        <li>为什么这条回波使 k = 0 的增益变成 1.5，却使 k = 2 的增益变成 0.5？</li>
+        <li>保持 Δf = 30 kHz，用 122.88 MHz 的采样率实现。有效段需要多少个采样点？288 个 CP 点对应多少时间？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>接收端用各频点的共轭旋转做投影。在长度 1 / Δf 的窗口中，其他整数间隔频点的相对旋转恰为非零整数圈，求和为零。</li>
+        <li>第二条子载波在 n = 2 转到 −1，与第一条的 +1 相消。有效段有 8 点，加 2 点 CP 后有 10 点。</li>
+        <li>分别取当前前缀中的 x[6] 与 x[7]。CP 只有 1 点时，n = 0 所需的两点前样本可能来自上一个符号。</li>
+        <li>k = 0 的回波与直达同相，贡献 +0.5。k = 2 的回波转 −π，贡献 −0.5。</li>
+        <li>N = 122.88 MHz / 30 kHz = 4,096 点，288 / 122.88 MHz = 2.34375 μs。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>子载波间隔、时隙组织、资源栅格，§4.2、§4.3.2、§4.4.2。OFDM 基带信号、有用符号和循环前缀的长度，§5.3.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=28">TS 38.211（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-08/"><small>上一篇已上线 · 第 08 课</small><strong>时域与频域资源分配机制</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 09 课 · OFDM 原理：正交性、FFT、IFFT 与 CP</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
