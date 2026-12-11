@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="同一个 TB 为什么可能有两级 CRC？从附加校验、分段到填充，用两组长度逐步算到 LDPC 输入。">
+  <title>第 15 课 · CRC、Transport Block Segmentation 与 Code Block</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 15 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">物理层数据处理</p>
+        <h1>CRC、传输块分段<br class="narrow-break">与码块</h1>
+        <p class="dek">同一个 TB 为什么可能有两级 CRC？从附加校验、分段到填充，用两组长度逐步算到 LDPC 输入。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 16 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>TB CRC</strong><span>检查整份传输块</span></div>
+          <div><strong>CB CRC</strong><span>分段时逐块检查</span></div>
+          <div><strong>填充位</strong><span>对齐 LDPC 输入长度</span></div>
+        </div>
+        <figcaption>先算带 TB CRC 的长度，再决定是否分段。填充位用于匹配允许的编码结构。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>两级 CRC</a>
+        <a href="#first-path"><span>2</span>分段规则</a>
+        <a href="#second-path"><span>3</span>两组算例</a>
+        <a href="#example"><span>4</span>接收端检查</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>一份传输块已经附加了 CRC。为什么分成多个码块时，规范还要给每个码块增加自己的 CRC？本课用<a href="../lesson-14/">第 14 课</a>的两份传输块，算出从 MAC 交付比特到 LDPC 编码输入之间的每个长度。</p>
+<p>本课沿用<a href="../lesson-13/">第 13 课</a>的传输块、码块与码字边界，聚焦普通下行共享传输信道（Downlink Shared Channel，DL-SCH）。先用短比特串解释 CRC 怎样检测错误，再把同一思路放到 NR 的两级校验中。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>CRC 检查一段比特在接收端是否一致</h2>
+        <p><strong>循环冗余校验（Cyclic Redundancy Check，CRC）</strong>把比特串看作二元多项式。发送端以规定的生成多项式做模 2 除法，把余数附在待校验数据之后。接收端可以按同一规则检查译码结果。模 2 除法的加减都用异或完成。</p>
+        <p>用一个便于手算的三位 CRC 演示。生成多项式选 <strong>x³ + x + 1</strong>，比特表示为 <strong>1011</strong>。输入数据 <strong>1101</strong>，先在末尾留出三个 0，得到 <strong>1101000</strong>。对 1011 做模 2 除法，余数是 <strong>001</strong>。把余数写到预留位置，得到 <strong>1101001</strong>。这里的三阶生成多项式只用于说明运算。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>三位 CRC 的演算</strong><span>生成多项式为 1011</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="三位 CRC 的演算">
+              <thead><tr><th scope="col">序列</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">先留三位</th><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><th scope="row">附加 CRC</th><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td></tr>
+              <tr><th scope="row">末位翻转</th><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 1</span> 发送端附加余数 001。保持同一生成多项式，接收端可检测到本例的末位翻转。图中各行从左到右是序号 0～6。</figcaption>
+        </figure>
+
+        <p>正确接收 <strong>1101001</strong> 时，除法余数为 <strong>000</strong>。若末位翻转，接收端对 <strong>1101000</strong> 的余数为 <strong>001</strong>，因此可以判定这组比特有误。CRC 提供一致性检查，有些错误图样仍可能碰巧通过。纠错由信道编码和译码负责，CRC 用来帮助判断译码后的结果。</p>
+        <p>NR 的 DL-SCH 先对整个传输块做 <strong>TB CRC</strong>。令 MAC 交付的比特数即 TBS 为 <strong>A</strong>。A ≤ 3,824 时，使用 <strong>16 位 CRC16</strong>。A &gt; 3,824 时，使用 <strong>24 位 CRC24A</strong>。这一级校验追踪整份传输块，即使后面把该 TB 拆开，原来的 TB CRC 也保留在被分段的比特序列中。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>分段前要先知道基图和码块上限</h2>
+        <p>附加 TB CRC 后的长度记为 <strong>B</strong>。发送端依据原传输块大小 <strong>A</strong> 和初传目标编码率 <strong>R</strong> 选择低密度奇偶校验码（Low-Density Parity-Check，LDPC）的基图。满足 A ≤ 292、或 A ≤ 3,824 且 R ≤ 0.67、或 R ≤ 0.25 中任一条件时使用<strong>基图 2（BG2）</strong>。其余使用<strong>基图 1（BG1）</strong>。同一 TB 后续重传也沿用按初传选定的基图。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>决定一个 TB 是否拆成多个码块</strong><span>先确定 B 和基图</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">步骤 1</span><div><b>在 A 比特后加 TB CRC</b><small>得到 B = A + 16 或 A + 24。</small></div></li>
+            <li class="control-step"><span class="event-time">步骤 2</span><div><b>用初传 A 和 R 选择基图</b><small>BG1 的 Kcb 为 8,448 比特，BG2 的 Kcb 为 3,840 比特。</small></div></li>
+            <li class="receive-step"><span class="event-time">B ≤ Kcb</span><div><b>一个码块，不加码块 CRC</b><small>整份 B 比特进入一个码块，后续仍可因提升尺寸需要填充位。</small></div></li>
+            <li class="receive-step"><span class="event-time">B &gt; Kcb</span><div><b>分成多个码块，每块加 CRC24B</b><small>先给每个码块预留 24 位 CRC，按 Kcb − 24 计算需要的码块数。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 3,824 决定本课的 TB CRC 长度。是否分段要另用附加 TB CRC 后的 B 与当前基图的码块上限比较。</figcaption>
+        </figure>
+
+        <p>传输块分段（Transport Block Segmentation）使用当前基图的最大码块（Code Block，CB）长度，记为 <strong>K<sub>cb</sub></strong>。若 B 超过 K<sub>cb</sub>，分段后每个码块除了自己的数据，还要占用 24 个 <strong>CB CRC</strong> 比特。因此码块数 <strong>C = ⌈B / (K<sub>cb</sub> − 24)⌉</strong>。CB CRC 使用 CRC24B，和整份传输块用的 CRC24A 各有适用位置。</p>
+        <p>例如，一个 A 大于 3,824 的传输块会选 CRC24A。如果它使用 BG1 且附加 TB CRC 后仍不超过 8,448 比特，就只需一个码块。判断是否分段时，把 TB CRC 的阈值和基图给出的码块长度上限分开核对。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>两个算例：从 TBS 精确算到 LDPC 输入</h2>
+        <p><strong>算例 A，TBS = 2,280 比特。</strong> 这是<a href="../lesson-18/">第 18 课</a>的 MCS 4。R = 308/1,024，A = 2,280，满足 A ≤ 3,824 且 R ≤ 0.67，选 <strong>BG2</strong>。加 TB CRC16 后 <strong>B = 2,296</strong>，低于 BG2 的 3,840 比特上限，因此只有一个码块。这个码块有 2,296 个实际输入比特，包含 TB CRC，没有 CB CRC。</p>
+        <p>编码输入长度还须对应允许的<strong>提升尺寸（Lifting Size，Z<sub>c</sub>）</strong>。本例 B &gt; 640，BG2 选择 Z<sub>c</sub> 时取 K<sub>b</sub> = 10。规范允许的前一档 Z<sub>c</sub> = 224 只能容纳 2,240 比特。最小满足要求的是 <strong>240</strong>。实际的 LDPC 输入长度为 <strong>K = 10 × 240 = 2,400</strong>，因此尾部添加 <strong>104 个填充位</strong>。</p>
+        <p><strong>算例 B，TBS = 8,968 比特。</strong> 取<a href="../lesson-14/">第 14 课</a>的 MCS 15，R = 616/1,024。A 大于 3,824 且 R 大于 0.25，选 <strong>BG1</strong>。加 TB CRC24A 后 <strong>B = 8,992</strong>，超过 8,448 的单码块上限，因此进入分段分支。C = ⌈8,992 / (8,448 − 24)⌉ = <strong>2</strong>。</p>
+        <p>分段后每个码块收到 <strong>4,496 比特</strong>原 B 序列中的内容。第一块收到原 TB 的前 4,496 比特；第二块收到原 TB 余下的 4,472 比特，再加原 TB 的 24 位 CRC24A。每个码块随后各加 <strong>24 位 CRC24B</strong>，合计得到 B′ = <strong>9,040 比特</strong>，即每个码块 <strong>4,520 比特</strong>，仍未计入填充。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>8,968 比特 TB 怎样分成两个 LDPC 输入</strong><span>按原序列依次取数据</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="8,968 比特 TB 怎样分成两个 LDPC 输入">
+              <thead><tr><th scope="col">输入组成</th><th scope="col">码块 0</th><th scope="col">码块 1</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">原 TB 比特</th><td>4,496</td><td>4,472</td></tr>
+              <tr><th scope="row">TB CRC24A</th><td>0</td><td>24</td></tr>
+              <tr><th scope="row">各自 CRC24B</th><td>24</td><td>24</td></tr>
+              <tr><th scope="row">填充位</th><td>56</td><td>56</td></tr>
+              <tr><th scope="row">总输入 K</th><td>4,576</td><td>4,576</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> TB CRC24A 在分段前已附在原 TB 尾部，因此落在第二个码块中。每块另有自己的 CRC24B，填充位位于码块尾部。</figcaption>
+        </figure>
+
+        <p>BG1 选 Z<sub>c</sub> 时，K<sub>b</sub> = 22。表里 192 对应 4,224 个位置，装不下 4,520 比特。最小合适的尺寸是 <strong>208</strong>，所以每个码块的 <strong>K = 22 × 208 = 4,576</strong>，每块填 <strong>56</strong> 个位置。把两块重新相加，可验算 <strong>2 × 4,576 = 8,968 + 24 + 48 + 112 = 9,152</strong>。</p>
+        <p>这些填充位是 LDPC 输入中已知的占位符（规范用 NULL 标记），用来匹配编码结构。计算校验关系时按规范作已知零处理。速率匹配会跳过相应的 NULL 位置。TBS 仍由最初的 A 表示，填充位和 CRC 都不计入 MAC 交付的传输块长度。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>接收端按什么顺序检查</h2>
+        <p>接收端根据同样的规则确定基图、码块数量和填充位置。它先按码块恢复编码位置并译码。若是多码块分支，还要检查各码块自己的 CRC24B。将译码得到的各段按顺序组回 B 比特后，再检查整份 TB 的 CRC，最后取出交给 MAC 的原始 A 比特。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>把两个码块恢复成原 TB</strong><span>每个检查范围不同</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>码块 0</b><div><strong>译码后得到 4,576 个信息侧位置</strong><span class="route-arrow" aria-hidden="true">→</span><strong>使用其 CRC24B 检查</strong><span class="route-arrow" aria-hidden="true">→</span><strong>恢复 B 序列的前 4,496 比特</strong></div></li>
+            <li class="route-receive"><b>码块 1</b><div><strong>译码后得到 4,576 个信息侧位置</strong><span class="route-arrow" aria-hidden="true">→</span><strong>使用其 CRC24B 检查</strong><span class="route-arrow" aria-hidden="true">→</span><strong>恢复 B 序列的后 4,496 比特</strong></div></li>
+            <li class="route-control"><b>重新拼接</b><div><strong>4,496 + 4,496 = 8,992</strong><span class="route-arrow" aria-hidden="true">→</span><strong>按 TB CRC24A 检查</strong><span class="route-arrow" aria-hidden="true">→</span><strong>通过后交付 8,968 比特</strong></div></li>
+          </ul>
+          <figcaption><span>图 4</span> 先去除码块自身的开销，再按顺序恢复包含原 TB CRC 的比特串。最后的 TB CRC 检查回到 MAC 交付边界。</figcaption>
+        </figure>
+
+        <p>单码块算例仍要做 TB CRC 检查，只是跳过 CB CRC 这一级。多码块算例能按各自的边界检查编码分段，整块检查则与上层交付单位对齐。第 16 课再解释 LDPC 如何利用码块的校验结构恢复比特。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>A 为 3,824 时，本课的 TB CRC 用多少位？CRC 附加后长度是多少？这个例子为何无需分段？</li>
+        <li>TBS 为 2,280 的 MCS 4 算例为什么不加 CB CRC？为什么仍需要 104 个填充位？</li>
+        <li>TBS 为 8,968 的算例中，24 位 TB CRC 出现在分段后哪个码块内？和该码块新加的 CRC24B 有何不同？</li>
+        <li>两码块算例中，每块从 4,496 比特到 4,576 个 LDPC 输入位置，中间增加了什么？</li>
+        <li>若接收端的两个 CB CRC 都通过，接下来还要做哪一级检查？通过后向 MAC 交付多少比特？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>A = 3,824 用 16 位 TB CRC，B = 3,840。B 未超过任何一个基图的单码块上限，所以这组长度无需分段。一般情况下需先选基图，再比较 B 与其 Kcb。</li>
+        <li>B = 2,296 不超过 BG2 的 3,840 上限，只有一个码块。允许的 Zc 对应 K = 2,400，需要 2,400 − 2,296 = 104 个填充位。</li>
+        <li>TB CRC24A 原本附在整份 TB 尾部，随尾段进入码块 1。码块 1 还有独立的 24 位 CRC24B，用来检查这一分段。</li>
+        <li>每块先增加 24 位 CB CRC，得到 4,520 比特，再加 56 个填充位置，成为 4,576 个编码输入位置。</li>
+        <li>按顺序组回 B = 8,992 比特，检查整份 TB 的 CRC24A，通过后交付 A = 8,968 比特。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>CRC 多项式、LDPC 码块划分与提升尺寸、速率匹配，§5.1、§5.2.2、表 5.3.2-1、§5.4.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
+        <li>DL-SCH 的 TB CRC、基图选择与分段，§7.2.1～§7.2.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf#page=113">TS 38.212（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-14/"><small>上一篇已上线 · 第 14 课</small><strong>MCS 与 TBS：调制阶数、编码率和传输块大小</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 15 课 · CRC、Transport Block Segmentation 与 Code Block</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
