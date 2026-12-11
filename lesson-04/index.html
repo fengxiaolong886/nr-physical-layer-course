@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="找到编号 101 的时隙还不够。看清帧内坐标，再把一次短分配放到符号 4～7。">
+  <title>第 04 课 · 无线帧、子帧、Slot、Mini-slot 与 Symbol</title>
+  <link rel="stylesheet" href="../styles.css?v=5">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 04 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">NR 时间与频率资源</p>
+        <h1>无线帧、子帧与时隙<br class="narrow-break">从 Symbol 到 Mini-slot</h1>
+        <p class="dek">找到编号 101 的时隙还不够。看清帧内坐标，再把一次短分配放到符号 4～7。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 5 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB与VRB</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>07</b><span>Carrier、Channel Bandwidth、BWP与Guard Band</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>08</b><span>时域与频域资源分配机制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>09</b><span>OFDM原理：正交性、FFT、IFFT与CP</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>10</b><span>QPSK、16QAM、64QAM、256QAM调制</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>11</b><span>CP-OFDM与DFT-s-OFDM</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>12</b><span>Scrambling、调制映射、Layer Mapping与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>13</b><span>Transport Block、Codeword、Layer与Physical Channel</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>14</b><span>MCS与TBS：调制阶数、编码率和传输块大小</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>15</b><span>CRC、Transport Block Segmentation与Code Block</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>16</b><span>LDPC与Polar编码原理</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>17</b><span>Rate Matching、Interleaving与Redundancy Version</span><small>待发布</small></span></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><span class="course-entry pending-course"><b>19</b><span>PUSCH完整数据处理流程</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>20</b><span>PDCCH、CORESET与Search Space</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>21</b><span>DCI：控制信息与资源授权</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>22</b><span>PUCCH与UCI：HARQ-ACK、CSI、SR</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC调度、RRC配置与PHY参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>10 ms</strong><span>无线帧</span></div>
+          <div><strong>1 ms</strong><span>子帧</span></div>
+          <div><strong>0.5 ms</strong><span>30 kHz 时隙</span></div>
+        </div>
+        <figcaption>帧和子帧固定。时隙划分取决于参数集，本课使用 30 kHz 与普通循环前缀。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>帧与时隙</a>
+        <a href="#first-path"><span>2</span>坐标换算</a>
+        <a href="#second-path"><span>3</span>符号分配</a>
+        <a href="#example"><span>4</span>短分配</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>第 02 课把下行数据放在时隙 101。基站还需要告诉终端在这个时隙的哪个符号开始、连续使用几个符号。本课从 10 ms 无线帧一路放大到一个符号，再对比整时隙与四符号的下行分配。</p>
+<p>接着<a href="../lesson-02/">第 02 课</a>的动态调度例子，本课采用 30 kHz 子载波间隔（Subcarrier Spacing，SCS）和普通循环前缀（Cyclic Prefix，CP）。频域分配暂时固定，专注于时间坐标如何变化。子载波间隔和 CP 为什么会改变符号时长，第 05 课再计算。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>帧和子帧是共同的时间坐标</h2>
+        <p>一个 <strong>无线帧（Radio Frame）</strong>长 10 ms，包含 10 个连续的 <strong>子帧（Subframe）</strong>。帧内子帧编号从 0 到 9，每个子帧长 1 ms。给出帧号和子帧号，就能定位到一段 1 ms 的时间。</p>
+        <p>子帧再按当前参数集划分为 <strong>时隙（Slot）</strong>。本例的 30 kHz 参数集，每 1 ms 有两个时隙，每个 0.5 ms。一帧有 20 个时隙，帧内时隙编号为 0～19。若只在子帧内编号，则每个子帧重新从 0 数到 1。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从一帧放大到一个符号</strong><span>30 kHz · 普通 CP</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">10 ms</span><div><b>一帧包含 10 个子帧</b><small>子帧编号 0～9，每个固定为 1 ms。</small></div></li>
+            <li class="data-step"><span class="event-time">1 ms</span><div><b>一个子帧包含 2 个时隙</b><small>子帧内时隙号 0、1。第 0 个子帧用帧内时隙 0、1，第 1 个用 2、3。</small></div></li>
+            <li class="data-step"><span class="event-time">0.5 ms</span><div><b>一个时隙包含 14 个 OFDM 符号</b><small>普通 CP 时的符号编号是 0～13。时隙的开始与首个符号的开始对齐。</small></div></li>
+            <li class="receive-step"><span class="event-time">单个符号</span><div><b>栅格上一个时间列</b><small>一段 OFDM 波形同时承载多条子载波，后续可与 PRB 的频域坐标配对。</small></div></li>
+          </ol>
+          <figcaption><span>图 1</span> 图中每行放大上一层的一段时间。帧内时隙号和子帧内时隙号使用的起点不同。</figcaption>
+        </figure>
+
+        <p>例如，本帧的子帧 3 从帧起点后 3 ms 开始。它的第一个时隙是帧内时隙 6，第二个是帧内时隙 7，分别从本帧起点后 3.0 ms 和 3.5 ms 开始。两个时隙一起占满子帧 3。</p>
+        <p>系统帧号（System Frame Number，SFN）的空口编号在 0～1023 循环。日志也可能另建连续时隙计数。本课沿用第 02 课的连续编号 n，明确规定 <strong>SFN 0、帧内时隙 0 对应 n = 0</strong>，以下换算只取这个起点后、首次帧号回绕前的例子。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>把日志里的时隙号换成帧内坐标</h2>
+        <p>在本例的固定参数集里，先把连续时隙号除以 20。商是经过的整帧数，余数是当前帧内的时隙号。再把帧内时隙号除以 2，得到子帧号和子帧内时隙号。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>第 02 课的三次事件落在哪里</strong><span>同一计数起点</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">n = 101</span><div><b>下行 PDSCH</b><small>101 = 5 × 20 + 1。SFN 5、子帧 0、子帧内时隙 1，起于 50.5 ms。</small></div></li>
+            <li class="receive-step"><span class="event-time">n = 105</span><div><b>上行 PUCCH · 下行数据的 HARQ-ACK</b><small>105 = 5 × 20 + 5。SFN 5、子帧 2、子帧内时隙 1，起于 52.5 ms。</small></div></li>
+            <li class="data-step"><span class="event-time">n = 107</span><div><b>上行 PUSCH</b><small>107 = 5 × 20 + 7。SFN 5、子帧 3、子帧内时隙 1，起于 53.5 ms。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 帧内时隙号再除以 2，可得到子帧号和子帧内时隙号。图中的时刻都按时隙起点计。</figcaption>
+        </figure>
+
+        <p>如果调度发生在 <strong>n = 119</strong>，且控制和数据使用相同参数集、下行时隙偏移 <strong>K₀ = 1</strong>，控制位于 SFN 5 的最后一个时隙。PDSCH 分配在 <strong>n = 120</strong>，即 SFN 6 的第 0 个时隙。编号跨帧后恢复为 0，连续时间只前进一个 0.5 ms 时隙。</p>
+        <p>时间域组织也和双工方向相互约束。例如，在时分双工（Time Division Duplex，TDD）配置下，同一时隙里的符号可能是下行、上行或灵活符号。先核实方向和配置，再判断某段时域资源能否用来接收 PDSCH。这里的连续编号换算本身不决定传输方向。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>时隙里的符号怎么分配</h2>
+        <p><strong>正交频分复用符号（Orthogonal Frequency Division Multiplexing symbol，OFDM 符号）</strong>在时域是一段包含 CP 的波形。在时频栅格里，它对应时间轴的一列。调制符号是星座图上的值，可以放到这一列中的某个子载波位置。一个 OFDM 符号时间内通常同时传送多个子载波上的值。</p>
+        <p>一次普通的单时隙物理下行共享信道（Physical Downlink Shared Channel，PDSCH）分配，可用三个时间量描述。<strong>K₀</strong> 先定位目标时隙，<strong>S</strong> 是时隙内的起始符号，<strong>L</strong> 是从 S 起连续使用的符号数。最后使用的符号编号为 <strong>S + L − 1</strong>。</p>
+        <p>下行控制信息（Downlink Control Information，DCI）的时域分配字段选择适用表的一行。用于本例的行包含 K₀、映射类型和起始与长度指示值（Start and Length Indicator Value，SLIV）。终端把其中的 SLIV 解释为 S 和 L。<strong>DCI 字段给的是表内选择，S 和 L 从所选行得出。</strong></p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一个时隙的两种分配</strong><span>符号号从 0 数起</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid symbol-band" aria-label="普通 CP 下同一个时隙的两种分配">
+              <thead><tr><th scope="col">方案</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">整时隙</th><td data-symbol="0" data-allocation="on" aria-label="已分配">●</td><td data-symbol="1" data-allocation="on" aria-label="已分配">●</td><td data-symbol="2" data-allocation="on" aria-label="已分配">●</td><td data-symbol="3" data-allocation="on" aria-label="已分配">●</td><td data-symbol="4" data-allocation="on" aria-label="已分配">●</td><td data-symbol="5" data-allocation="on" aria-label="已分配">●</td><td data-symbol="6" data-allocation="on" aria-label="已分配">●</td><td data-symbol="7" data-allocation="on" aria-label="已分配">●</td><td data-symbol="8" data-allocation="on" aria-label="已分配">●</td><td data-symbol="9" data-allocation="on" aria-label="已分配">●</td><td data-symbol="10" data-allocation="on" aria-label="已分配">●</td><td data-symbol="11" data-allocation="on" aria-label="已分配">●</td><td data-symbol="12" data-allocation="on" aria-label="已分配">●</td><td data-symbol="13" data-allocation="on" aria-label="已分配">●</td></tr>
+                <tr><th scope="row">四符号</th><td data-symbol="0" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="1" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="2" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="3" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="4" data-allocation="on" aria-label="已分配">●</td><td data-symbol="5" data-allocation="on" aria-label="已分配">●</td><td data-symbol="6" data-allocation="on" aria-label="已分配">●</td><td data-symbol="7" data-allocation="on" aria-label="已分配">●</td><td data-symbol="8" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="9" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="10" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="11" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="12" data-allocation="off" aria-label="分配之外">·</td><td data-symbol="13" data-allocation="off" aria-label="分配之外">·</td></tr>
+              </tbody>
+            </table>
+            <p class="grid-legend"><span><b>●</b> 本次分配给 PDSCH</span><span>· 分配之外</span></p>
+          </div>
+          <figcaption><span>图 3</span> 两行是不同的调度方案。深色格是各方案分给 PDSCH 的符号，浅色格位于该分配之外。</figcaption>
+        </figure>
+
+        <ul>
+        <li><strong>整时隙示例。</strong> S = 0、L = 14，使用符号 0～13。可对应<a href="../lesson-18/">第 18 课</a>的 PDSCH 映射类型 A 示例。</li>
+        <li><strong>四符号示例。</strong> 假定配置允许 PDSCH 映射类型 B。S = 4、L = 4，使用符号 4、5、6、7。按短长度分支，本行的 SLIV = 14 × (L − 1) + S = <strong>46</strong>。</li>
+        <li><strong>边界检查。</strong> 本例只讨论相对时隙开始的单时隙分配，普通 CP 下必须有 S + L ≤ 14。S = 11、L = 4 会要求用到符号 14，该组合越界。即使不越界，仍需满足规范的映射类型与 S、L 组合条件。</li>
+        </ul>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>Mini-slot 改变的是一次传输占用的时段</h2>
+        <p><strong>Mini-slot</strong> 是工程中对短于一个时隙的传输的描述。图中的四符号传输沿用原时隙编号和原符号栅格。它从已有的符号边界开始，结束在符号 7 后。映射类型 B 可用于本例的短分配，具体起点与长度由适用规则、配置和本次调度共同确定。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>四符号分配改变了什么</strong><span>固定 24 个 PRB</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">14 个符号</span><div><b>整时隙矩形</b><small>24 × 12 × 14 = 4,032 个时频位置。</small></div></li>
+            <li class="receive-step"><span class="event-time">4 个符号</span><div><b>四符号矩形</b><small>24 × 12 × 4 = 1,152 个时频位置，约为整时隙矩形的 28.6%。</small></div></li>
+            <li class="control-step"><span class="event-time">调度权衡</span><div><b>窗口变短，可用位置也减少</b><small>在可用符号、处理时间和其他约束允许时，短分配可贴近数据到达时间，或给其他传输留出余下符号。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 两种方案只改变本次符号分配。这里计算尚未扣除参考信号和其他开销的分配矩形。</figcaption>
+        </figure>
+
+        <p>本例保持频域分配为 24 个物理资源块（Physical Resource Block，PRB），每个 PRB 有 12 个子载波。一个子载波与一个 OFDM 符号的交点是一个资源元素（Resource Element，RE）。图里算的是分配矩形的 RE 数。要算可承载的编码比特，还要扣除解调参考信号（Demodulation Reference Signal，DMRS）和其他不可用位置。</p>
+        <p>短分配能缩小一次传输占用的时间窗口。若起始位置没有提前，缩短长度主要让结束时刻提前。它能否缩短端到端时延，还取决于数据何时到达、调度何时发出、收发处理是否来得及，以及何时能进行反馈。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>在 30 kHz、普通 CP 下，SFN 5 的子帧 7 内第二个时隙，其帧内时隙号与连续时隙号分别是多少？</li>
+        <li>若控制在 n = 119，K₀ = 1、S = 4、L = 4，终端接收的是哪一帧、哪个时隙、哪些符号？</li>
+        <li>本例普通 CP 下，S = 10、L = 4 是否越界？为什么还要检查映射类型和配置？</li>
+        <li>保持 24 个 PRB，分配从 4 个符号增加到 7 个，尚未扣除开销的矩形多出多少 RE？时隙本身有什么变化？</li>
+        <li>某方案仍从符号 4 开始，但从 L = 7 改成 L = 4。能从时域坐标直接得出哪一端提前？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>帧内时隙号是 7 × 2 + 1 = 15。连续时隙号是 5 × 20 + 15 = 115。</li>
+        <li>目标时隙是 n = 120，即 SFN 6 的帧内时隙 0。使用该时隙的符号 4～7。</li>
+        <li>S + L = 14，使用 10～13，没有越界。是否能用，还要看适用表允许的 S、L 和映射类型，以及当前符号方向等条件。</li>
+        <li>多出 24 × 12 × (7 − 4) = 864 RE。原时隙仍有 14 个符号，时隙起点和持续时间不变。</li>
+        <li>起始时刻相同，结束时刻提前三个 OFDM 符号的持续时间。仅凭分配坐标无法确定实际反馈或端到端时延。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>无线帧、子帧、时隙、符号数和起点，§4.3.1、§4.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>PDSCH 时域分配、S/L、SLIV 与有效组合，§5.1.2.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        <li>时隙格式的符号方向，§11.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.11.00_60/ts_138213v171100p.pdf">TS 38.213（Release 17）</a></li>
+        <li>系统帧号字段，§6.2.2 的 MIB。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.00.00_60/ts_138331v170000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-03/"><small>上一篇已上线 · 第 03 课</small><strong>逻辑信道、传输信道、物理信道与物理信号的区别</strong></a>
+        <a href="../lesson-18/"><small>下一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 04 课 · 无线帧、子帧、Slot、Mini-slot 与 Symbol</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
