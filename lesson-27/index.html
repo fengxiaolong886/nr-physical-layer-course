@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="两副接收天线同时听到两层数据，为什么有时能分开，有时连第二层都看不清？">
+  <title>第 27 课 · MIMO、Antenna Port、Layer、Rank 与 Precoding</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 27 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">参考信号、多天线与无线控制</p>
+        <h1 style="font-size:clamp(22px,6.65vw,44px)">MIMO、Antenna Port、<br>Layer、Rank 与 Precoding</h1>
+        <p class="dek">两副接收天线同时听到两层数据，为什么有时能分开，有时连第二层都看不清？</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 27 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-24/"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-25/"><b>25</b><span>DMRS 与信道估计</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-26/"><b>26</b><span>CSI-RS、SRS 与 PTRS</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>27</b><span>MIMO、Antenna Port、Layer、Rank 与 Precoding</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI 反馈、CQI、PMI、RI 与 Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>Layer</strong><span>发送几路符号</span></div>
+          <div><strong>Rank</strong><span>可分辨几维</span></div>
+          <div><strong>Precoding</strong><span>怎样分配权重</span></div>
+        </div>
+        <figcaption>从一个数据 RE 出发，沿发送支路追踪到接收观测，看看第二层增加了什么。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>层与端口</a>
+        <a href="#first-path"><span>2</span>分离两层</a>
+        <a href="#second-path"><span>3</span>预编码</a>
+        <a href="#example"><span>4</span>层数选择</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>在<a href="../lesson-25/">第 25 课</a>，接收机利用 DMRS 估出一个复数增益，便能对一层数据做等化。现在让基站在同一个子载波、同一个 OFDM 符号上，向同一部终端同时发送两个不同的调制符号。两个信号在空中相加，终端凭什么把它们分开？</p>
+<p><strong>多输入多输出（Multiple-Input Multiple-Output，MIMO）</strong>利用多个发射和接收维度传送信号。先看一个单用户下行例子。我们固定时频位置，逐步改变两条接收支路看到的信号组合，观察第二条支路究竟提供了多少新信息。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>从一个数据 RE 数清层、端口和天线</h2>
+        <p>回到<a href="../lesson-12/">第 12 课</a>的层映射。假设一个码字经调制后依次得到 d₀、d₁、d₂、d₃。采用两层时，偶数序号去层 0，奇数序号去层 1。在第一个数据位置，两层分别取出 d₀ 和 d₁。下一个位置才轮到 d₂、d₃。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一份码字怎样铺到两个位置</strong><span>按层横向读</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>空间层 0</b><div><strong>取偶数序号</strong><span class="route-arrow" aria-hidden="true">→</span><strong>位置 A 放 d₀</strong><span class="route-arrow" aria-hidden="true">→</span><strong>位置 B 放 d₂</strong></div></li>
+            <li class="route-control"><b>空间层 1</b><div><strong>取奇数序号</strong><span class="route-arrow" aria-hidden="true">→</span><strong>位置 A 放 d₁</strong><span class="route-arrow" aria-hidden="true">→</span><strong>位置 B 放 d₃</strong></div></li>
+            <li class="route-receive"><b>接收端合回码字顺序</b><div><strong>A 得到 d₀、d₁</strong><span class="route-arrow" aria-hidden="true">→</span><strong>B 得到 d₂、d₃</strong><span class="route-arrow" aria-hidden="true">→</span><strong>恢复原序列</strong></div></li>
+          </ul>
+          <figcaption><span>图 1</span> 每列对应同一时频坐标上的两层符号。两层都来自这个码字，接收后还需按原顺序交织回来。</figcaption>
+        </figure>
+
+        <p><strong>空间层（Layer）</strong>是一条调制符号流。<strong>天线端口（Antenna Port）</strong>让接收端知道能用哪组参考符号推断这一流所经历的信道。本例使用 PDSCH 的两个 DMRS 端口 1000、1001，分别对应两个层。在每条接收支路上，终端都要估出这两个端口的有效响应。</p>
+        <p>发射端还可能有很多物理天线单元。一个端口的信号可经过多个单元发出，同一个单元也可以发送多个层的加权和。终端看到端口 1001，无法据此确定机柜里用的是哪条射频链，更无法据此推算阵列有多少单元。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一笔下行的四种计数</strong><span>单用户示例</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="同一笔下行的四种计数">
+              <thead><tr><th scope="col">对象</th><th scope="col">数量</th><th scope="col">本例所指</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">码字</th><td>1</td><td>一份编码序列</td></tr>
+              <tr><th scope="row">空间层</th><td>2</td><td>两条符号流</td></tr>
+              <tr><th scope="row">DMRS 端口</th><td>2</td><td>两组有效响应</td></tr>
+              <tr><th scope="row">发射单元</th><td>8</td><td>实现空间权重</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 2</span> 发射单元数是本例的硬件假设。更换阵列后，前三项仍可能保持不变。</figcaption>
+        </figure>
+
+        <p><a href="../lesson-13/">第 13 课</a>已经说明，一份码字可以映射到多个层。这里再多问一步。两端口的参考序列能够分开，是否就意味着两层数据也能分开？</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>两条观测何时能解出两层</h2>
+        <p>固定位置 A，把两个未知的层符号记为 s₀、s₁。终端有两条接收支路，分别观测到 y₀、y₁。把噪声暂时拿掉，假设接收机已通过 DMRS 得到以下有效信道。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两层在两条接收支路上的增益</strong><span>行是接收支路</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="两层在两条接收支路上的增益">
+              <thead><tr><th scope="col">支路</th><th scope="col">层 0 增益</th><th scope="col">层 1 增益</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">接收 0</th><td>1</td><td>1</td></tr>
+              <tr><th scope="row">接收 1</th><td>1</td><td>−1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> 每一列是一个层经空间加权后到达两条支路的响应。为便于手算，这里只取实数。</figcaption>
+        </figure>
+
+        <p>按行相乘再相加，得到 <strong>y₀ = s₀ + s₁</strong>，<strong>y₁ = s₀ − s₁</strong>。用 +1 和 −1 作为两个符号的实部分量，忽略公共归一化因子，观测就是 0 和 2。第一条支路上两层恰好抵消，第二条支路却把差值保留下来了。</p>
+        <p>两式相加除以 2，恢复 s₀ = 1。两式相减除以 2，恢复 s₁ = −1。对实际复数信号，幅度和相位一起进入矩阵运算。这里用实数，是为了让每一步都能口算。</p>
+        <p><strong>秩（Rank）</strong>描述矩阵中线性独立的列数，也等于线性独立的行数。图 3 的两列分别为 (1, 1) 和 (1, −1)，方向不同，秩为 2。现在只改变右下角的增益，把它记作 b，第二条观测就变为 y₁ = s₀ + b × s₁。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>只改变一个信道系数</strong><span>发送值固定为 1、−1</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="只改变一个信道系数">
+              <thead><tr><th scope="col">b</th><th scope="col">矩阵秩</th><th scope="col">y₁</th><th scope="col">y₁ − y₀</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">−1</th><td>2</td><td>2</td><td>2</td></tr>
+              <tr><th scope="row">0.9</th><td>2</td><td>0.1</td><td>0.1</td></tr>
+              <tr><th scope="row">1</th><td>1</td><td>0</td><td>0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 4</span> 第一条观测始终为 0。最后一列是无噪声下第二条支路相对第一条支路多看到的差值。</figcaption>
+        </figure>
+
+        <p>当 b = 1，两条支路都只看到 s₀ + s₁。发送 (1, −1) 或 (−1, 1) 的观测完全一样。即使把两个端口的增益都测得很准，也没有第二条独立方程可用。参考信号能帮助测清信道，却无法使两列自动独立。</p>
+        <p>当 b = 0.9，代数上还能解。把两式相减就有 <strong>s₁ = (y₁ − y₀) / (b − 1)</strong>。若第二条支路多出 0.02 的误差，差值从 0.1 变为 0.12，恢复结果变为 <strong>−1.2</strong>。同样的误差在 b = −1 时只会把结果从 −1 推到 −1.01。</p>
+        <p>这就是直接求逆的噪声放大问题。两列越接近平行，分离时越依赖一个很小的差量。工程上可看信道的奇异值，它们表示沿不同正交空间方向的增益。第二个奇异值很小，即便矩阵仍为满秩，弱方向上的数据也可能很难可靠解调。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>预编码怎样改变有效信道</h2>
+        <p>把视角移回基站。<strong>预编码（Precoding）</strong>给每层配置一组复数权重，决定它在各发射支路上以怎样的幅度和相位出现。下面把发射实现简化为两条支路，便于写出权重。这里讨论空间加权，与<a href="../lesson-11/">第 11 课</a>的变换预编码分属不同处理环节。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从两层符号到两个接收值</strong><span>窄带线性模型</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="data-step"><span class="event-time">层映射</span><div><b>取出 s₀、s₁</b><small>在同一数据位置组成向量 s。</small></div></li>
+            <li class="control-step"><span class="event-time">预编码</span><div><b>x = W s</b><small>W 的每一列给出一层在各发射支路上的权重。</small></div></li>
+            <li class="data-step"><span class="event-time">传播</span><div><b>y = H x + n</b><small>各支路的信号经过不同路径叠加，n 为接收噪声。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收</span><div><b>y = (H W) s + n</b><small>从对应 DMRS 估计有效矩阵 H W，再做多层检测。</small></div></li>
+          </ol>
+          <figcaption><span>图 5</span> s、x、y 分别是层符号、发射支路信号和接收观测组成的向量。H 描述传播与收发支路，W 描述空间预编码。</figcaption>
+        </figure>
+
+        <p>先只发一层，把同一个单位功率符号分别乘以 1/√2、1/√2 送上两支路。两支路功率各占一半。若某接收点的两个路径增益都是 1，同相叠加后幅度变成 √2，接收功率相对单支路发射提高约 <strong>3 dB</strong>。若第二个路径增益是 −1，原来的权重反而使信号抵消。</p>
+        <p>把第二个权重改为 −1/√2，就能让后一个接收点上的两项同相相加。这是<strong>波束赋形（Beamforming）</strong>在一个接收点上的效果。两种权重都只发送一个独立符号，方向增益改变了，层数仍为 1。</p>
+        <p>如果同时发送两层，可让第一层走同相权重，第二层走反相权重。设两层符号独立、平均功率各为 1，为了把总发射功率仍控制在 1，令 <strong>x₀ = (s₀ + s₁) / 2</strong>，<strong>x₁ = (s₀ − s₁) / 2</strong>。每条支路平均功率都是 1/2，每层分得总功率的一半。</p>
+        <p>这就是<strong>空间复用（Spatial Multiplexing）</strong>与波束赋形可以同时发生的原因。每层都能有自己的方向权重，接收端还要能分离这些层。如果传播矩阵 H 只有一维，乘上 W 也无法让 H W 的秩超过 1。调整权重可以把功率送往更有用的方向，无法凭空增加传播维度。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>什么时候第二层值得发</h2>
+        <p>把<a href="../lesson-24/">第 24 课</a>的 24 PRB 用回来。每 PRB 占 12 个符号，只有一个单符号 DMRS 位置，配置类型 1，预留一个无数据 CDM 组。单层用端口 1000，双层用 1000 和 1001，两者共享组 0。假设相应分配均允许，无 PTRS 和其它预留。</p>
+        <p>每层可用 <strong>24 × (12 × 12 − 6) = 3,312</strong> 个数据位置。一个码字时，映射的编码比特预算 G 等于位置数乘层数再乘每个调制符号的比特数。这里先固定开销，隔离层数和调制两项因素。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一批数据位置能映射多少位</strong><span>一份码字</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="同一批数据位置能映射多少位">
+              <thead><tr><th scope="col">层数</th><th scope="col">调制</th><th scope="col">每符号位数</th><th scope="col">G / 位</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">1</th><td>16QAM</td><td>4</td><td>13,248</td></tr>
+              <tr><th scope="row">2</th><td>16QAM</td><td>4</td><td>26,496</td></tr>
+              <tr><th scope="row">1</th><td>64QAM</td><td>6</td><td>19,872</td></tr>
+              <tr><th scope="row">2</th><td>QPSK</td><td>2</td><td>13,248</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 6</span> 最后一列是编码位预算。比较实际业务容量还需看码率、TBS、误块与重传。</figcaption>
+        </figure>
+
+        <p>如果两个方向都很强，第二行能在相同的时频位置放入两倍编码位。若分功率和层间干扰迫使两层都退到 QPSK，第四行的预算已经和第一行相同。再考虑码率和重传，单层可能更合适。</p>
+        <p>读现场记录时要分别核对三个数。<strong>信道矩阵的秩</strong>来自指定频点和时间上的响应。<strong>秩指示（Rank Indicator，RI）</strong>是终端在测量、码本和接收条件下建议的层数。<strong>实际传输层数</strong>由基站结合调度约束选择，终端按本次授权和配置确定。三者即使依次是 2、2、1，也可以完全合理。</p>
+        <p><a href="../lesson-26/">第 26 课</a>用 CSI-RS 比较下行资源，下一课将用两个 CSI-RS 端口评估空间方向。测量时用于比较的端口与解调本次 PDSCH 使用的 DMRS 端口各有用途，不能拿一个编号直接替换另一个。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>两个端口的参考序列能被分开，为什么数据仍可能无法分离？</li>
+        <li>图 4 中 b = 0.9 时，若差值从 0.1 降到 0.08，直接求逆得到的 s₁ 是多少？</li>
+        <li>两个路径增益为 1 和 −1，单层发射时怎样选等幅权重让它们同相合并？</li>
+        <li>两层都使用波束赋形，是否仍可实现空间复用？</li>
+        <li>图 6 中哪两行 G 相同？能否据此预测两者有效吞吐相同？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>参考序列能让终端估计两列响应。若两列线性相关，数据叠加后缺少独立观测。</li>
+        <li>0.08 ÷ (0.9 − 1) = −0.8，差值偏小 0.02 造成符号估计偏大 0.2。</li>
+        <li>例如选 1/√2 和 −1/√2，使两项到达接收端时都为正，总发射功率保持归一化。</li>
+        <li>可以。两层承载不同符号且有效空间响应可分离时，分别对每层加权仍能复用同一时频资源。</li>
+        <li>第一、四行均为 13,248 位。两者的码率、误块和重传情况仍可能不同。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>天线端口定义、下行层映射与端口映射，§4.4.1、§7.3.1.3～4，表 7.3.1.3-1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=96">TS 38.211（Release 17）</a></li>
+        <li>DCI 1_1 的天线端口字段和无数据 CDM 组，§7.3.1.2.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
+        <li>PDSCH 接收、DMRS 与预编码码本，§5.1、§5.1.6.2、§5.2.2.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-26/"><small>上一篇已上线 · 第 26 课</small><strong>CSI-RS、SRS 与 PTRS</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 27 课 · MIMO、Antenna Port、Layer、Rank 与 Precoding</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
