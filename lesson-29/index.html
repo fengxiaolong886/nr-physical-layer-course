@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="终端刚开机，还没有专用配置。它怎样找到第一条下行授权，又凭什么知道何时可以发出第一个上行信号？">
+  <title>第 29 课 · 初始接入：SSB、PSS、SSS、PBCH 与 PRACH</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 29 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">参考信号、多天线与无线控制</p>
+        <h1 style="font-size:clamp(22px,6.65vw,44px)">初始接入：SSB、PSS、<br>SSS、PBCH 与 PRACH</h1>
+        <p class="dek">终端刚开机，还没有专用配置。它怎样找到第一条下行授权，又凭什么知道何时可以发出第一个上行信号？</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 29 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-24/"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-25/"><b>25</b><span>DMRS 与信道估计</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-26/"><b>26</b><span>CSI-RS、SRS 与 PTRS</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-27/"><b>27</b><span>MIMO、Antenna Port、Layer、Rank 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-28/"><b>28</b><span>CSI 反馈、CQI、PMI、RI 与 Link Adaptation</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与 Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>SSB</strong><span>同步与识别</span></div>
+          <div><strong>SIB1</strong><span>获取公共配置</span></div>
+          <div><strong>PRACH</strong><span>发送接入前导</span></div>
+        </div>
+        <figcaption>从终端搜索下行信号开始，沿广播信息找到随机接入资源，再追踪第一次上行数据传输。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>小区搜索</a>
+        <a href="#first-path"><span>2</span>读取广播</a>
+        <a href="#second-path"><span>3</span>选择前导</a>
+        <a href="#example"><span>4</span>竞争解决</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p><a href="../lesson-20/">第 20 课</a>里，终端已经知道去哪个控制资源集合监听 PDCCH。现在把时间倒回开机那一刻。还没收到任何专用配置，终端从哪里得到第一组监听参数？</p>
+<p>本课看一个地面 NR 独立组网小区。假设小区允许接入，所选同步块关联 SIB1，终端没有可用的专用接入资源，采用<strong>基于竞争的四步随机接入</strong>。先把小区搜索到第一次发送的依赖关系走通，再看两部终端选中同一前导时会发生什么。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>还不知道帧边界，怎样找到小区</h2>
+        <p>终端先在支持频段的同步栅格上搜索候选频率，尝试该频段适用的子载波间隔和接收方向。它能预先生成有限组已知序列，在不同时间偏移和频偏假设下做相关。某处出现稳定的相关峰，就有了进一步检查的候选位置。</p>
+        <p><strong>同步信号与物理广播信道块（SS/PBCH Block，SSB）</strong>把搜索、识别和读取广播所需的信号放在固定的相对位置。它在自身的子载波间隔下横跨 240 条子载波，持续 4 个 OFDM 符号。图中编号都从块内的 0 开始。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>展开一个 SSB</strong><span>时间向右，频率向上</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="展开一个 SSB">
+              <thead><tr><th scope="col">k</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">192～239</th><td>0</td><td>B</td><td>B</td><td>B</td></tr>
+              <tr><th scope="row">183～191</th><td>0</td><td>B</td><td>0</td><td>B</td></tr>
+              <tr><th scope="row">56～182</th><td>PSS</td><td>B</td><td>SSS</td><td>B</td></tr>
+              <tr><th scope="row">48～55</th><td>0</td><td>B</td><td>0</td><td>B</td></tr>
+              <tr><th scope="row">0～47</th><td>0</td><td>B</td><td>B</td><td>B</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 1</span> 首列是块内子载波 k 的范围，列头是块内符号编号。B 表示 PBCH 和它的 DMRS 所在区域，0 表示置零。各行按功能分段，宽度不等比例。</figcaption>
+        </figure>
+
+        <p>先看中央 127 条子载波。<strong>主同步信号（Primary Synchronization Signal，PSS）</strong>位于符号 0，提供粗定时和三种序列之一的索引 N₂。终端利用这个结果，在符号 2 的相同频率范围内寻找<strong>辅同步信号（Secondary Synchronization Signal，SSS）</strong>，得到组索引 N₁。</p>
+        <p>物理小区标识（Physical Cell Identity，PCI）按 <strong>3 × N₁ + N₂</strong> 计算。N₁ 取 0～335，N₂ 取 0～2，共有 336 × 3 = <strong>1,008</strong> 种组合。例子中 N₁ = 137、N₂ = 2，得到 PCI = <strong>413</strong>。相距足够远的小区可以复用 PCI，单靠它不能唯一识别全网小区。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从相关峰到可解调的广播</strong><span>终端接收方向</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">PSS</span><div><b>找到符号位置和 N₂ = 2</b><small>得到局部时间参考，继续校正频偏。</small></div></li>
+            <li class="data-step"><span class="event-time">SSS</span><div><b>确定 N₁ = 137，算出 PCI 413</b><small>利用块内固定相对位置寻找第二条同步序列。</small></div></li>
+            <li class="control-step"><span class="event-time">DMRS</span><div><b>检查 PBCH 参考序列假设</b><small>结合 PCI 与候选 SSB 索引等信息估计有效信道。</small></div></li>
+            <li class="receive-step"><span class="event-time">PBCH</span><div><b>等化、译码并核对 CRC</b><small>取得主信息块和补充定时信息，继续确定帧位置。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 每一步缩小下一步的候选范围。这里省略失败后换频点、换波束或重新捕获的过程。</figcaption>
+        </figure>
+
+        <p>基站可以在不同候选时刻用不同波束发出多个 SSB。同一小区的不同块可以有相同 PCI。终端还要结合块的时间位置、PBCH 参考序列及适用的广播比特确定 SSB 索引和帧定时。只发现 PSS 峰，还不能把这个峰直接当成无线帧起点。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>从 PBCH 找到第一份系统信息</h2>
+        <p><strong>物理广播信道（Physical Broadcast Channel，PBCH）</strong>占用图 1 中的 B 区域，但其中一部分 RE 已给解调参考信号。按<a href="../lesson-25/">第 25 课</a>的方法，先定位参考点，再估计信道。PBCH 的参考点频移 v = PCI 对 4 取余，本例为 1，因此在符号 1 上从 k = 1、5、9 等位置取样。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>B 区域究竟能放多少数据</strong><span>按块内符号统计</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="B 区域究竟能放多少数据">
+              <thead><tr><th scope="col">符号</th><th scope="col">区域 RE</th><th scope="col">DMRS</th><th scope="col">PBCH</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">1</th><td>240</td><td>60</td><td>180</td></tr>
+              <tr><th scope="row">2</th><td>96</td><td>24</td><td>72</td></tr>
+              <tr><th scope="row">3</th><td>240</td><td>60</td><td>180</td></tr>
+              <tr><th scope="row">合计</th><td>576</td><td>144</td><td>432</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> 符号 2 只有两侧各 48 个位置。每四个位置中有一个参考点，最后一列只计 PBCH 调制符号。</figcaption>
+        </figure>
+
+        <p>432 个 QPSK 符号对应 864 个编码比特。它们还经过信道编码和速率匹配，不能当成 864 位广播净荷。把整块再验算一次，PSS 与 SSS 共 254 个 RE，符号 0 和 2 分别置零 113 和 17 个 RE，合计 130 个，参考点 144 个，PBCH 数据 432 个，总和为 960，恰好是 240 × 4。</p>
+        <p>PBCH 解码结果包含<strong>主信息块（Master Information Block，MIB）</strong>及附加物理层信息。系统帧号（System Frame Number，SFN）的高 6 位来自 MIB，低 4 位来自附加信息。例如高位代表 37，低位代表 9，则 SFN = 37 × 16 + 9 = <strong>601</strong>。再结合半帧指示和 SSB 位置，终端才能把局部同步结果放回<a href="../lesson-04/">第 04 课</a>的时间结构。</p>
+        <p>接下来要读<strong>系统信息块 1（System Information Block Type 1，SIB1）</strong>。MIB 中的 pdcch-ConfigSIB1 给出两组索引。对于本例，终端结合 SSB 与公共子载波间隔、频段适用的表和 SSB 位置，把索引还原成控制资源与监听时机。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>第一条下行授权从哪里来</strong><span>本例 SSB 关联 SIB1</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>频率与持续长度</b><div><strong>controlResourceSetZero</strong><span class="route-arrow" aria-hidden="true">→</span><strong>查适用表</strong><span class="route-arrow" aria-hidden="true">→</span><strong>定位 CORESET 0</strong></div></li>
+            <li class="route-control"><b>监听时机</b><div><strong>searchSpaceZero</strong><span class="route-arrow" aria-hidden="true">→</span><strong>结合 SSB 索引</strong><span class="route-arrow" aria-hidden="true">→</span><strong>确定候选时隙和符号</strong></div></li>
+            <li class="route-receive"><b>解出调度</b><div><strong>监听公共搜索空间</strong><span class="route-arrow" aria-hidden="true">→</span><strong>DCI 1_0</strong><span class="route-arrow" aria-hidden="true">→</span><strong>到 PDSCH 读 SIB1</strong></div></li>
+          </ul>
+          <figcaption><span>图 4</span> 前两行分别确定去哪里、何时监听。第三行才从控制信道走向实际承载系统信息的数据资源。</figcaption>
+        </figure>
+
+        <p>终端在 Type 0 公共搜索空间用系统信息标识 SI-RNTI 检查 DCI 的 CRC，再按<a href="../lesson-21/">第 21 课</a>的授权解释方法定位 PDSCH。这样，即使还没有专属的 C-RNTI，也能读取小区公共配置。若该 SSB 指示没有关联的 SIB1，相关字段另有解释，不能强行套用上图。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>第一条上行为什么可以先发前导</h2>
+        <p>SIB1 提供小区选择和接入相关信息，以及初始上行 BWP、公共随机接入配置等。终端从中获知可使用的时间、频率、前导集合和功率相关参数。此时还没有普通的上行数据授权，但小区已经为接入尝试约定了公共资源。</p>
+        <p><strong>物理随机接入信道（Physical Random Access Channel，PRACH）</strong>承载随机接入前导。前导是基站能搜索的已知序列。基站可据此检测接入尝试，并从接收定时估计上行需要怎样调整。终端的连接请求要等到后面的上行共享信道才发送。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从选中一个 SSB 到发送 Msg1</strong><span>四步竞争接入</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">选方向</span><div><b>按测量和门限选择可用 SSB</b><small>本例选中索引 2，PCI 仍是 413。</small></div></li>
+            <li class="data-step"><span class="event-time">找机会</span><div><b>按配置关联到有效 PRACH 机会</b><small>查前导格式、可用时隙、起始符号和频域位置。</small></div></li>
+            <li class="control-step"><span class="event-time">选前导</span><div><b>在允许的竞争集合里随机选取</b><small>假设无分组限制且可选 0～31，本次抽到 7。</small></div></li>
+            <li class="receive-step"><span class="event-time">发 Msg1</span><div><b>在该机会发送前导 7</b><small>随后开启响应窗口，监听基站的随机接入响应。</small></div></li>
+          </ol>
+          <figcaption><span>图 5</span> 随机接入机会同时具有时间和频率坐标。图中每个 SSB 对应一个机会，仅用于解释这组配置。</figcaption>
+        </figure>
+
+        <p>SSB 与随机接入机会（RACH Occasion，RO）的关联让基站能从资源选择推断终端选择的下行参考方向。配置也可以让多个 SSB 共享一个机会，再用不同前导范围区分。<strong>SSB 索引、机会编号和前导编号是三个不同的量。</strong></p>
+        <p>再算一个监听标识。四步接入使用随机接入无线网络临时标识（RA-RNTI）寻找响应调度。设普通上行载波编号 u = 0，本次有效机会的首符号索引 s = 0、帧内首时隙索引 t = 4、频域机会索引 f = 1。假设配置允许至少两个频域机会。</p>
+        <p>按 TS 38.321 §5.1.3，RA-RNTI = 1 + s + 14 × t + 14 × 80 × f + 14 × 80 × 8 × u。代入得到 <strong>1 + 0 + 56 + 1,120 = 1,177</strong>。式中没有前导编号 7，因此同一个机会里选择不同前导的终端也会监听相同的 RA-RNTI。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>收到响应后为何还要竞争解决</h2>
+        <p>基站可以把多个前导的响应放进同一份随机接入响应（Random Access Response，RAR）MAC PDU。终端先用 RA-RNTI 找到下行调度，再在 PDSCH 上解出的响应中找随机接入前导标识（Random Access Preamble Identifier，RAPID）。本例要找 RAPID = 7 的条目。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>四步接入的消息和方向</strong><span>首次建立连接的例子</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>Msg1 · 请求接入</b><div><strong>终端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>PRACH 前导 7</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站</strong></div></li>
+            <li class="route-control"><b>Msg2 · 给出首次授权</b><div><strong>基站</strong><span class="route-arrow" aria-hidden="true">→</span><strong>PDSCH 上的 RAR</strong><span class="route-arrow" aria-hidden="true">→</span><strong>终端</strong></div></li>
+            <li class="route-data"><b>Msg3 · 发送连接请求</b><div><strong>终端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>PUSCH 上的请求</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站</strong></div></li>
+            <li class="route-receive"><b>Msg4 · 解决竞争</b><div><strong>基站</strong><span class="route-arrow" aria-hidden="true">→</span><strong>PDSCH 上的身份确认</strong><span class="route-arrow" aria-hidden="true">→</span><strong>终端</strong></div></li>
+          </ul>
+          <figcaption><span>图 6</span> 箭头沿空口传输方向。Msg2 和 Msg4 标出数据承载，其下行调度由 PDCCH 提供。</figcaption>
+        </figure>
+
+        <p>匹配条目给出定时提前命令、上行授权和临时 C-RNTI。终端按命令调整发射时刻，按 RAR 的上行授权确定 Msg3 的资源和发送参数。接下来就能走<a href="../lesson-19/">第 19 课</a>的 PUSCH 发送流程。本例 Msg3 携带 RRCSetupRequest，使用公共控制信道 CCCH。</p>
+        <p>现在让甲、乙同时选中这个机会的前导 7。若基站只检测为一次尝试，两者都会找到 1,177 和 RAPID 7，也会按同一份授权发送 Msg3。假设基站只成功译出甲的请求，便可在 Msg4 中返回与甲的上行 CCCH 内容对应的终端竞争解决标识。</p>
+        <p>对于本例的初始 CCCH 路径，终端比对的是所发 CCCH SDU 的前 48 位。甲匹配，确认竞争成功。乙不能把同一个临时标识当成成功凭据，须按竞争解决失败或超时规则处理。若两份 Msg3 都没有被正确解出，双方都可能需要重试。</p>
+        <p>回看四步的分工，<strong>机会标识帮助找到响应，前导标识帮助找到条目，竞争解决标识才核对本次请求</strong>。两步随机接入和非竞争接入有不同的消息组织。本课只走四步竞争接入，下一课继续拆解 Msg2 给出的上行定时调整。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>两个波束上的 SSB 得到相同 PCI，能否断定它们的块索引相同？</li>
+        <li>符号 2 的中间有 SSS，为什么两侧仍能放 72 个 PBCH 调制符号？</li>
+        <li>PBCH 已经解码成功，终端还要经过哪些步骤才能读到公共 PRACH 配置？</li>
+        <li>若只把频域机会索引从 1 改为 0，RA-RNTI 变成多少？只把前导 7 改为 8 呢？</li>
+        <li>两部终端都拿到匹配的 RAR，哪一步能区分它们发出的不同连接请求？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>不能。同一小区可在不同时间位置发送多个同 PCI 的块，还要确定所选 SSB 索引。</li>
+        <li>两侧共 96 个位置，扣掉 24 个 PBCH DMRS 后剩 72 个。</li>
+        <li>由 MIB 和 SSB 位置确定 CORESET 0 与监听时机，按 SI-RNTI 解 DCI 1_0，再从 PDSCH 读取 SIB1。</li>
+        <li>改频域机会得到 1 + 14 × 4 = 57。只改前导时仍为 1,177，需要改查 RAPID 8。</li>
+        <li>本例在 Msg4 核对竞争解决标识。仅找到 Msg2 不能排除同机会、同前导的冲突。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>SSB 资源图样见表 7.4.3.1-1，PSS、SSS 与 PRACH 见 §7.4.2、§6.3.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=121">TS 38.211（Release 17）</a></li>
+        <li>PBCH 载荷及编码，§7.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
+        <li>小区搜索、随机接入、Type 0 公共搜索空间，§4、§8、§13。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.10.00_60/ts_138213v171000p.pdf">TS 38.213（Release 17）</a></li>
+        <li>随机接入、RA-RNTI 与竞争解决，§5.1、§6.1。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.03.00_60/ts_138321v170300p.pdf#page=33">TS 38.321（Release 17）</a></li>
+        <li>MIB、SIB1 与 RACH-ConfigCommon，§6.2.2、§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.10.00_60/ts_138331v171000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-28/"><small>上一篇已上线 · 第 28 课</small><strong>CSI 反馈、CQI、PMI、RI 与 Link Adaptation</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 29 课 · 初始接入：SSB、PSS、SSS、PBCH 与 PRACH</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
