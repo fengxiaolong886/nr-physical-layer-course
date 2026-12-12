@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="同一个时域字段，为什么能落在不同的时隙？从一张配置表出发，把调度选择还原成收发双方执行的参数。">
+  <title>第 24 课 · MAC 调度、RRC 配置与 PHY 参数之间的关系</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 24 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">调度、控制与重传</p>
+        <h1>MAC 调度、RRC 配置<br class="narrow-break">与 PHY 参数的关系</h1>
+        <p class="dek">同一个时域字段，为什么能落在不同的时隙？从一张配置表出发，把调度选择还原成收发双方执行的参数。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 24 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>RRC</strong><span>约定可选参数</span></div>
+          <div><strong>MAC</strong><span>选择本次分配</span></div>
+          <div><strong>PHY</strong><span>落实到物理资源</span></div>
+        </div>
+        <figcaption>以一次动态下行调度为例，沿配置、调度、DCI 和物理层执行追踪每个参数。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>配置与选择</a>
+        <a href="#first-path"><span>2</span>查表定位</a>
+        <a href="#second-path"><span>3</span>参数对照</a>
+        <a href="#example"><span>4</span>收发核对</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>看一条下行调度记录，时域字段是 0，频域字段是 1,204，MCS 是 4。只拿这三个数，能判断接收机应该在什么时候、什么频率、按多大的传输块接收吗？</p>
+<p>这一课从基站和终端两个方向追踪同一笔传输。先把<a href="../lesson-21/">第 21 课</a>的调度还原出来，再分别换一次表项、改一次配置、改一次反馈时序。每次只动一个条件，观察哪些物理层参数跟着变化。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>从约定可选项到本次选项</h2>
+        <p><strong>无线资源控制（Radio Resource Control，RRC）</strong>可以给终端配置 BWP、控制资源、时域分配列表、参考信号和反馈资源。终端在配置生效后保留这些信息。每次分配只需用少量比特选择一行，就能同时确定多项参数。代价是收发双方必须使用同一份有效配置。</p>
+        <p><strong>媒体接入控制（Medium Access Control，MAC）</strong>管理传输块、HARQ 等状态。基站调度器可以综合待发数据、信道状态、终端能力、可用资源和重传需求，选择服务哪个终端、使用哪组资源。具体排序策略由实现决定。相同的 CSI 报告并不唯一确定 MCS，调度器还可考虑测量时效性和目标可靠度。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一笔动态分配经过哪些环节</strong><span>从配置到空口</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">RRC</span><div><b>约定活动 BWP 可用的配置</b><small>提供时域表、DMRS 配置、反馈列表等解释依据。</small></div></li>
+            <li class="data-step"><span class="event-time">基站调度</span><div><b>为一份新 TB 选资源和发送参数</b><small>检查时频冲突、处理时间和 HARQ 状态。</small></div></li>
+            <li class="control-step"><span class="event-time">PDCCH</span><div><b>通过 DCI 表达这一次选择</b><small>终端按搜索空间和标识检查控制消息。</small></div></li>
+            <li class="receive-step"><span class="event-time">PHY</span><div><b>双方推导同一份执行参数</b><small>基站编码映射，终端按相同位置和长度接收。</small></div></li>
+          </ol>
+          <figcaption><span>图 1</span> 图中按逻辑依赖排列。RRC 配置通常早于这次调度生效，各模块在设备内的接口可由实现决定。</figcaption>
+        </figure>
+
+        <p><strong>物理层（Physical Layer，PHY）</strong>要处理两条相关的路径。控制路径先把 DCI 送到终端。数据路径则用授权和配置共同确定的参数处理 PDSCH。终端已知道应在哪里监听控制消息，才能找到调度它的数据资源。这个先后关系见<a href="../lesson-20/">第 20 课</a>。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>把一条 DCI 放回它的配置里</h2>
+        <p>取 FDD 主小区、正常 CP、上下行 30 kHz。活动下行 BWP 从 <strong>CRB 24</strong> 开始，宽 <strong>52 RB</strong>，设载波覆盖该范围。UE 专用搜索空间允许监测 C-RNTI 对应的 DCI 1_1。本例采用单次分配、Type 1 连续资源、非交织映射，无 BWP 切换。时隙号用同一时间原点连续计数。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>已生效的下行时域列表</strong><span>示例仅配置两行</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="已生效的下行时域列表">
+              <thead><tr><th scope="col">字段索引</th><th scope="col">K₀</th><th scope="col">起点 S</th><th scope="col">长度 L</th><th scope="col">SLIV</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">0</th><td>1</td><td>2</td><td>12</td><td>53</td></tr>
+              <tr><th scope="row">1</th><td>1</td><td>2</td><td>10</td><td>81</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 2</span> 首列是 DCI 字段可选择的列表索引。两行的映射类型都为 A，起始符号都是 2。</figcaption>
+        </figure>
+
+        <p>这张表只有两行，选择字段只需 1 位。假设时隙 10 收到 DCI，字段 <strong>0</strong> 选择第一行。K₀ = 1，因此到时隙 11 接收。SLIV 为 53，解出起点 2、长度 12，即符号 2～13。列表中保存的是起点和长度的组合编码。若选择第二行，SLIV 为 14 × (14 − 10 + 1) + 13 − 2 = <strong>81</strong>，符号范围缩短为 2～11。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从频域字段到 CRB</strong><span>按同一子载波间隔换算</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="从频域字段到 CRB">
+              <thead><tr><th scope="col">步骤</th><th scope="col">依据</th><th scope="col">结果</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">解 RIV</th><td>1,204 ÷ 52</td><td>商 23，余 8</td></tr>
+              <tr><th scope="row">求 VRB</th><td>长度 23 + 1</td><td>8～31</td></tr>
+              <tr><th scope="row">映射 PRB</th><td>非交织</td><td>8～31</td></tr>
+              <tr><th scope="row">换算 CRB</th><td>各加 24</td><td>32～55</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> 本例用非交织映射。起始 CRB 由 BWP 配置提供，不能直接从频域字段读出。</figcaption>
+        </figure>
+
+        <p>从终端角度看，<strong>52</strong> 决定怎样解释 RIV，<strong>24</strong> 决定 BWP 内坐标怎样转到公共资源块坐标。若换到另一个等宽、同 SCS、从 CRB 36 开始且处于载波范围内的 BWP，沿用相同分配规则和 RIV，局部 PRB 仍是 8～31，公共坐标会变为 <strong>CRB 44～67</strong>。这个对照假设新的配置已经生效。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>哪些参数由 PHY 算出来</h2>
+        <p>现在看第一行对应的初传。假设单层、单码字，MCS 4 使用 TS 38.214 表 5.1.3.1-1。采用 Type 1 单符号 DMRS，端口 1000，首个位置为符号 2，无附加位置，一个无数据 CDM 组。未配置额外开销，无 PT-RS 和其它占用。每 PRB 扣除 6 个 DMRS RE。RRC 配置和 DCI 端口指示共同确定本次使用的 DMRS 假设。</p>
+        <p>查 MCS 表得到 QPSK 和目标码率 308/1,024。两行的每 PRB 数据 RE 都低于 156，且没有其它开销，故本例用于 TBS 的估算数值和实际数据 RE 数值相同。按<a href="../lesson-14/">第 14 课</a>的流程计算，可把基站调度选择与 PHY 执行结果逐项对照。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>只切换时域字段的结果</strong><span>固定 24 PRB、单层和 MCS 4</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="只切换时域字段的结果">
+              <thead><tr><th scope="col">计算量</th><th scope="col">索引 0</th><th scope="col">索引 1</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">数据 RE/RB</th><td>138</td><td>114</td></tr>
+              <tr><th scope="row">总数据 RE</th><td>3,312</td><td>2,736</td></tr>
+              <tr><th scope="row">编码位 G</th><td>6,624</td><td>5,472</td></tr>
+              <tr><th scope="row">Ninfo</th><td>1,992.375</td><td>1,645.875</td></tr>
+              <tr><th scope="row">量化后</th><td>1,984</td><td>1,632</td></tr>
+              <tr><th scope="row">TBS</th><td>2,024 位</td><td>1,672 位</td></tr>
+              <tr><th scope="row">TB 字节数</th><td>253</td><td>209</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 4</span> 两列是两笔可选的新传输。每一列从分配长度算到所能承载的 MAC 传输块和实际编码预算。</figcaption>
+        </figure>
+
+        <p>少两个符号，减少 24 × 12 × 2 = <strong>576 个数据 RE</strong>，QPSK 的编码位预算减少 <strong>1,152 位</strong>。传输块则减少 352 位，即 <strong>44 字节</strong>。前者由调制容量直接决定，后者还经过目标码率、量化和 TBS 查表。MAC 交付的 253 或 209 字节中还可能有子头、MAC 控制单元和填充，应用净荷需要另算。</p>
+        <p>如果进程正重传旧 TB，调度器还要满足原传输块的长度约束。直接把第二列的 1,672 位作为第一列 2,024 位数据的重传会破坏原有编码上下文。实际重传可以改变可发送的编码位数，接收端按授权和原进程状态恢复对应位置，机制见<a href="../lesson-23/">第 23 课</a>。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>用反馈时序检查两端理解是否一致</h2>
+        <p>沿用第一行。PUCCH 按完整时隙计时，反馈表 dl-DataToUL-ACK 依次为 1、2、4、6。DCI 的反馈时序字段值 2 选第三项，因此 K₁ = 4。下行发生在时隙 11，反馈落在<strong>时隙 15</strong>。假设只有 1 位 HARQ-ACK，专用资源集合 0 有 8 项，无同时上报和冲突。PRI = 3 选第 4 项，查到上行 PRB 6、符号 12～13 的 Format 0 资源。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>三次独立改动怎样影响结果</strong><span>每行都从初传基线出发</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>改调度选择</b><div><strong>时域字段改选 1</strong><span class="route-arrow" aria-hidden="true">→</span><strong>时隙 11，符号 2～11</strong><span class="route-arrow" aria-hidden="true">→</span><strong>TBS 变为 1,672 位</strong></div></li>
+            <li class="route-control"><b>改已生效的表</b><div><strong>行 0 的 K₀ 改为 2</strong><span class="route-arrow" aria-hidden="true">→</span><strong>字段仍为 0，数据在时隙 12</strong><span class="route-arrow" aria-hidden="true">→</span><strong>K₁ 仍为 4，反馈在时隙 16</strong></div></li>
+            <li class="route-receive"><b>改反馈选择</b><div><strong>反馈索引改为 3</strong><span class="route-arrow" aria-hidden="true">→</span><strong>K₁ 变为 6，数据仍在时隙 11</strong><span class="route-arrow" aria-hidden="true">→</span><strong>反馈在时隙 17</strong></div></li>
+          </ul>
+          <figcaption><span>图 5</span> 对照采用有效配置和允许的时序。改变 K₀ 会移动数据起点，改变 K₁ 直接移动反馈。</figcaption>
+        </figure>
+
+        <p>假设两端都正确解出字段 0，却分别用新旧两张表解释。基站在时隙 12 发数据，终端还在时隙 11 尝试接收。即便两端算出的 TBS 完全相同，接收时机仍然错开。检查这类记录时，应先确认配置何时生效、当前使用哪个 BWP 和列表，再比对 DCI 原值及推导出的时频坐标，最后核对参考信号和编码参数。</p>
+        <p>这也解释了为什么日志里看到相同的 MCS 和 PRB 数，仍可能有不同的接收结果。时域长度会改变可用于数据的 RE，DMRS 的图样又关系到信道估计和数据开销。下一课将从接收端已知的 DMRS 符号出发，解释信道估计怎样影响等化。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>只有时域字段 0，能确定 K₀ 和符号位置吗？还需要查什么？</li>
+        <li>本例 RIV 为 1,204，下行分配在公共坐标的起点为何是 32？</li>
+        <li>少两个符号导致 G 减少 1,152 位，为什么 MAC 可用容量只减少 44 字节？</li>
+        <li>若表项只把 K₀ 增大 1，K₁ 不变，哪两项时序随之变化？</li>
+        <li>为什么新 TB 的 TBS 对照表不能直接用于改变同一 HARQ 进程里待重传的数据长度？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>需要按 DCI 格式、搜索空间和当前有效配置找到适用表。字段 0 只选择第一行。</li>
+        <li>解出 BWP 内起点 8，非交织映射后加 BWP 起点 24，得到 CRB 32。</li>
+        <li>G 计数的是编码比特。TBS 经码率换算和量化查表，差额为 2,024 − 1,672 = 352 位，即 44 字节。</li>
+        <li>数据从时隙 11 移到 12，反馈从时隙 15 移到 16。</li>
+        <li>需要保留原 TB 与相应的编码上下文，才能按编码位置合并旧观测和新观测。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>BWP、PDSCH 时域表与 PUCCH 配置，§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.10.00_60/ts_138331v171000p.pdf#page=725">TS 38.331（Release 17）</a></li>
+        <li>DCI 1_1 字段和解释，§7.3.1.2.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
+        <li>资源分配、MCS、TBS，§5.1.2～§5.1.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        <li>反馈时序、资源与控制监听，§9.2、§10.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.10.00_60/ts_138213v171000p.pdf">TS 38.213（Release 17）</a></li>
+        <li>下行分配与 HARQ 过程，§5.3。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.03.00_60/ts_138321v170300p.pdf">TS 38.321（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-23/"><small>上一篇已上线 · 第 23 课</small><strong>HARQ：反馈、重传与软合并</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 24 课 · MAC 调度、RRC 配置与 PHY 参数之间的关系</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
