@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="终端选下行波束、基站测上行信道、接收机追踪相位，各需要怎样的参考信号？">
+  <title>第 26 课 · CSI-RS、SRS 与 PTRS</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 26 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">参考信号、多天线与无线控制</p>
+        <h1>CSI-RS、SRS 与 PTRS</h1>
+        <p class="dek">终端选下行波束、基站测上行信道、接收机追踪相位，各需要怎样的参考信号？</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 26 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-24/"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-25/"><b>25</b><span>DMRS 与信道估计</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>26</b><span>CSI-RS、SRS 与 PTRS</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>CSI-RS</strong><span>终端测下行</span></div>
+          <div><strong>SRS</strong><span>基站测上行</span></div>
+          <div><strong>PTRS</strong><span>接收端跟相位</span></div>
+        </div>
+        <figcaption>沿发送方向读图，再看接收端把观测用在哪里。三者的资源开销分别计算。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>下行测量</a>
+        <a href="#first-path"><span>2</span>上行探测</a>
+        <a href="#second-path"><span>3</span>相位跟踪</a>
+        <a href="#example"><span>4</span>资源对照</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p><a href="../lesson-25/">第 25 课</a>讲了怎样用 DMRS 估计本次传输的有效信道。现在考虑三个时刻。下行数据还没调度，终端怎样比较候选波束？基站准备分配上行资源，怎样知道哪段频率更合适？一次传输已经开始，星座却随符号不断转动，又该测什么？</p>
+<figure class="figure shaded">
+  <div class="diagram-heading"><strong>先找接收端，再看测量目标</strong><span>箭头沿信号方向</span></div>
+  <ul class="channel-routes">
+    <li class="route-data"><b>CSI-RS · 下行</b><div><strong>基站</strong><span class="route-arrow" aria-hidden="true">→</span><strong>终端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>比较下行响应</strong></div></li>
+    <li class="route-receive"><b>SRS · 上行</b><div><strong>终端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站</strong><span class="route-arrow" aria-hidden="true">→</span><strong>探测上行信道</strong></div></li>
+    <li class="route-control"><b>PTRS · 随数据方向</b><div><strong>数据发送端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>数据接收端</strong><span class="route-arrow" aria-hidden="true">→</span><strong>跟踪残余相位</strong></div></li>
+  </ul>
+  <figcaption><span>图 1</span> 这里只画参考信号和它的用途。终端回送测量报告走另一条上行路径。</figcaption>
+</figure>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>CSI-RS 怎样支持下一次下行选择</h2>
+        <p><strong>信道状态信息参考信号（Channel State Information Reference Signal，CSI-RS）</strong>由基站配置和发送。终端知道测量资源的位置、序列与端口，就能在没有本次 PDSCH 的情况下观测下行。基站可以让不同资源采用不同的发送波束，并配置终端需要比较的资源集合。</p>
+        <p>假设两项非零功率（Non-Zero Power，NZP）CSI-RS 资源 A、B 分别对应两个候选波束。两者发送功率可比，终端用相同接收条件测得参考信号接收功率（Reference Signal Received Power，RSRP）分别为 −88 dBm、−82 dBm。若按接收功率排序，B 高 6 dB，线性功率约为 A 的 <strong>4 倍</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一次波束测量怎样变成报告</strong><span>以配置的周期报告为例</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">配置</span><div><b>关联测量资源与报告配置</b><small>指定测哪些资源、报告什么量以及何时上报。</small></div></li>
+            <li class="data-step"><span class="event-time">下行</span><div><b>基站发出 A、B 两项 NZP 资源</b><small>终端按各自配置的时频坐标取样并比较。</small></div></li>
+            <li class="receive-step"><span class="event-time">上行</span><div><b>终端报告所选资源及测量值</b><small>本例按功率选 B，报告由配置的 PUCCH 承载。</small></div></li>
+            <li class="control-step"><span class="event-time">调度</span><div><b>基站结合其它信息做选择</b><small>若 B 方向的干扰也强，功率优势未必转化为吞吐优势。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 下一次调度还会考虑干扰、时效性和其它约束。图中只追踪一项测量输入。</figcaption>
+        </figure>
+
+        <p>CSI-RS 资源指示（CSI-RS Resource Indicator，CRI）告诉基站终端选中了哪项资源。报告的量和量化规则取决于配置。图中的原始测量值用来说明比较过程，空口报告经过编码。上行承载见<a href="../lesson-22/">第 22 课</a>，第 28 课会展开反馈内容。</p>
+        <p>还会遇到<strong>零功率（Zero Power，ZP）CSI-RS</strong>。在相应配置和指示生效时，终端据此确定哪些 RE 不用于本次 PDSCH 数据映射。它没有给终端提供一组可做信道估计的非零已知符号。分析日志时，要把这种资源预留和实际发送的 NZP 参考序列分开。</p>
+        <p>看一项单端口 NZP 资源。取 TS 38.211 表 7.4.1.5.3-1 第 2 行，密度为 1，覆盖 24 RB，符号 6，每 RB 一个 RE。一次占 <strong>24 RE</strong>，相当于这一符号内 24 × 12 = 288 个 RE 的 1/12。若选择第 1 行的密度 3，每 RB 的三个点相隔 4 条子载波，一次为 <strong>72 RE</strong>。这是两种替代配置。</p>
+        <p>在 30 kHz、正常 CP 下，每时隙 0.5 ms。若单项资源的周期为 20 个时隙，偏移为 3，则连续时隙编号 3、23、43 都是测量机会，相邻间隔 10 ms。改成 10 个时隙，间隔缩短到 5 ms，单位时间内参考 RE 数翻倍。若报告周期与处理延迟不变，基站得到新报告的速度未必翻倍。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>SRS 怎样让基站先听到上行</h2>
+        <p><strong>探测参考信号（Sounding Reference Signal，SRS）</strong>由终端发送。基站可以在计划调度的频段上先获得观测，即使终端当时没有在那段频率发送 PUSCH。相比之下，<a href="../lesson-19/">第 19 课</a>的 PUSCH DMRS 主要服务于对应上行传输的解调。</p>
+        <p>基站用资源集合说明探测用途，例如波束管理或基于码本的上行传输。具体资源给出端口数、符号位置、带宽、梳状间隔和偏移等。周期资源按配置重复，半持续资源激活后按周期发送，非周期资源可由 DCI 触发。触发时刻到实际发送时刻之间还要考虑配置的时隙偏移。</p>
+        <p>取单端口、单符号、无跳频，SRS 带宽参数 C_SRS = 6、B_SRS = 0。查 TS 38.211 表 6.4.1.4.3-1 得到 <strong>24 RB</strong>。假设映射在时隙末尾的可用上行符号内，梳状偏移为 0。下面把同一个 PRB 的两种配置并排放置。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一个 PRB 内的探测位置</strong><span>两列代表两种配置</span></div>
+        <div class="pdsch-grid-body"><table class="pdsch-grid" aria-label="一个 PRB 内的探测位置"><thead><tr><th scope="col">k/K</th><th scope="col">2</th><th scope="col">4</th></tr></thead><tbody><tr><th scope="row">11</th><td>·</td><td>·</td></tr><tr><th scope="row">10</th><td data-re="dmrs">S</td><td>·</td></tr><tr><th scope="row">9</th><td>·</td><td>·</td></tr><tr><th scope="row">8</th><td data-re="dmrs">S</td><td data-re="dmrs">S</td></tr><tr><th scope="row">7</th><td>·</td><td>·</td></tr><tr><th scope="row">6</th><td data-re="dmrs">S</td><td>·</td></tr><tr><th scope="row">5</th><td>·</td><td>·</td></tr><tr><th scope="row">4</th><td data-re="dmrs">S</td><td data-re="dmrs">S</td></tr><tr><th scope="row">3</th><td>·</td><td>·</td></tr><tr><th scope="row">2</th><td data-re="dmrs">S</td><td>·</td></tr><tr><th scope="row">1</th><td>·</td><td>·</td></tr><tr><th scope="row">0</th><td data-re="dmrs">S</td><td data-re="dmrs">S</td></tr></tbody></table></div>
+          <figcaption><span>图 3</span> 纵轴为子载波 k。列头 2、4 是梳状间隔，S 表示本端口发送 SRS，圆点只表示本端口未占用。两列不表示相邻时间。</figcaption>
+        </figure>
+
+        <p>梳状间隔 2 时，每 PRB 有 6 个点，全带宽为 <strong>144 RE</strong>。间隔 4 时，每 PRB 有 3 个点，共 <strong>72 RE</strong>。在 30 kHz 子载波间隔下，探测点间距从 60 kHz 拉大到 120 kHz。更稀的图样留下更多梳状偏移供规划，但窄带深衰落更容易落在两个观测点之间。</p>
+        <p>如果终端受总发射功率限制，把同样的功率分到更宽的带宽和更多探测点上，单点能量可能下降。也可在不同机会跳到不同频段，用多次窄带观测逐步覆盖全带宽。代价是最早测到的频段可能已经发生变化。</p>
+        <p>时分双工系统可以利用上下行传播信道的互易性辅助下行选择。实际应用还要考虑收发射频链校准、天线切换和测量间隔。频分双工的上下行频率不同，不能直接把上行 SRS 测得的复响应当作下行各子载波的复响应。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>PTRS 怎样跟踪星座旋转</h2>
+        <p><strong>相位跟踪参考信号（Phase Tracking Reference Signal，PTRS，规范写作 PT-RS）</strong>随相关联的数据方向发送。PDSCH 由基站发送 PTRS，终端跟踪。PUSCH 则由终端发送 PTRS，基站跟踪。它和对应 DMRS 端口有关联，接收机可以先利用 DMRS 估计有效信道，再观测残余相位。</p>
+        <p>本地振荡器的相位噪声会让一个 OFDM 符号内的多个子载波出现近似共同的旋转，这部分称为<strong>公共相位误差（Common Phase Error，CPE）</strong>。相位在符号内部快速变化还会造成子载波间干扰（Inter-Carrier Interference，ICI）。对整列做一次反向旋转可以补偿公共部分，不能消除全部 ICI。</p>
+        <p>举一个接收算法的例子。先按信道估计等化，再把每个 PTRS 观测除以本地已知的参考值。假设相位误差是主要剩余因素，各点得到的比值就会指向相近的角度。将可靠观测做复数平均，取平均值的幅角，便得到这一符号的公共旋转估计。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一符号内的相位校正</strong><span>用单位幅度演算</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">参考点</span><div><b>归一化后的均值约 0.866 + 0.5j</b><small>实部与虚部对应 cos 30° 和 sin 30°。</small></div></li>
+            <li class="receive-step"><span class="event-time">估计</span><div><b>公共旋转约为 +30°</b><small>星座整体逆时针旋转，数据点方向也随之改变。</small></div></li>
+            <li class="data-step"><span class="event-time">数据点</span><div><b>原方向 45°，观测方向 75°</b><small>乘以 0.866 − 0.5j，方向回到约 45°。</small></div></li>
+          </ol>
+          <figcaption><span>图 4</span> 示例假定数据与参考点共享同一残余相位，忽略噪声和 ICI。旋转角取自已知的 PTRS。</figcaption>
+        </figure>
+
+        <p>星座越密，同样的角度误差越容易使点越过判决边界。下行 PTRS 的时间间隔 L 可由 MCS 与门限确定，频率间隔 K 可由分配的 RB 数与门限确定。时间间隔缩短能更频繁地跟踪旋转。频率间隔缩小能在同一个符号内得到更多观测，用来抑制噪声。</p>
+        <p>以下用一组明确的下行配置。采用 C-RNTI、DCI 1_1、新传输、单层单码字，启用 phaseTrackingRS。MCS 使用 TS 38.214 表 5.1.3.1-1，假设时间门限依次为 5、10、15，频率门限为 4、32 RB。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>怎样从调度值选出间隔</strong><span>仅适用于本例门限</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="怎样从调度值选出间隔">
+              <thead><tr><th scope="col">MCS 索引</th><th scope="col">L</th><th scope="col">分配 RB 数</th><th scope="col">K</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">0～4</th><td>不发送</td><td>1～3</td><td>不发送</td></tr>
+              <tr><th scope="row">5～9</th><td>4</td><td>4～31</td><td>2</td></tr>
+              <tr><th scope="row">10～14</th><td>2</td><td>≥ 32</td><td>4</td></tr>
+              <tr><th scope="row">15～28</th><td>1</td><td>—</td><td>—</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 5</span> 左右两组独立查表，任一方向不满足发送条件时，本例不发送 PTRS。L 按符号计，K 按 RB 计。</figcaption>
+        </figure>
+
+        <p>例如 MCS 16、24 RB，查得 L = 1、K = 2。若把 MCS 降至 4，即使带宽仍为 24 RB，也不再满足本例的发送条件。上行启用变换预编码时，PTRS 在变换前按样本组组织，不能把这张下行表直接套到上行。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>把三笔资源开销分开算</h2>
+        <p>回到<a href="../lesson-24/">第 24 课</a>的时频范围。保留 24 PRB、符号 2～13、单层、端口 1000，仅符号 2 有类型 1 DMRS，一个无数据 CDM 组。现在把 MCS 改成上节的 16。假设没有其它资源冲突，没有额外的速率匹配预留。</p>
+        <p>扣除 DMRS 后，24 × (12 × 12 − 6) = <strong>3,312 RE</strong>。L = 1 时，符号 2 是 DMRS 符号，不放 PTRS。符号 3～13 共 11 个符号各有 PTRS。K = 2 时，每两个 RB 选一个 RB，每个被选中的 RB 用 1 个 RE。起始偏移影响具体位置，本例 24 可被 2 整除，计数固定为 12。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一笔 PDSCH 的可用位置</strong><span>固定 L = 1 比较</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="同一笔 PDSCH 的可用位置">
+              <thead><tr><th scope="col">方案</th><th scope="col">每列点数</th><th scope="col">PTRS 总数</th><th scope="col">数据 RE</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">关闭 PTRS</th><td>0</td><td>0</td><td>3,312</td></tr>
+              <tr><th scope="row">K = 2</th><td>12</td><td>132</td><td>3,180</td></tr>
+              <tr><th scope="row">K = 4</th><td>6</td><td>66</td><td>3,246</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 6</span> 最后一行另用一组频率门限，让 24 RB 落入 K = 4 的区间。三行的 DMRS 均已扣除。</figcaption>
+        </figure>
+
+        <p>在 K = 2 时，11 × 12 = <strong>132 RE</strong>，相当于原来可用于数据的位置减少约 3.99%。本例 MCS 16 使用 16QAM，单层每个数据 RE 映射 4 个编码比特，实际预算变为 3,180 × 4 = <strong>12,720 位</strong>。与相同调制下关闭 PTRS 相比少 528 个编码位，不能据此断言 TBS 也少 528 位。</p>
+        <p>图 6 的数据 RE 只扣除了本次分配中的 DMRS 和 PTRS。前面的 CSI-RS 例子在另一测量机会，SRS 例子在上行。把 24、144 和 132 直接相加，再从这一笔 PDSCH 中扣除，会把不同的时刻和传输方向混到一起。</p>
+        <p>如果实际记录出现偏差，先按方向和时刻画出分配，再核对参考信号是否真的发送、是否需要预留，最后取与数据分配的交集。这样就能解释，为什么配置里列出了很多参考资源，某一次传输实际少掉的数据位置却很有限。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>终端报告资源 B 的功率更强，能否断定基站下次一定使用 B？为什么？</li>
+        <li>一项 24 RB、密度 1 的单端口 CSI-RS 每 20 时隙发送一次，改为每 10 时隙后，平均每时隙占多少 RE？</li>
+        <li>梳状间隔从 2 改为 4，单端口 SRS 一次少多少 RE？频域观测有什么变化？</li>
+        <li>若星座各点共同偏转 30°，为什么一次反向旋转后还可能有误差？</li>
+        <li>按图 5，MCS 16、24 RB、11 个可放 PTRS 的符号，为什么不能从数据资源里再扣 144 个 SRS RE？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>不能。功率测量没有独立确定干扰、测量时效和可用资源，报告只提供调度输入。</li>
+        <li>每次 24 RE，平均每时隙 24 ÷ 10 = 2.4 RE。实际资源仍集中在测量机会内。</li>
+        <li>减少 144 − 72 = 72 RE。子载波间距固定时，探测点之间的频率距离翻倍。</li>
+        <li>公共相位补偿仍留下噪声、信道估计误差以及符号内部相位变化造成的 ICI。</li>
+        <li>这次下行 PTRS 用 11 × 12 = 132 RE。SRS 是另一次上行探测，不占这笔下行分配。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>SRS 带宽和映射、上下行 PTRS、CSI-RS 资源图样，§6.4.1.4、§6.4.1.2、§7.4.1.2、§7.4.1.5。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>下行 PTRS 门限见表 5.1.6.3-1、5.1.6.3-2，CSI、SRS 与上行 PTRS 见 §5.2、§6.2.1、§6.2.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf#page=59">TS 38.214（Release 17）</a></li>
+        <li>CSI-MeasConfig、SRS-Config、PTRS-DownlinkConfig 与 PTRS-UplinkConfig，§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.10.00_60/ts_138331v171000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-25/"><small>上一篇已上线 · 第 25 课</small><strong>DMRS 与信道估计</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 26 课 · CSI-RS、SRS 与 PTRS</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
