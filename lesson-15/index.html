@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="同一个 TB 为什么可能有两级 CRC？从附加校验、分段到填充，用两组长度逐步算到 LDPC 输入。">
   <title>第 15 课 · CRC、Transport Block Segmentation 与 Code Block</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-13/" aria-label="复习第 13 课">13</a><a href="../lesson-14/" aria-label="复习第 14 课">14</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -159,7 +160,7 @@
           <figcaption><span>图 4</span> 先去除码块自身的开销，再按顺序恢复包含原 TB CRC 的比特串。最后的 TB CRC 检查回到 MAC 交付边界。</figcaption>
         </figure>
 
-        <p>单码块算例仍要做 TB CRC 检查，只是跳过 CB CRC 这一级。多码块算例能按各自的边界检查编码分段，整块检查则与上层交付单位对齐。第 16 课再解释 LDPC 如何利用码块的校验结构恢复比特。</p>
+        <p>单码块算例仍要做 TB CRC 检查，只是跳过 CB CRC 这一级。多码块算例能按各自的边界检查编码分段，整块检查则与上层交付单位对齐。<a href="../lesson-16/">第 16 课</a>再解释 LDPC 如何利用码块的校验结构恢复比特。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -188,8 +189,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-14/"><small>上一篇已上线 · 第 14 课</small><strong>MCS 与 TBS：调制阶数、编码率和传输块大小</strong></a>
-        <a href="../lesson-16/"><small>下一篇已上线 · 第 16 课</small><strong>LDPC 与 Polar 编码原理</strong></a>
+        <a href="../lesson-14/"><small>上一课 · 第 14 课</small><strong>MCS 与 TBS：调制阶数、编码率和传输块大小</strong></a>
+        <a href="../lesson-16/"><small>下一课 · 第 16 课</small><strong>LDPC 与 Polar 编码原理</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 15 课 · CRC、Transport Block Segmentation 与 Code Block</span><a href="#top">回到开头 ↑</a></footer>
     </article>

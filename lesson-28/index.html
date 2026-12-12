@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="终端报告 CQI 9、RI 2，基站为什么可能选择 MCS 13？从测量时刻追到实际下发的传输块。">
   <title>第 28 课 · CSI 反馈、CQI、PMI、RI 与 Link Adaptation</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,12 +21,13 @@
     <article class="lesson">
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
-        <h1 style="font-size:clamp(22px,6.65vw,44px)">CSI 反馈、CQI、PMI、<br>RI 与 Link Adaptation</h1>
+        <h1 class="long-title">CSI 反馈、CQI、PMI、<br>RI 与 Link Adaptation</h1>
         <p class="dek">终端报告 CQI 9、RI 2，基站为什么可能选择 MCS 13？从测量时刻追到实际下发的传输块。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-14/" aria-label="复习第 14 课">14</a><a href="../lesson-22/" aria-label="复习第 22 课">22</a><a href="../lesson-24/" aria-label="复习第 24 课">24</a><a href="../lesson-26/" aria-label="复习第 26 课">26</a><a href="../lesson-27/" aria-label="复习第 27 课">27</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -77,7 +78,7 @@
         <a href="#example"><span>4</span>反馈时延</a>
       </nav>
       <div class="pdsch-intro">
-        <p>在一份终端记录里，测量报告给出 CQI 9、RI 2。稍后的下行授权选择了 MCS 13，实际也发了两层。为什么有一个数字对上了，另一个却差了 4？如果第二次调度改为单层，能否仅凭这份报告判断基站调错了？</p>
+        <p>在一份终端记录里，测量报告给出 CQI 9、RI 2。稍后的下行指派选择了 MCS 13，实际也发了两层。为什么有一个数字对上了，另一个却差了 4？如果第二次调度改为单层，能否仅凭这份报告判断基站调错了？</p>
 <p>这一课沿用<a href="../lesson-27/">第 27 课</a>的双层例子，追踪测量、上报、调度和实际解码。<strong>链路自适应（Link Adaptation）</strong>要在信道变化和资源约束下选择发送参数，让成功交付的数据量和可靠性满足当前目标。</p>
       </div>
 
@@ -128,7 +129,7 @@
           <figcaption><span>图 3</span> 取 TS 38.214 表 5.2.2.2.1-1。两列分别给出同相和反相组合，权重已含归一化系数。</figcaption>
         </figure>
 
-        <p>这与上一课的加减法相同，但这里的坐标是 CSI-RS 端口 3000、3001。基站怎样把这些端口实现到阵列上，终端不必知道。接收实际 PDSCH 时，终端仍依靠对应 DMRS 估计本次有效信道。PMI 也无需逐项出现在下行授权中。</p>
+        <p>这与上一课的加减法相同，但这里的坐标是 CSI-RS 端口 3000、3001。基站怎样把这些端口实现到阵列上，终端不必知道。接收实际 PDSCH 时，终端仍依靠对应 DMRS 估计本次有效信道。本例的下行指派无需把终端报告的 PMI 原样发回。</p>
         <p><strong>信道质量指示（Channel Quality Indicator，CQI）</strong>回答的是在规定的 CSI 参考资源和传输假设下，终端估计能满足目标传输块错误概率的最高 CQI 等级。本例选 CQI 表 1，目标上限为 0.1。表 3 对应的是 0.00001。这个条件约束参考传输，不能保证接下来每十次实际发送恰好错一次。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一个编号要查哪张表</strong><span>TS 38.214</span></div>
@@ -143,15 +144,15 @@
               </tbody>
             </table>
           </div>
-          <figcaption><span>图 4</span> 上两行来自 CQI 表 1，下两行来自 MCS 表 1。效率按调制阶数乘目标码率计算，按每层每个数据 RE 表示。</figcaption>
+          <figcaption><span>图 4</span> 上两行来自 CQI 表 1，下两行来自 MCS 表 1。效率按调制阶数乘目标编码率计算，按每层每个数据 RE 表示。</figcaption>
         </figure>
 
-        <p>由图 4 可见，CQI 9 与 MCS 15 的调制和目标码率碰巧相同。两个编号属于不同的表，不能相减来表示调度余量。若基站选择 MCS 13，相比 MCS 15，调制仍是 16QAM，但目标码率降至 490/1,024。实际少送多少数据还要按分配计算。</p>
+        <p>由图 4 可见，CQI 9 与 MCS 15 在这两张表中的调制和目标编码率相同。两个编号属于不同的表，不能相减来表示调度余量。若基站选择 MCS 13，相比 MCS 15，调制仍是 16QAM，但目标编码率降至 490/1,024。实际少送多少数据还要按分配计算。</p>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
         <h2 id="second-path-heading"><span>3</span>从一个 CQI 算到两种调度结果</h2>
         <p>沿用上一课的 24 PRB、12 个符号、单符号类型 1 DMRS、一个无数据 CDM 组、端口 1000 和 1001。此次数据与测量机会分开，没有 PTRS、其它预留或额外开销。两层映射到一个码字，两种候选调度都用于初传。</p>
-        <p>每层的数据位置有 24 × (144 − 6) = 3,312 个。每个位置每层放一个 16QAM 符号，所以不论选择 MCS 15 还是 13，编码位预算都是 <strong>G = 3,312 × 2 × 4 = 26,496 位</strong>。由于本例每 PRB 只有 138 个数据位置，未触发 TBS 计算的 156 上限，可以直接用 G 乘目标码率求信息量。</p>
+        <p>每层的数据位置有 24 × (144 − 6) = 3,312 个。每个位置每层放一个 16QAM 符号，所以不论选择 MCS 15 还是 13，编码位预算都是 <strong>G = 3,312 × 2 × 4 = 26,496 位</strong>。由于本例每 PRB 只有 138 个数据位置，未触发 TBS 计算的 156 上限，可以用 G 乘目标编码率求信息量。若改用<a href="../lesson-26/">第 26 课</a>含 PTRS 的分配，还要核对估算 RE 与实际数据 RE 是否相同。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>比较两种调度的传输块</strong><span>同一时频分配</span></div>
           <div class="pdsch-grid-body">
@@ -168,29 +169,29 @@
               </tbody>
             </table>
           </div>
-          <figcaption><span>图 5</span> 右列以更低的目标码率承载更小的传输块。两列是独立的新传方案，单位除码率和 C 外均为位。</figcaption>
+          <figcaption><span>图 5</span> 右列以更低的目标编码率承载更小的传输块。两列是独立的新传方案，单位除编码率和 C 外均为位。</figcaption>
         </figure>
 
-        <p>以 MCS 13 为例，按<a href="../lesson-14/">第 14 课</a>的大块分支，先从 12,678.75 减去 24，除以 256 得到约 49.43，取最近整数 49，再乘回 256 得 <strong>12,544</strong>。两列的目标码率都大于 1/4，量化结果都大于 8,424，按本例范围计算 C = ⌈(12,544 + 24) / 8,424⌉ = 2。</p>
+        <p>以 MCS 13 为例，按<a href="../lesson-14/">第 14 课</a>的大块分支，先从 12,678.75 减去 24，除以 256 得到约 49.43，取最近整数 49，再乘回 256 得 <strong>12,544</strong>。两列的目标编码率都大于 1/4，量化结果都大于 8,424，按本例范围计算 C = ⌈(12,544 + 24) / 8,424⌉ = 2。</p>
         <p>最后按 8C 对齐，得到 16 × ⌈(12,544 + 24) / 16⌉ − 24 = <strong>12,552 位</strong>。另一列同理得到 15,880 位。差额 3,328 位，也就是 <strong>416 字节</strong>。这些字节属于传输块容量，应用净荷还要扣掉协议开销。</p>
-        <p>基站为什么愿意少送这 416 字节？假设对当前信道的预测显示，较高码率方案的初传误块率为 30%，较低码率方案为 5%。只比较同等资源下一次初传成功交付的期望比特数，前者是 15,880 × 0.70 = 11,116 位，后者是 12,552 × 0.95 = 11,924.4 位，低码率方案反而占优。</p>
+        <p>基站为什么愿意少送这 416 字节？假设对当前信道的预测显示，较高编码率方案的初传误块率为 30%，较低编码率方案为 5%。只比较同等资源下一次初传成功交付的期望比特数，前者是 15,880 × 0.70 = 11,116 位，后者是 12,552 × 0.95 = 11,924.4 位，低编码率方案反而占优。</p>
         <p>若前者的误块率改善到 10%，期望值就升至 14,292 位，排序翻转。这里的概率是为了比较决策而假设的预测值，无法由 CQI 9 直接读出。若要评价长期吞吐，还应计算<a href="../lesson-23/">第 23 课</a>的重传资源、合并收益和等待时间。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>一份刚到达的报告可能有多旧</h2>
-        <p>在 30 kHz、正常 CP、上下行同一时间基准的 FDD 场景中，每时隙 0.5 ms。假设本例只用最近一次符合条件的测量，处理时间和报告机会均满足配置。下面按时隙起点计时，时隙编号连续递增。</p>
+        <p>在 30 kHz、普通 CP、上下行同一时间基准的 FDD 场景中，每时隙 0.5 ms。假设本例只用最近一次符合条件的测量，处理时间和报告机会均满足配置。下面按时隙起点计时，时隙编号连续递增。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一份报告从测量到使用</strong><span>示例时序，非固定间隔</span></div>
           <ol class="signal-timeline course-flow">
             <li class="data-step"><span class="event-time">时隙 100</span><div><b>终端观测 CSI-RS 和干扰</b><small>本次测量的时间起点。</small></div></li>
             <li class="receive-step"><span class="event-time">时隙 110</span><div><b>终端通过 PUCCH 发送报告</b><small>距离被测资源已有 10 个时隙，即 5 ms。</small></div></li>
-            <li class="control-step"><span class="event-time">时隙 115</span><div><b>基站发出下行授权</b><small>本例采用 K₀ = 1，选择 MCS 13 和两层。</small></div></li>
+            <li class="control-step"><span class="event-time">时隙 115</span><div><b>基站发出下行指派</b><small>本例采用 K₀ = 1，选择 MCS 13 和两层。</small></div></li>
             <li class="data-step"><span class="event-time">时隙 116</span><div><b>终端接收 PDSCH</b><small>距离上报 3 ms，距离测量已过 8 ms。</small></div></li>
           </ol>
           <figcaption><span>图 6</span> 时隙 100 是本次实际采用的测量机会。时隙 110 是终端上报时刻，基站再经接收、处理和调度使用这份报告。</figcaption>
         </figure>
 
-        <p>若只从上报时隙算起，容易把这份观测当成只有 3 ms。实际从测量到数据传输相隔 <strong>8 ms</strong>。在此期间，移动可能改变空间方向，附近小区的调度也可能改变干扰。即使反馈比特完全正确，原来的预编码和码率也可能不再合适。</p>
+        <p>若只从上报时隙算起，容易把这份观测当成只有 3 ms。实际从测量到数据传输相隔 <strong>8 ms</strong>。在此期间，移动可能改变空间方向，附近小区的调度也可能改变干扰。即使反馈比特完全正确，原来的预编码和编码率也可能不再合适。</p>
         <p>再把周期测量设为每 20 个时隙一次，即时隙 100、120、140。即便增加时隙 115 的上报机会，期间也没有新的这项信道观测。更快的报告有机会减少等待，但要得到更新的信道信息，还需协调测量周期、报告偏移和处理能力。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>选择怎样的报告机会</strong><span>只列常见承载</span></div>
@@ -210,7 +211,7 @@
         <ol>
         <li>资源 B 的有用功率是 A 的两倍，为什么 A 的 SINR 更高？</li>
         <li>同一个双端口码本索引 0，换成一层后为什么不能沿用原来的两列权重？</li>
-        <li>CQI 9 是否要求基站发 MCS 9？本例哪一项 MCS 具备相同的调制和目标码率？</li>
+        <li>CQI 9 是否要求基站发 MCS 9？本例哪一项 MCS 具备相同的调制和目标编码率？</li>
         <li>两种候选方案的 G 相等，为什么 TBS 相差 416 字节？</li>
         <li>若 PDSCH 推迟到时隙 120，仍沿用时隙 100 的观测，按时隙起点计算测量距今多久？同一时隙的新测量来得及用于已下发的授权吗？</li>
         </ol>
@@ -219,7 +220,7 @@
         <li>B 的干扰加噪声是 A 的五倍，线性比值为 20 ÷ 5 = 4，低于 A 的 10 ÷ 1 = 10。</li>
         <li>一层只需要一个权重列，两层要把两条符号流分别加权。码本条目还要按秩解释。</li>
         <li>不要求。查本例的两张表，MCS 15 和 CQI 9 都对应 16QAM、616/1,024。</li>
-        <li>相同调制、层数和数据位置固定了 G，目标码率不同使信息量和量化结果不同。两份 TBS 相差 3,328 位。</li>
+        <li>相同调制、层数和数据位置固定了 G，目标编码率不同使信息量和量化结果不同。两份 TBS 相差 3,328 位。</li>
         <li>20 个时隙即 10 ms。时隙 120 的新观测还需测量、处理和上报，无法改变已经下发的这笔授权。</li>
         </ol>
       </section>
@@ -233,8 +234,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-27/"><small>上一篇已上线 · 第 27 课</small><strong>MIMO、Antenna Port、Layer、Rank 与 Precoding</strong></a>
-        <a href="../lesson-29/"><small>下一篇已上线 · 第 29 课</small><strong>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</strong></a>
+        <a href="../lesson-27/"><small>上一课 · 第 27 课</small><strong>MIMO、Antenna Port、Layer、Rank 与 Precoding</strong></a>
+        <a href="../lesson-29/"><small>下一课 · 第 29 课</small><strong>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 28 课 · CSI 反馈、CQI、PMI、RI 与 Link Adaptation</span><a href="#top">回到开头 ↑</a></footer>
     </article>

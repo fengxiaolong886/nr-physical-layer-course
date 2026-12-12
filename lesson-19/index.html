@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="从终端收到上行授权开始，跟着一份传输块走到基站，再看控制信息怎样搭同一条 PUSCH 发送。">
   <title>第 19 课 · PUSCH 完整数据处理流程</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-08/" aria-label="复习第 08 课">08</a><a href="../lesson-11/" aria-label="复习第 11 课">11</a><a href="../lesson-12/" aria-label="复习第 12 课">12</a><a href="../lesson-17/" aria-label="复习第 17 课">17</a><a href="../lesson-18/" aria-label="复习第 18 课">18</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -78,7 +79,7 @@
       </nav>
       <div class="pdsch-intro">
         <p><a href="../lesson-18/">第 18 课</a>从基站发出一份下行传输块。这一课把方向反过来：终端拿到上行授权，怎样把一份 MAC 传输块送上空口？如果同一次发送还要带下行数据的确认，基站怎样把确认和上行数据分开？</p>
-<p><strong>PUSCH（Physical Uplink Shared Channel，上行物理共享信道）</strong>定义上行共享发送所用的物理资源和信号处理。它通常承载 <strong>UL-SCH（Uplink Shared Channel，上行共享传输信道）</strong>的数据，也可按规则承载上行控制信息。本课先算一笔普通动态授权，再加入波形和控制复用的两个分支。</p>
+<p><strong>PUSCH（Physical Uplink Shared Channel，物理上行共享信道）</strong>定义上行共享发送所用的物理资源和信号处理。它通常承载 <strong>UL-SCH（Uplink Shared Channel，上行共享传输信道）</strong>的数据，也可按规则承载上行控制信息。本课先算一笔普通动态授权，再加入波形和控制复用的两个分支。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
@@ -142,17 +143,17 @@
 
         <p>控制位占用无线容量，但数据预算与控制长度并非简单按原始位数相减。用本课普通动态授权比较同优先级的 HARQ-ACK，先排除 CSI 和配置授权控制信息（CG-UCI）。只有 1～2 位 HARQ-ACK 时，数据仍按原预算速率匹配，随后 ACK 使用预留位置覆盖对应的 UL-SCH 编码位。ACK 超过 2 位时，先扣除其编码占用，再给 UL-SCH 做速率匹配。若改为复用 CSI，还要按相应控制路径重新计算预算。此分支的 UCI 不使用带 DMRS 的 OFDM 符号，即使该符号上部分 RE 仍可供 UL-SCH 使用。用 <strong>β 偏移</strong>等参数计算分给 UCI 的调制符号数时还要受可用资源和规范上限约束。若资源与其它配置固定、且尚未触及上限，提高适用的 β 偏移可能给控制分配更多观测。短 ACK 的覆盖和其它按预算缩减的数据选位也需要区分。</p>
         <p>沿用基线资源，令这个单独 ACK 的 β 偏移和资源缩放系数 α 都为 1。排除 DMRS 所在符号后，计算 UCI 预算用 13 × 24 × 12 = 3,744 个 RE。2 位与 3 位 ACK 都不加 CRC。按 2,400 个码块输入位置归一后向上取整，分别是 ⌈2 × 3,744 / 2,400⌉ = <strong>4</strong> 和 ⌈3 × 3,744 / 2,400⌉ = <strong>5</strong> 个调制符号，都低于首个 DMRS 后的资源上限。</p>
-        <p>在 QPSK 下，这两种 ACK 分别占 8、10 个复用比特位置。2 位 ACK 情况下，数据仍先选 7,776 位，其中 8 位被覆盖，基站在这些数据位置没有本次观测。3 位 ACK 情况下，数据直接按 <strong>7,766</strong> 位做速率匹配。两次总调制容量仍是 7,776 位。这个对照说明控制原始长度、控制实际占用和数据的速率匹配输出要分别计算。</p>
-        <p>DMRS 独立提供信道估计所需的已知参考。适用时，<strong>相位跟踪参考信号（Phase-Tracking Reference Signal，PT-RS）</strong>帮助接收端跟踪相位变化，其占用也要计入可用资源。启用变换预编码时，适用的 PT-RS 样本在 DFT 前插入。反馈的意义和承载选择在第 22 课展开。</p>
+        <p>在 QPSK 下，这两种 ACK 分别占 8、10 个复用比特位置。2 位 ACK 情况下，数据仍先选 7,776 位，其中 8 位被覆盖，基站在这些数据位置没有本次观测。3 位 ACK 情况下，数据直接按 <strong>7,766</strong> 位做速率匹配。两次总调制容量仍是 7,776 位。区分两个问题，先看速率匹配选了多少数据位，再看其中多少位真正发出。前者分别为 7,776 和 7,766，后者分别为 7,768 和 7,766。这个对照说明控制原始长度、控制实际占用和数据的速率匹配输出要分别计算。</p>
+        <p>DMRS 独立提供信道估计所需的已知参考。适用时，<strong>相位跟踪参考信号（Phase-Tracking Reference Signal，PT-RS）</strong>帮助接收端跟踪相位变化，其占用也要计入可用资源。启用变换预编码时，适用的 PT-RS 样本在 DFT 前插入。反馈的意义和承载选择在<a href="../lesson-22/">第 22 课</a>展开。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>基站借助授权与参考信号恢复上行</h2>
-        <p>基站执行 FFT 后根据调度和配置定位上行分配，用 DMRS 得到有效信道的估计，再等化数据 RE。变换预编码开启时，接收端还要执行相应的逆 DFT，才能得到面向软解调的符号。UE 的发端空间处理与基站的信道估计、等化共同决定软判决质量。</p>
+        <p>基站执行 FFT 后根据调度和配置定位上行分配，用 DMRS 得到有效信道的估计，再均衡数据 RE。变换预编码开启时，接收端还要执行相应的逆 DFT，才能得到面向软解调的符号。UE 的发端空间处理与基站的信道估计、均衡共同决定软判决质量。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>基站接收路径</strong><span>以普通动态授权为例</span></div>
           <ol class="signal-timeline course-flow">
             <li class="control-step"><span class="event-time">定位与估计</span><div><b>按上行授权提取 RE，用 DMRS 估计信道</b><small>如配置了 PT-RS，可补充相位跟踪。</small></div></li>
-            <li class="receive-step"><span class="event-time">恢复比特度量</span><div><b>等化、按波形逆处理、软解调与解扰</b><small>有 UCI 时按复用规则恢复控制与 UL-SCH 各自的观测。</small></div></li>
+            <li class="receive-step"><span class="event-time">恢复比特度量</span><div><b>均衡、按波形逆处理、软解调与解扰</b><small>有 UCI 时按复用规则恢复控制与 UL-SCH 各自的观测。</small></div></li>
             <li class="receive-step"><span class="event-time">恢复编码位置</span><div><b>按 RV 和码块长度解速率匹配</b><small>适用时合并同一 TB 的既有软观测。</small></div></li>
             <li class="data-step"><span class="event-time">恢复数据</span><div><b>LDPC 译码、必要时组块、检查 CRC</b><small>本例通过 TB CRC 后向基站 MAC 交付 2,280 比特。</small></div></li>
           </ol>
@@ -189,8 +190,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-18/"><small>上一篇已上线 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
-        <a href="../lesson-20/"><small>下一篇已上线 · 第 20 课</small><strong>PDCCH、CORESET 与 Search Space</strong></a>
+        <a href="../lesson-18/"><small>上一课 · 第 18 课</small><strong>PDSCH 完整数据处理流程</strong></a>
+        <a href="../lesson-20/"><small>下一课 · 第 20 课</small><strong>PDCCH、CORESET 与 Search Space</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 19 课 · PUSCH 完整数据处理流程</span><a href="#top">回到开头 ↑</a></footer>
     </article>

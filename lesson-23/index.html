@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。">
   <title>第 23 课 · HARQ：反馈、重传与软合并</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -20,13 +20,14 @@
   <main id="lesson">
     <article class="lesson">
       <header class="lesson-header">
-        <p class="lesson-context">调度、控制与重传</p>
+        <p class="lesson-context">控制信道与协议过程</p>
         <h1>HARQ<br class="narrow-break">反馈、重传与软合并</h1>
         <p class="dek">一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-15/" aria-label="复习第 15 课">15</a><a href="../lesson-17/" aria-label="复习第 17 课">17</a><a href="../lesson-18/" aria-label="复习第 18 课">18</a><a href="../lesson-19/" aria-label="复习第 19 课">19</a><a href="../lesson-21/" aria-label="复习第 21 课">21</a><a href="../lesson-22/" aria-label="复习第 22 课">22</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -126,7 +127,7 @@
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
         <h2 id="second-path-heading"><span>3</span>把两次观测放回同一个编码坐标</h2>
         <p>沿用 24 个 PRB、12 个符号、每 PRB 扣 6 个 DMRS RE、单层 QPSK 的下行分配。每轮选出 <strong>24 × (12 × 12 − 6) × 2 = 6,624</strong> 个编码比特。假设重传保持相同的资源数量与调制配置，循环缓冲区采用全长。</p>
-        <p>按<a href="../lesson-15/">第 15 课</a>的分段规则，A 的 2,024 位附加 CRC16 得到 <strong>2,040</strong> 位。MCS 4 的目标码率为 308/1,024，选 BG2，单码块。提升尺寸 192 只能容纳 1,920 位，下一档 208 可容纳 2,080 位，因此有 <strong>40 个填充位</strong>。</p>
+        <p>按<a href="../lesson-15/">第 15 课</a>的分段规则，A 的 2,024 位附加 CRC16 得到 <strong>2,040</strong> 位。MCS 4 的目标编码率为 308/1,024，选 BG2，单码块。提升尺寸 192 只能容纳 1,920 位，下一档 208 可容纳 2,080 位，因此有 <strong>40 个填充位</strong>。</p>
         <p>完整编码结构的前 416 个系统位置固定打孔，传给速率匹配的序列 d 有 50 × 208 = <strong>10,400</strong> 个位置。填充区从输入索引 2,040～2,079 平移到 d 的 <strong>1,624～1,663</strong>。按<a href="../lesson-17/">第 17 课</a>的规则，RV2 从 25 × 208 = 5,200 读起。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>每轮 6,624 位来自哪里</strong><span>两端均包含</span></div>
@@ -145,7 +146,7 @@
           <figcaption><span>图 3</span> RV0 在中间跳过 40 个 NULL，RV2 读到末尾后回绕。表里使用逆交织后的选位顺序。</figcaption>
         </figure>
 
-        <p>两轮都观测到 0～1,423 和 5,200～6,663，共 <strong>1,424 + 1,464 = 2,888</strong> 个位置。第二轮新增加 <strong>3,736</strong> 个位置，两轮合计覆盖 10,360 个不同的非空位置。若改为重复 RV0 并保持相同预算，则 6,624 个位置全部重复，可积累这些位置的可靠度。换 RV 带来的新增覆盖量取决于每轮预算。</p>
+        <p>两轮都观测到 0～1,423 和 5,200～6,663，共 <strong>1,424 + 1,464 = 2,888</strong> 个位置。第二轮新增加 <strong>3,736</strong> 个位置，两轮合计覆盖 10,360 个不同的非空位置。若改为重复 RV0 并保持相同预算，则 6,624 个位置全部重复，可积累这些位置的可靠度。这里可以用 10,400 − 40 = 10,360 反查并集。<a href="../lesson-17/">第 17 课</a>的并集是 11,896，那里使用的是 2,280 位 TB 和另一组提升尺寸、发送预算。两课都用 RV0 与 RV2，但不能套用相同的重叠数。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>按位置合并对数似然比 LLR</strong><span>正值倾向比特 0</span></div>
           <div class="pdsch-grid-body">
@@ -176,7 +177,7 @@
           <figcaption><span>图 5</span> 每一行从初传读到重传控制。下行反馈走 PUCCH 或按规则复用到 PUSCH。</figcaption>
         </figure>
 
-        <p>设终端在时隙 13 发出进程 5 的 PUSCH，NDI = 0。若基站在时隙 18 给出同一上行进程、NDI 仍为 0 的重传授权，K₂ = 3，终端在 <strong>时隙 21</strong> 重新发送这份 TB。此处的 K₂ 从新授权起算。若基站改指示新数据，则需要结合进程状态取新的 MAC PDU。不能仅凭一段时间没收到授权推断前一次已经成功。</p>
+        <p>设终端在时隙 13 发出进程 5 的 PUSCH，NDI = 0。若基站在时隙 18 给出同一上行进程、NDI 仍为 0 的重传授权，K₂ = 3，终端在<strong>时隙 21</strong> 重新发送这份 TB。此处的 K₂ 从新授权起算。若基站改指示新数据，则需要结合进程状态取新的 MAC PDU。不能仅凭一段时间没收到授权推断前一次已经成功。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -207,8 +208,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-22/"><small>上一篇已上线 · 第 22 课</small><strong>PUCCH 与 UCI：HARQ-ACK、CSI、SR</strong></a>
-        <a href="../lesson-24/"><small>下一篇已上线 · 第 24 课</small><strong>MAC 调度、RRC 配置与 PHY 参数之间的关系</strong></a>
+        <a href="../lesson-22/"><small>上一课 · 第 22 课</small><strong>PUCCH 与 UCI：HARQ-ACK、CSI、SR</strong></a>
+        <a href="../lesson-24/"><small>下一课 · 第 24 课</small><strong>MAC 调度、RRC 配置与 PHY 参数之间的关系</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 23 课 · HARQ：反馈、重传与软合并</span><a href="#top">回到开头 ↑</a></footer>
     </article>

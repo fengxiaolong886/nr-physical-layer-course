@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="一条 DCI 怎样落到时隙、符号和资源块？沿着候选表和频域分配各算一遍，把两条坐标合进同一张图。">
   <title>第 08 课 · 时域与频域资源分配机制</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-04/" aria-label="复习第 04 课">04</a><a href="../lesson-06/" aria-label="复习第 06 课">06</a><a href="../lesson-07/" aria-label="复习第 07 课">07</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -84,7 +85,7 @@
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
         <h2 id="context-heading"><span>1</span>先找解读字段需要的配置</h2>
         <p>基站通过无线资源控制（Radio Resource Control，RRC）配置 BWP、适用的资源分配参数和时域候选。调度器为一次发送选择其中一项，并决定此次使用哪些频域资源。物理下行控制信道（Physical Downlink Control Channel，PDCCH）承载对应 DCI。</p>
-        <p>终端按它已知的配置解释字段。相同的字段值，在不同的 BWP 或不同的候选表里，可能指向不同资源。读日志时，应先确定 <strong>DCI 格式、适用的 BWP 与分配规则</strong>，再解字段。盲检和字段尺寸如何确定，会在第 20、21 课展开。</p>
+        <p>终端按它已知的配置解释字段。相同的字段值，在不同的 BWP 或不同的候选表里，可能指向不同资源。读日志时，应先确定 <strong>DCI 格式、适用的 BWP 与分配规则</strong>，再解字段。盲检和字段尺寸如何确定，会在<a href="../lesson-20/">第 20 课</a>和<a href="../lesson-21/">第 21 课</a>展开。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从配置走到实际分配</strong><span>控制信息由基站发出</span></div>
           <ol class="signal-timeline course-flow">
@@ -211,8 +212,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-07/"><small>上一篇已上线 · 第 07 课</small><strong>Carrier、Channel Bandwidth、BWP 与 Guard Band</strong></a>
-        <a href="../lesson-09/"><small>下一篇已上线 · 第 09 课</small><strong>OFDM 原理：正交性、FFT、IFFT 与 CP</strong></a>
+        <a href="../lesson-07/"><small>上一课 · 第 07 课</small><strong>Carrier、Channel Bandwidth、BWP 与 Guard Band</strong></a>
+        <a href="../lesson-09/"><small>下一课 · 第 09 课</small><strong>OFDM 原理：正交性、FFT、IFFT 与 CP</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 08 课 · 时域与频域资源分配机制</span><a href="#top">回到开头 ↑</a></footer>
     </article>

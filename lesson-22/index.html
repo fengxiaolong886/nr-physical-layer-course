@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="从第 21 课的一位反馈出发，算清何时上报、怎样选择 PUCCH，以及什么时候在 PUSCH 上复用。">
   <title>第 22 课 · PUCCH 与 UCI：HARQ-ACK、CSI、SR</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -20,13 +20,14 @@
   <main id="lesson">
     <article class="lesson">
       <header class="lesson-header">
-        <p class="lesson-context">调度、控制与重传</p>
-        <h1>PUCCH 与 UCI<br class="narrow-break">HARQ-ACK、CSI、SR</h1>
-        <p class="dek">从第 21 课的一位反馈出发，算清何时上报、怎样选择 PUCCH，以及什么时候在 PUSCH 上复用。</p>
+        <p class="lesson-context">控制信道与协议过程</p>
+        <h1 class="compact-title">PUCCH 与 UCI<br class="narrow-break">HARQ-ACK、CSI、SR</h1>
+        <p class="dek">从<a href="../lesson-21/">第 21 课</a>的一位反馈出发，算清何时上报、怎样选择 PUCCH，以及什么时候在 PUSCH 上复用。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-03/" aria-label="复习第 03 课">03</a><a href="../lesson-08/" aria-label="复习第 08 课">08</a><a href="../lesson-19/" aria-label="复习第 19 课">19</a><a href="../lesson-21/" aria-label="复习第 21 课">21</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -77,8 +78,8 @@
         <a href="#example"><span>4</span>处理重叠</a>
       </nav>
       <div class="pdsch-intro">
-        <p>第 21 课里，终端在时隙 11 收到 PDSCH，到了时隙 15 要回一个 ACK 或 NACK。同一时隙也可能到了一次信道状态上报或上行请求的时机。终端怎样决定上行发什么、发在哪个资源上？</p>
-<p><strong>UCI（Uplink Control Information，上行控制信息）</strong>是上报的控制内容。<strong>PUCCH（Physical Uplink Control Channel，上行物理控制信道）</strong>是承载这些内容的物理信道之一。某些 UCI 也可和 UL-SCH 一起放到 PUSCH。本课先辨认三类信息，再算 PUCCH 的反馈时机、资源选择和实际容量。</p>
+        <p><a href="../lesson-21/">第 21 课</a>里，终端在时隙 11 收到 PDSCH，到了时隙 15 要回一个 ACK 或 NACK。同一时隙也可能到了一次信道状态上报或上行请求的时机。终端怎样决定上行发什么、发在哪个资源上？</p>
+<p><strong>UCI（Uplink Control Information，上行控制信息）</strong>是上报的控制内容。<strong>PUCCH（Physical Uplink Control Channel，物理上行控制信道）</strong>是承载这些内容的物理信道之一。某些 UCI 也可和 UL-SCH 一起放到 PUSCH。本课先辨认三类信息，再算 PUCCH 的反馈时机、资源选择和实际容量。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
@@ -135,9 +136,9 @@
         </figure>
 
         <p>上面的 Format 0 资源用序列传 1 位 HARQ-ACK。在没有正 SR 时，比特 0/1 对应的<strong>信息移位项</strong>分别是 <strong>0/6</strong>。发送的总循环移位还含资源配置的初始移位和随时隙、符号变化的移位。如果有一项满足同优先级重叠复用条件的正 SR，且 SR 与 HARQ-ACK 两个资源都用 Format 0，信息移位项改为 <strong>3/9</strong>，仍使用 HARQ-ACK 所选资源。基站按同一配置区分序列假设。这个分支展示了很短的反馈怎样用一条序列同时表达两个结果。</p>
-        <p>再看一个独立容量算例。假设当前有 <strong>1 位 HARQ-ACK 和 8 位宽带 CSI</strong>，没有 SR；配置已开启 simultaneousHARQ-ACK-CSI，满足同送时序，并已选到一个 <strong>最多 2 个 PRB、2 个符号、QPSK、最大码率 0.25</strong> 的 Format 2 资源。以下计算从已经选中的资源出发。这个长度走小块 UCI 编码，不增加 CRC。</p>
+        <p>再看一个独立容量算例。假设当前有 <strong>1 位 HARQ-ACK 和 8 位宽带 CSI</strong>，没有 SR；配置已开启 simultaneousHARQ-ACK-CSI，满足同送时序，并已选到一个<strong>最多 2 个 PRB、2 个符号、QPSK、最大编码率 0.25</strong> 的 Format 2 资源。以下计算从已经选中的资源出发。本例共 9 位 UCI，采用短块编码，不附加 CRC。这里的 8 位是给定的 CSI 净荷长度，不能据此推断所有宽带 CSI 都占 8 位。</p>
         <figure class="figure shaded">
-          <div class="diagram-heading"><strong>Format 2 需要几个 PRB</strong><span>净荷 9 位，最大码率 0.25</span></div>
+          <div class="diagram-heading"><strong>Format 2 需要几个 PRB</strong><span>净荷 9 位，最大编码率 0.25</span></div>
           <div class="pdsch-grid-body">
             <table class="pdsch-grid stage-table" aria-label="Format 2 需要几个 PRB">
               <thead><tr><th scope="col">计算量</th><th scope="col">1 个 PRB</th><th scope="col">2 个 PRB</th></tr></thead>
@@ -149,7 +150,7 @@
               </tbody>
             </table>
           </div>
-          <figcaption><span>图 4</span> 每 PRB、每个 UCI 符号有 12 个 RE，其中 4 个为 DMRS、8 个为数据。码率预算按可用调制位数乘最大码率。</figcaption>
+          <figcaption><span>图 4</span> 每 PRB、每个 UCI 符号有 12 个 RE，其中 4 个为 DMRS、8 个为数据。编码率预算按可用调制位数乘最大编码率。</figcaption>
         </figure>
 
         <p>只发 1 个 PRB 时预算为 8 位，装不下。使用 2 个 PRB 时可发送 <strong>64 个编码比特</strong>，9/64 约为 <strong>0.141</strong>，在配置限制内。若把相同资源缩为 1 个符号，即使仍用 2 个 PRB，预算也会降到 8 位。更短的发送有时需要更多频域资源，或按规范的优先级规则调整报告。</p>
@@ -165,10 +166,10 @@
             <li class="receive-step"><span class="event-time">与 PUSCH 重叠</span><div><b>在允许时把 HARQ-ACK 或 CSI 复用到 PUSCH</b><small>基站依据相同规则恢复控制位置与数据位置。</small></div></li>
             <li class="control-step"><span class="event-time">检查 SR</span><div><b>SR 仍按 MAC 请求与重叠规则处理</b><small>有可用授权时可用该授权发送数据或 BSR，不能把 SR 当成普通 PUSCH 负荷位直接追加。</small></div></li>
           </ol>
-          <figcaption><span>图 5</span> 这张图描述判定顺序。实际的选择、码率和优先级条件应按 UCI 类型与配置分别核对。</figcaption>
+          <figcaption><span>图 5</span> 这张图描述判定顺序。实际的选择、编码率和优先级条件应按 UCI 类型与配置分别核对。</figcaption>
         </figure>
 
-        <p><a href="../lesson-19/">第 19 课</a>已经算过 PUSCH 上短 ACK 覆盖预留位置、较长 ACK 改变数据速率匹配输出的例子。对基站来说，解码前需要知道这次 UCI 的承载路径。单独 Format 0 主要检测序列假设；编码的 PUCCH 或 PUSCH UCI 则按对应资源位置恢复软信息并译码。HARQ 进程如何使用反馈，将在第 23 课继续。</p>
+        <p><a href="../lesson-19/">第 19 课</a>已经算过 PUSCH 上短 ACK 覆盖预留位置、较长 ACK 改变数据速率匹配输出的例子。对基站来说，解码前需要知道这次 UCI 的承载路径。单独 Format 0 主要检测序列假设；编码的 PUCCH 或 PUSCH UCI 则按对应资源位置恢复软信息并译码。HARQ 进程如何使用反馈，将在<a href="../lesson-23/">第 23 课</a>继续。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -183,7 +184,7 @@
         <ol>
         <li>时隙 15。PRI 在本例选资源集合的第 4 项，配置条目给出的 PRB 是 6。</li>
         <li>分别为 6 和 9。总循环移位还包括初始和随时间变化的项。</li>
-        <li>1 个 PRB 的 32 个调制位按最大码率只给 8 位预算。2 个 PRB 可承载 64 个编码比特，净荷 9 位。</li>
+        <li>1 个 PRB 的 32 个调制位按最大编码率只给 8 位预算。2 个 PRB 可承载 64 个编码比特，净荷 9 位。</li>
         <li>正 SR 表示需要上行资源。BSR 度量待发数据量，用于更细的上行资源分配。</li>
         <li>可能根本没有符号重叠。重叠时，只有符合适用时序、配置和优先级等条件才按相应规则复用。</li>
         </ol>
@@ -200,8 +201,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-21/"><small>上一篇已上线 · 第 21 课</small><strong>DCI：控制信息与资源授权</strong></a>
-        <a href="../lesson-23/"><small>下一篇已上线 · 第 23 课</small><strong>HARQ：反馈、重传与软合并</strong></a>
+        <a href="../lesson-21/"><small>上一课 · 第 21 课</small><strong>DCI：控制信息与资源授权</strong></a>
+        <a href="../lesson-23/"><small>下一课 · 第 23 课</small><strong>HARQ：反馈、重传与软合并</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 22 课 · PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><a href="#top">回到开头 ↑</a></footer>
     </article>

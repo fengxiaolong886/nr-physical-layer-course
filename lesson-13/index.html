@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="同一次 PDSCH 怎样承载一到两个码字？把 MAC 交付、信道编码、空间流和空口承载逐一对齐。">
   <title>第 13 课 · Transport Block、Codeword、Layer 与 Physical Channel</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,12 +21,13 @@
     <article class="lesson">
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
-        <h1>传输块、码字、空间层<br class="narrow-break">与物理信道</h1>
+        <h1 class="compact-title">传输块、码字、空间层<br class="narrow-break">与物理信道</h1>
         <p class="dek">同一次 PDSCH 怎样承载一到两个码字？把 MAC 交付、信道编码、空间流和空口承载逐一对齐。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-02/" aria-label="复习第 02 课">02</a><a href="../lesson-03/" aria-label="复习第 03 课">03</a><a href="../lesson-12/" aria-label="复习第 12 课">12</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -133,7 +134,7 @@
         </figure>
 
         <p>以六层为例，假定两份 TB 都由当次调度启用。每份 TB 经过独立的 TB CRC、编码与速率匹配处理，各形成一个码字。码字 <strong>0</strong> 的符号映射到层 <strong>0～2</strong>，码字 <strong>1</strong> 的符号映射到层 <strong>3～5</strong>。每组内部按层号轮流分配该组码字的调制符号。</p>
-        <p>为计算各自的码字长度，假定<strong>每一层有 312 个实际数据 RE</strong>，各层共用这些时频坐标，但作为可分离的空间流承载各自的符号。令码字 0 使用 QPSK，码字 1 使用 16QAM。对每个码字，先用层数乘以 312 算调制符号数，再乘本码字的调制阶数 Q<sub>m</sub>。</p>
+        <p>为计算各自的码字长度，假设分配 2 PRB、14 个符号，采用配置类型 2 的单符号 DMRS，只占一个符号位置，使用端口 1000～1005，预留三个无数据码分复用（CDM）组且无其他开销。每个 PRB 扣除 3 × 4 = 12 个 RE，因此 2 × (14 × 12 − 12) = 312，即<strong>每一层有 312 个实际数据 RE</strong>，各层共用这些时频坐标，但作为可分离的空间流承载各自的符号。令码字 0 使用 QPSK，码字 1 使用 16QAM。对每个码字，先用层数乘以 312 算调制符号数，再乘本码字的调制阶数 Q<sub>m</sub>。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>六层、双码字的编码比特预算</strong><span>每层 312 个数据 RE</span></div>
           <div class="pdsch-grid-body">
@@ -150,7 +151,7 @@
           <figcaption><span>图 4</span> 两组层各有 936 个调制符号。因为每组调制阶数不同，码字 1 的比特预算是码字 0 的两倍。</figcaption>
         </figure>
 
-        <p>由此可得，<strong>G₀ = 312 × 3 × 2 = 1,872 比特</strong>，<strong>G₁ = 312 × 3 × 4 = 3,744 比特</strong>。两份 TB 的 TBS 还需分别根据适用的调制编码、资源条件和块长规则确定。第 14 课会从这里继续计算。码字长度的差异在这个例子里来自每个调制符号携带的编码比特不同。</p>
+        <p>由此可得，<strong>G₀ = 312 × 3 × 2 = 1,872 比特</strong>，<strong>G₁ = 312 × 3 × 4 = 3,744 比特</strong>。两份 TB 的 TBS 还需分别根据适用的调制编码、资源条件和块长规则确定。<a href="../lesson-14/">第 14 课</a>会从这里继续计算。码字长度的差异在这个例子里来自每个调制符号携带的编码比特不同。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>接收端先分空间流，再按码字和 TB 还原</h2>
@@ -164,14 +165,14 @@
           <figcaption><span>图 5</span> 两组层同属一次物理传输。TB 的 CRC 检查回到各自的传输块边界。</figcaption>
         </figure>
 
-        <p>例如，在配置支持两个码字的 DCI 1_1 场景中，调制与编码方案（Modulation and Coding Scheme，MCS）、新数据指示（New Data Indicator，NDI）和冗余版本（Redundancy Version，RV）有分别对应两个 TB 的字段。配置支持两个码字时，一次调度也可只启用一份 TB。核对这些字段时先确认启用了哪些 TB，再核对层数与端口。混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）的过程在第 23 课继续说明。</p>
+        <p>例如，在配置支持两个码字的 DCI 1_1 场景中，调制与编码方案（Modulation and Coding Scheme，MCS）、新数据指示（New Data Indicator，NDI）和冗余版本（Redundancy Version，RV）有分别对应两个 TB 的字段。配置支持两个码字时，一次调度也可只启用一份 TB。核对这些字段时先确认启用了哪些 TB，再核对层数与端口。混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）的过程在<a href="../lesson-23/">第 23 课</a>继续说明。</p>
         <p>从六层配置换成四层配置时，PDSCH 的码字到层映射回到一个码字占四层的那一行。不能在旧分配上简单减掉两层就沿用同一组 G₀、G₁。在实际新传输中，应按新调度重新核对数据 RE 数、码字、调制和传输块大小。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
         <ol>
         <li>一份 TB 分成两个码块分别做速率匹配后，共输出 8,000 个比特。若它作为一份 TB 走本课的 PDSCH 发送链，会产生几个码块、几个码字？8,000 是哪种长度？</li>
-        <li>第 18 课中 2,280、7,776、3,888 依次对应什么？哪一个数字直接由单层 QPSK 的调制符号容量乘以 2 得到？</li>
+        <li><a href="../lesson-18/">第 18 课</a>中 2,280、7,776、3,888 依次对应什么？哪一个数字直接由单层 QPSK 的调制符号容量乘以 2 得到？</li>
         <li>五层 PDSCH 的双码字映射中，码字 0 和码字 1 分到多少层？它们在层的编号上怎样分组？</li>
         <li>本课六层例子中，若码字 1 改为 64QAM，保持三层且每层仍有 312 个数据 RE，它的调制符号数与编码比特预算各是多少？</li>
         <li>终端检测出了六条空间流。为什么还要按层映射分组和重排，才能按 TB 做 CRC 校验？</li>
@@ -189,15 +190,15 @@
         <h2 id="references-heading">规范出处</h2>
         <ul>
         <li>PHY 向高层提供的传输服务及 TB 数据边界，§4.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138202/17.05.00_60/ts_138202v170500p.pdf">TS 38.202（Release 17）</a></li>
-        <li>DL-SCH 的 CRC、编码、速率匹配和码块级联，§7.2。DCI 1_1 的字段，§7.3.1.2.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
+        <li>DL-SCH 的 CRC、编码、速率匹配和码块级联，§7.2。DCI 1_1 的字段，§7.3.1.2.2。六层例子的端口配置见表 7.3.1.2.2-3 的双码字部分，字段值为 1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf">TS 38.212（Release 17）</a></li>
         <li>PDSCH 加扰、调制与层映射，§7.3.1.1～§7.3.1.3。双码字的分层见表 7.3.1.3-1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=96">TS 38.211（Release 17）</a></li>
         <li>PDSCH 调制阶数、目标编码率与各 TB 的大小，§5.1.3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
         </ul>
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-12/"><small>上一篇已上线 · 第 12 课</small><strong>Scrambling、调制映射、Layer Mapping 与 Precoding</strong></a>
-        <a href="../lesson-14/"><small>下一篇已上线 · 第 14 课</small><strong>MCS 与 TBS：调制阶数、编码率和传输块大小</strong></a>
+        <a href="../lesson-12/"><small>上一课 · 第 12 课</small><strong>Scrambling、调制映射、Layer Mapping 与 Precoding</strong></a>
+        <a href="../lesson-14/"><small>下一课 · 第 14 课</small><strong>MCS 与 TBS：调制阶数、编码率和传输块大小</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 13 课 · Transport Block、Codeword、Layer 与 Physical Channel</span><a href="#top">回到开头 ↑</a></footer>
     </article>

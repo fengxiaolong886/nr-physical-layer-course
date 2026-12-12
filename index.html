@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="NR 物理层第 01 课。跟随一次下行传输，读懂 NR 无线接口、控制面、用户面和协议栈。">
   <title>第 01 课 · NR 无线接口与协议栈</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -202,10 +202,11 @@
           </div>
           <figcaption><span>图 6</span> HARQ 利用同一传输块的多次观测。RLC AM 依据承载中缺失的数据做恢复。</figcaption>
         </figure>
+        <p><a href="lesson-02/">第 02 课</a>把上下行路径并排比较，<a href="lesson-03/">第 03 课</a>解释跨层交付的信道名称。<a href="lesson-18/">第 18 课</a>会沿用这里的 24 个 PRB，逐步计算能传送多少数据。</p>
       </section>
 
-      <section class="reading-section review" aria-labelledby="review-heading">
-        <h2 id="review-heading">读完想一想</h2>
+      <section class="reading-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
         <ol class="review-questions">
           <li>第一份传输块通过校验，为什么终端可能仍无法交付原业务包？</li>
           <li>谁配置时域候选？谁选中其中一项？终端依据什么执行？</li>
@@ -221,8 +222,16 @@
         </ol>
       </section>
 
+      <section class="reading-section specification-links" id="references" aria-labelledby="reference-heading">
+        <h2 id="reference-heading">规范出处</h2>
+        <ul>
+          <li>用户面与控制面协议栈，§4.4。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138300/17.16.00_60/ts_138300v171600p.pdf#page=27">TS 38.300（Release 17）</a></li>
+          <li>上下行 HARQ 过程，§5.3.2、§5.4.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.03.00_60/ts_138321v170300p.pdf">TS 38.321（Release 17）</a></li>
+        </ul>
+      </section>
+
       <nav class="course-pager" aria-label="课间导航">
-        <a href="lesson-02/"><small>下一篇已上线 · 第 02 课</small><strong>NR 上下行完整数据处理流程</strong></a>
+        <a href="lesson-02/"><small>下一课 · 第 02 课</small><strong>NR 上下行完整数据处理流程</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 01 课 · NR 无线接口与协议栈</span><a href="#top">回到开头 ↑</a></footer>
     </article>

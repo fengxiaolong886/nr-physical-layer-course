@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="沿一次下行分配，从时频栅格上的一个 RE 读到调度块号，再找出实际的频率位置。">
   <title>第 06 课 · Resource Grid、RE、RB、PRB、CRB 与 VRB</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-04/" aria-label="复习第 04 课">04</a><a href="../lesson-05/" aria-label="复习第 05 课">05</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -119,8 +120,8 @@
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>相同 24 个 RB，时域长度不同</strong><span>30 kHz · 先数矩形</span></div>
           <ol class="signal-timeline course-flow">
-            <li class="data-step"><span class="event-time">14 个符号</span><div><b>整时隙矩形为 4,032 RE</b><small>24 × 12 × 14。沿用第 18 课的全时隙资源分配。</small></div></li>
-            <li class="data-step"><span class="event-time">4 个符号</span><div><b>短分配矩形为 1,152 RE</b><small>24 × 12 × 4。与第 04 课时域算例一致。</small></div></li>
+            <li class="data-step"><span class="event-time">14 个符号</span><div><b>整时隙矩形为 4,032 RE</b><small>24 × 12 × 14。沿用<a href="../lesson-18/">第 18 课</a>的全时隙资源分配。</small></div></li>
+            <li class="data-step"><span class="event-time">4 个符号</span><div><b>短分配矩形为 1,152 RE</b><small>24 × 12 × 4。与<a href="../lesson-04/">第 04 课</a>时域算例一致。</small></div></li>
             <li class="receive-step"><span class="event-time">再扣开销</span><div><b>得到实际数据 RE</b><small>整时隙例子每 RB 扣除 6 个 DMRS RE，24 个 RB 合计剩 3,888 个数据 RE。</small></div></li>
           </ol>
           <figcaption><span>图 2</span> 每个 RB 一直有 12 个子载波。缩短时间分配只减少矩形的列数。</figcaption>
@@ -171,7 +172,7 @@
         </ol>
         <h3>参考答案</h3>
         <ol>
-        <li>同一列有多个子载波，各 RE 可承担不同用途。一个给定参数集和端口上的 RE 由子载波号与 OFDM 符号号共同定位。</li>
+        <li>同一列有多个子载波，各 RE 可承担不同用途。在给定参数集、端口和子帧内，由子载波编号和子帧内的 OFDM 符号编号定位 RE。</li>
         <li>12 × 7 = 84 RE，标称频域宽度为 12 × 30 kHz = 360 kHz。</li>
         <li>24 + 15 = CRB 39。起点移到 28 后，39 − 28 = PRB 11。</li>
         <li>是 PRB 8～31、CRB 32～55。若改为交织映射，需要按规则重算 PRB 集合，再用 BWP 起点换算 CRB。</li>
@@ -188,8 +189,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-05/"><small>上一篇已上线 · 第 05 课</small><strong>Numerology、子载波间隔、CP 与时间结构</strong></a>
-        <a href="../lesson-07/"><small>下一篇已上线 · 第 07 课</small><strong>Carrier、Channel Bandwidth、BWP 与 Guard Band</strong></a>
+        <a href="../lesson-05/"><small>上一课 · 第 05 课</small><strong>Numerology、子载波间隔、CP 与时间结构</strong></a>
+        <a href="../lesson-07/"><small>下一课 · 第 07 课</small><strong>Carrier、Channel Bandwidth、BWP 与 Guard Band</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 06 课 · Resource Grid、RE、RB、PRB、CRB 与 VRB</span><a href="#top">回到开头 ↑</a></footer>
     </article>

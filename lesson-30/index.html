@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？">
   <title>第 30 课 · TDD/FDD、上行功率控制与 Timing Advance</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,12 +21,13 @@
     <article class="lesson">
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
-        <h1 style="font-size:clamp(22px,6.65vw,44px)">TDD/FDD、上行功率控制<br>与 Timing Advance</h1>
+        <h1 class="long-title">TDD/FDD、上行功率控制<br>与 Timing Advance</h1>
         <p class="dek">两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-04/" aria-label="复习第 04 课">04</a><a href="../lesson-05/" aria-label="复习第 05 课">05</a><a href="../lesson-08/" aria-label="复习第 08 课">08</a><a href="../lesson-19/" aria-label="复习第 19 课">19</a><a href="../lesson-24/" aria-label="复习第 24 课">24</a><a href="../lesson-29/" aria-label="复习第 29 课">29</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -95,7 +96,7 @@
           <figcaption><span>图 1</span> FDD 两行可在时间上重叠。TDD 一行沿时间从左向右读，切换区示意本例留出的空隙。</figcaption>
         </figure>
 
-        <p>把<a href="../lesson-05/">第 05 课</a>的时间结构代进来。设参考子载波间隔和实际 BWP 子载波间隔均为 30 kHz，正常 CP，每时隙 0.5 ms，14 个符号。仅配置一个 5 ms 公共图样，每周期包含 10 个时隙，从 0 开始编号。</p>
+        <p>把<a href="../lesson-05/">第 05 课</a>的时间结构代进来。设参考子载波间隔和实际 BWP 子载波间隔均为 30 kHz，普通 CP，每时隙 0.5 ms，14 个符号。仅配置一个 5 ms 公共图样，每周期包含 10 个时隙，从 0 开始编号。</p>
         <p>公共配置给出 7 个完整下行时隙，再给 6 个下行符号。周期末尾是 2 个完整上行时隙，它们之前还有 4 个上行符号。两头排完，中间剩下的符号标成灵活方向。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>5 ms 内的方向分布</strong><span>每行按时隙内编号</span></div>
@@ -121,8 +122,8 @@
         <h2 id="first-path-heading"><span>2</span>多分一些 PRB，终端要多发多少功率</h2>
         <p><strong>上行功率控制（Uplink Power Control）</strong>要在接收质量、终端功率能力和对其它小区的干扰之间取舍。远端终端通常需要补偿更多传播损耗，近端终端若一直顶着最大功率发送，往往只会增加不必要的干扰和能耗。</p>
         <p>先区分接入和普通调度。发送 PRACH 前导时，终端根据目标接收功率和路径损耗估计发射需求，再受最大允许功率限制。满足功率爬升条件的重试可以提高目标。Msg3 的 PUSCH 有与随机接入相关的参数。下面单独计算接入成功后的普通动态调度 PUSCH。</p>
-        <p>取单载波、单活动上行 BWP、无同时发送其它信道的情况。把服务小区、发送时机和功控状态等下标省去，先算未限幅的总功率，再取上限。所有加法都在对数域进行。</p>
-        <p><strong>P需求 = P₀ + 10 log₁₀(2^μ × M) + α × PL + ΔTF + f</strong></p>
+        <p>取单载波、仅一个激活的上行 BWP、无同时发送其它信道的情况。把服务小区、发送时机和功控状态等下标省去，先算未限幅的总功率，再取上限。所有加法都在对数域进行。</p>
+        <p><strong>P需求 = P₀ + 10 log₁₀(2<sup>μ</sup> × M) + α × PL + ΔTF + f</strong></p>
         <p><strong>P发射 = min(P上限，P需求)</strong></p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>逐项建立一笔功率预算</strong><span>最终结果用 dBm</span></div>
@@ -170,9 +171,9 @@
         </figure>
 
         <p>因此要补偿的传播部分接近 <strong>2τ</strong>。若近端甲的单程时延为 1 μs，远端乙为 5 μs，未补偿时分别晚到 2 μs 和 10 μs。尽管两人占用不同的 PRB，8 μs 的相对偏差仍可能破坏<a href="../lesson-09/">第 09 课</a>里 FFT 窗口所需要的正交条件。</p>
-        <p>正常 CP 在 30 kHz 下多数符号约为 2.34 μs，还要为多径时延扩展等留出余量。把残余误差和信道时延扩展一起考虑，才能判断是否适合共用接收窗。TA 可以移动整组到达路径，不能把信道本身的多径展宽消掉。</p>
+        <p>普通 CP 在 30 kHz 下多数符号约为 2.34 μs，还要为多径时延扩展等留出余量。把残余误差和信道时延扩展一起考虑，才能判断是否适合共用接收窗。TA 可以移动整组到达路径，不能把信道本身的多径展宽消掉。</p>
         <h3>初始命令和增量命令怎样换算</h3>
-        <p>NR 的基本时间单位 T<sub>c</sub> = 1 / (480,000 × 4,096) 秒，约为 0.509 ns。对本例单载波、同一上行子载波间隔的地面系统，TA 命令每步对应 <strong>16 × 64 / 2^μ</strong> 个 T<sub>c</sub>。取 μ = 1，步长为 512 T<sub>c</sub>，约 0.260417 μs。</p>
+        <p>NR 的基本时间单位 T<sub>c</sub> = 1 / (480,000 × 4,096) 秒，约为 0.509 ns。对本例单载波、同一上行子载波间隔的地面系统，TA 命令每步对应 <strong>16 × 64 / 2<sup>μ</sup></strong> 个 T<sub>c</sub>。取 μ = 1，步长为 512 T<sub>c</sub>，约 0.260417 μs。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从随机接入到后续微调</strong><span>上行 30 kHz</span></div>
           <div class="pdsch-grid-body">
@@ -240,7 +241,7 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-29/"><small>上一篇已上线 · 第 29 课</small><strong>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</strong></a>
+        <a href="../lesson-29/"><small>上一课 · 第 29 课</small><strong>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 30 课 · TDD/FDD、上行功率控制与 Timing Advance</span><a href="#top">回到开头 ↑</a></footer>
     </article>

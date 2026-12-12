@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="两条调度都由基站发出。顺着同一部手机的两次传输，看清数据、资源和反馈如何配合。">
   <title>第 02 课 · NR 上下行完整数据处理流程</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../" aria-label="复习第 01 课">01</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><span class="course-entry current-course" aria-current="page"><b>02</b><span>NR 上下行完整数据处理流程</span><small>本课</small></span></li>
@@ -120,7 +121,7 @@
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
         <h2 id="second-path-heading"><span>3</span>上行：基站给授权，终端发数据</h2>
         <p>上行授权也由基站在 PDCCH 上发送。终端结合授权和配置确定物理上行共享信道（Physical Uplink Shared Channel，PUSCH）的时频位置、调制编码与其他发送条件。终端 MAC 按授权对应的传输块大小，从可用队列组织 MAC PDU，可按规则包含 MAC 控制单元，必要时填充。</p>
-        <p>终端 PHY 对传输块加校验并编码，做速率匹配以适应本次容量，再调制和映射。PUSCH 的波形还取决于是否启用变换预编码。此处假定配置为带循环前缀的正交频分复用（CP-OFDM），第 19 课再展开变换预编码与复用。</p>
+        <p>终端 PHY 对传输块加校验并编码，做速率匹配以适应本次容量，再调制和映射。PUSCH 的波形还取决于是否启用变换预编码。此处假定配置为带循环前缀的正交频分复用（CP-OFDM），<a href="../lesson-19/">第 19 课</a>再展开变换预编码与复用。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一次上行传输</strong><span>从上往下</span></div>
           <ol class="signal-timeline course-flow">
@@ -133,7 +134,7 @@
         </figure>
 
         <p>上行的译码结果首先在基站侧产生。在本例的动态授权场景下，若基站需要重传且终端仍保留该传输块，可再次调度同一 HARQ 进程，并让新数据指示（New Data Indicator，NDI）相对该进程保持不变，告诉终端继续发送同一传输块。调度也可选用不同冗余版本（Redundancy Version，RV）。基站按编码位置合并这几次接收的软信息，再尝试译码。</p>
-        <p>两种方向的 HARQ 都在追踪传输块。<strong>区别来自谁负责译码。</strong> 下行由终端译码，结果需由终端反馈给基站。上行由基站译码，基站直接使用接收结果作后续授权决策。第 23 课会再讨论初传、重传与进程状态。</p>
+        <p>两种方向的 HARQ 都在追踪传输块。<strong>区别来自谁负责译码。</strong> 在本例启用 HARQ 反馈的单播下行中，终端负责译码，再按配置向基站反馈结果。上行由基站译码，基站直接使用接收结果作后续授权决策。<a href="../lesson-23/">第 23 课</a>会再讨论初传、重传与进程状态。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>算例：把指派、授权和反馈放进时间轴</h2>
@@ -150,7 +151,7 @@
         </figure>
 
         <ul>
-        <li><strong>K₀ = 1。</strong> 从调度 PDSCH 的时隙算起，数据在第 101 时隙发送。第 01 课的下行分配可放在这一个时隙内。</li>
+        <li><strong>K₀ = 1。</strong> 从调度 PDSCH 的时隙算起，数据在第 101 时隙发送。<a href="../">第 01 课</a>的下行分配可放在这一个时隙内。</li>
         <li><strong>K₁ = 4。</strong> 本例从结束 PDSCH 的第 101 时隙算起，反馈在第 105 时隙发送。反馈时隙起点比 PDSCH 时隙起点晚 <strong>2 ms</strong>。</li>
         <li><strong>K₂ = 7。</strong> 从调度 PUSCH 的时隙算起，上行数据在第 107 时隙发送，比授权时隙起点晚 <strong>3.5 ms</strong>。</li>
         </ul>
@@ -186,8 +187,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../"><small>上一篇已上线 · 第 01 课</small><strong>NR 无线接口与协议栈</strong></a>
-        <a href="../lesson-03/"><small>下一篇已上线 · 第 03 课</small><strong>逻辑信道、传输信道、物理信道与物理信号的区别</strong></a>
+        <a href="../"><small>上一课 · 第 01 课</small><strong>NR 无线接口与协议栈</strong></a>
+        <a href="../lesson-03/"><small>下一课 · 第 03 课</small><strong>逻辑信道、传输信道、物理信道与物理信号的区别</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 02 课 · NR 上下行完整数据处理流程</span><a href="#top">回到开头 ↑</a></footer>
     </article>

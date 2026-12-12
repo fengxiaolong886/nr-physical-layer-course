@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="一边用稀疏校验方程恢复码块，一边把信息放进更可靠的合成位置。从两组可手算的例子读懂 NR 的两类编码。">
   <title>第 16 课 · LDPC 与 Polar 编码原理</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-03/" aria-label="复习第 03 课">03</a><a href="../lesson-15/" aria-label="复习第 15 课">15</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -160,7 +161,7 @@
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>回到 NR 的共享数据与下行控制</h2>
-        <p><strong>普通 DL-SCH</strong> 的传输块附加 CRC、按需分段，逐个码块用 LDPC 编码。PDSCH 样章中的 2,280 比特传输块正是单个 BG2 码块。普通 UL-SCH 的共享数据也使用 LDPC。</p>
+        <p><strong>普通 DL-SCH</strong> 的传输块附加 CRC、按需分段，逐个码块用 LDPC 编码。沿用<a href="../lesson-15/">第 15 课</a>的算例，2,280 位传输块附加 16 位 CRC 后无需再分段。补入 104 个填充位，得到一个长度为 2,400 的 BG2 编码输入。普通 UL-SCH 的共享数据也使用 LDPC。</p>
         <p><strong>下行控制信息（Downlink Control Information，DCI）</strong> 加 CRC24C。计算 CRC 时在净荷前临时补 24 个 1，附加到净荷的只有 24 个校验位。再用无线网络临时标识（Radio Network Temporary Identifier，RNTI）掩码处理最后 16 个 CRC 位，然后经 Polar 编码和速率匹配，由 PDCCH 发送。以 DCI 净荷 40 位、PDCCH 聚合等级 1 为长度算例。一个 CCE 的 6 个 REG 各有 9 个 PDCCH 数据 RE，用 QPSK 后 <strong>E = 6 × 9 × 2 = 108</strong>。Polar 编码输入 <strong>K = 40 + 24 = 64</strong>。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两条实际承载路径</strong><span>数据与控制</span></div>
@@ -171,7 +172,7 @@
           <figcaption><span>图 5</span> 长度单位为比特或编码位置。E 是当前可发的速率匹配输出长度，和编码器生成的 N 分开。</figcaption>
         </figure>
 
-        <p>DCI 例中，按 TS 38.212 §5.3.1 可得到两个指数候选。E = 108 的上取整指数为 7，未满足取 6 的条件（108 已大于 72）。按 K 和最小码率 1/8 算出的上限指数是 9，结合 DCI 的指数上下限 5 到 9，得到 <strong>N = 2⁷ = 128</strong>。因为 E &lt; N 且 K/E = 64/108 &gt; 7/16，Polar 速率匹配采用缩短（Shortening），保留子块交织后的前 108 个位置，省去末尾 20 个位置。不同承载有各自的编码和速率匹配规则。后续的循环缓冲和 RV 算例聚焦 DL-SCH 的 LDPC。</p>
+        <p>DCI 例中，按 TS 38.212 §5.3.1 可得到两个指数候选。E = 108 的上取整指数为 7，未满足取 6 的条件（108 已大于 72）。按 K 和最小编码率 1/8 算出的上限指数是 9，结合 DCI 的指数上下限 5 到 9，得到 <strong>N = 2⁷ = 128</strong>。因为 E &lt; N 且 K/E = 64/108 &gt; 7/16，Polar 速率匹配采用缩短（Shortening），保留子块交织后的前 108 个位置，省去末尾 20 个位置。不同承载有各自的编码和速率匹配规则。后续的循环缓冲和 RV 算例聚焦 DL-SCH 的 LDPC。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -201,8 +202,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-15/"><small>上一篇已上线 · 第 15 课</small><strong>CRC、Transport Block Segmentation 与 Code Block</strong></a>
-        <a href="../lesson-17/"><small>下一篇已上线 · 第 17 课</small><strong>Rate Matching、Interleaving 与 Redundancy Version</strong></a>
+        <a href="../lesson-15/"><small>上一课 · 第 15 课</small><strong>CRC、Transport Block Segmentation 与 Code Block</strong></a>
+        <a href="../lesson-17/"><small>下一课 · 第 17 课</small><strong>Rate Matching、Interleaving 与 Redundancy Version</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 16 课 · LDPC 与 Polar 编码原理</span><a href="#top">回到开头 ↑</a></footer>
     </article>

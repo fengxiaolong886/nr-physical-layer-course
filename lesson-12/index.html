@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="沿一小段码字追踪四次表示转换，再把两条空间流和两条物理支路区分开。">
   <title>第 12 课 · Scrambling、调制映射、Layer Mapping 与 Precoding</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-06/" aria-label="复习第 06 课">06</a><a href="../lesson-09/" aria-label="复习第 09 课">09</a><a href="../lesson-10/" aria-label="复习第 10 课">10</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -78,7 +79,7 @@
       </nav>
       <div class="pdsch-intro">
         <p>一段编码比特进入物理下行共享信道（Physical Downlink Shared Channel，PDSCH）的处理链。它什么时候变成复数？同一个码字怎样分到两个空间层？两个空间层又能怎样由两路发射支路共同承载？本课用一个连续算例追踪每一次表示转换。</p>
-<p>本课沿用<a href="../lesson-09/">第 09 课</a>的 OFDM 波形生成和<a href="../lesson-10/">第 10 课</a>的 QPSK 星座。例子只摘取一个较长码字（Codeword）的开头 8 个比特。它们已经经过信道编码、速率匹配及适用的码块级联。第 13 课会从 MAC 交付的传输块开始，解释码字的边界。</p>
+<p>本课沿用<a href="../lesson-09/">第 09 课</a>的 OFDM 波形生成和<a href="../lesson-10/">第 10 课</a>的 QPSK 星座。例子只摘取一个较长码字（Codeword）的开头 8 个比特。它们已经经过信道编码、速率匹配及适用的码块级联。<a href="../lesson-13/">第 13 课</a>会从 MAC 交付的传输块开始，解释码字的边界。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
@@ -145,7 +146,7 @@
         </figure>
 
         <p>因此层内序号 0 对应 d₀ 与 d₁，层内序号 1 对应 d₂ 与 d₃。一共有 4 个输入调制符号和 4 个层符号，只是重排到两条流里。若接收端把两个层的符号顺序交换，即使每层的星座判断都正确，重组的码字顺序仍会出错。</p>
-        <p>对于这里的普通空间复用，两个层可以在各自的逻辑端口上使用相同的时频坐标。接收端还要从收到的信号中分离两条空间流。能用多少层，取决于可支持的端口、设备能力、配置和信道条件。第 13 课会把这一例子扩展到双码字。</p>
+        <p>对于这里的普通空间复用，两个层可以在各自的逻辑端口上使用相同的时频坐标。接收端还要从收到的信号中分离两条空间流。能用多少层，取决于可支持的端口、设备能力、配置和信道条件。<a href="../lesson-13/">第 13 课</a>会把这一例子扩展到双码字。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
         <h2 id="example-heading"><span>4</span>空间预编码：逻辑端口与物理支路怎样关联</h2>
@@ -191,8 +192,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-11/"><small>上一篇已上线 · 第 11 课</small><strong>CP-OFDM 与 DFT-s-OFDM</strong></a>
-        <a href="../lesson-13/"><small>下一篇已上线 · 第 13 课</small><strong>Transport Block、Codeword、Layer 与 Physical Channel</strong></a>
+        <a href="../lesson-11/"><small>上一课 · 第 11 课</small><strong>CP-OFDM 与 DFT-s-OFDM</strong></a>
+        <a href="../lesson-13/"><small>下一课 · 第 13 课</small><strong>Transport Block、Codeword、Layer 与 Physical Channel</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 12 课 · Scrambling、调制映射、Layer Mapping 与 Precoding</span><a href="#top">回到开头 ↑</a></footer>
     </article>

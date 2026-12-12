@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="找到编号 101 的时隙还不够。看清帧内坐标，再把一次短分配放到符号 4～7。">
   <title>第 04 课 · 无线帧、子帧、Slot、Mini-slot 与 Symbol</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,12 +21,13 @@
     <article class="lesson">
       <header class="lesson-header">
         <p class="lesson-context">NR 时间与频率资源</p>
-        <h1>无线帧、子帧与时隙<br class="narrow-break">从 Symbol 到 Mini-slot</h1>
+        <h1 class="compact-title">无线帧、子帧与时隙<br class="narrow-break">从 Symbol 到 Mini-slot</h1>
         <p class="dek">找到编号 101 的时隙还不够。看清帧内坐标，再把一次短分配放到符号 4～7。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-02/" aria-label="复习第 02 课">02</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -77,8 +78,8 @@
         <a href="#example"><span>4</span>短分配</a>
       </nav>
       <div class="pdsch-intro">
-        <p>第 02 课把下行数据放在时隙 101。基站还需要告诉终端在这个时隙的哪个符号开始、连续使用几个符号。本课从 10 ms 无线帧一路放大到一个符号，再对比整时隙与四符号的下行分配。</p>
-<p>接着<a href="../lesson-02/">第 02 课</a>的动态调度例子，本课采用 30 kHz 子载波间隔（Subcarrier Spacing，SCS）和普通循环前缀（Cyclic Prefix，CP）。频域分配暂时固定，专注于时间坐标如何变化。子载波间隔和 CP 为什么会改变符号时长，第 05 课再计算。</p>
+        <p><a href="../lesson-02/">第 02 课</a>把下行数据放在时隙 101。基站还需要告诉终端在这个时隙的哪个符号开始、连续使用几个符号。本课从 10 ms 无线帧一路放大到一个符号，再对比整时隙与四符号的下行分配。</p>
+<p>接着<a href="../lesson-02/">第 02 课</a>的动态调度例子，本课采用 30 kHz 子载波间隔（Subcarrier Spacing，SCS）和普通循环前缀（Cyclic Prefix，CP）。频域分配暂时固定，专注于时间坐标如何变化。子载波间隔和 CP 为什么会改变符号时长，<a href="../lesson-05/">第 05 课</a>再计算。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
@@ -97,7 +98,7 @@
         </figure>
 
         <p>例如，本帧的子帧 3 从帧起点后 3 ms 开始。它的第一个时隙是帧内时隙 6，第二个是帧内时隙 7，分别从本帧起点后 3.0 ms 和 3.5 ms 开始。两个时隙一起占满子帧 3。</p>
-        <p>系统帧号（System Frame Number，SFN）的空口编号在 0～1023 循环。日志也可能另建连续时隙计数。本课沿用第 02 课的连续编号 n，明确规定 <strong>SFN 0、帧内时隙 0 对应 n = 0</strong>，以下换算只取这个起点后、首次帧号回绕前的例子。</p>
+        <p>系统帧号（System Frame Number，SFN）的空口编号在 0～1023 循环。日志也可能另建连续时隙计数。本课沿用<a href="../lesson-02/">第 02 课</a>的连续编号 n，明确规定 <strong>SFN 0、帧内时隙 0 对应 n = 0</strong>，以下换算只取这个起点后、首次帧号回绕前的例子。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
         <h2 id="first-path-heading"><span>2</span>把日志里的时隙号换成帧内坐标</h2>
@@ -121,7 +122,7 @@
         <p>一次普通的单时隙物理下行共享信道（Physical Downlink Shared Channel，PDSCH）分配，可用三个时间量描述。<strong>K₀</strong> 先定位目标时隙，<strong>S</strong> 是时隙内的起始符号，<strong>L</strong> 是从 S 起连续使用的符号数。最后使用的符号编号为 <strong>S + L − 1</strong>。</p>
         <p>下行控制信息（Downlink Control Information，DCI）的时域分配字段选择适用表的一行。用于本例的行包含 K₀、映射类型和起始与长度指示值（Start and Length Indicator Value，SLIV）。终端把其中的 SLIV 解释为 S 和 L。<strong>DCI 字段给的是表内选择，S 和 L 从所选行得出。</strong></p>
         <figure class="figure shaded">
-          <div class="diagram-heading"><strong>同一个时隙的两种分配</strong><span>符号号从 0 数起</span></div>
+          <div class="diagram-heading"><strong>同一个时隙的两种分配</strong><span>符号从 0 编号</span></div>
           <div class="pdsch-grid-body">
             <table class="pdsch-grid symbol-band" aria-label="普通 CP 下同一个时隙的两种分配">
               <thead><tr><th scope="col">方案</th><th scope="col">0</th><th scope="col">1</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead>
@@ -186,8 +187,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-03/"><small>上一篇已上线 · 第 03 课</small><strong>逻辑信道、传输信道、物理信道与物理信号的区别</strong></a>
-        <a href="../lesson-05/"><small>下一篇已上线 · 第 05 课</small><strong>Numerology、子载波间隔、CP 与时间结构</strong></a>
+        <a href="../lesson-03/"><small>上一课 · 第 03 课</small><strong>逻辑信道、传输信道、物理信道与物理信号的区别</strong></a>
+        <a href="../lesson-05/"><small>下一课 · 第 05 课</small><strong>Numerology、子载波间隔、CP 与时间结构</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 04 课 · 无线帧、子帧、Slot、Mini-slot 与 Symbol</span><a href="#top">回到开头 ↑</a></footer>
     </article>

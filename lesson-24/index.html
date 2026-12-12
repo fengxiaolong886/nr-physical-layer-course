@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="同一个时域字段，为什么能落在不同的时隙？从一张配置表出发，把调度选择还原成收发双方执行的参数。">
   <title>第 24 课 · MAC 调度、RRC 配置与 PHY 参数之间的关系</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -20,13 +20,14 @@
   <main id="lesson">
     <article class="lesson">
       <header class="lesson-header">
-        <p class="lesson-context">调度、控制与重传</p>
-        <h1>MAC 调度、RRC 配置<br class="narrow-break">与 PHY 参数的关系</h1>
+        <p class="lesson-context">控制信道与协议过程</p>
+        <h1 class="compact-title">MAC 调度、RRC 配置<br class="narrow-break">与 PHY 参数的关系</h1>
         <p class="dek">同一个时域字段，为什么能落在不同的时隙？从一张配置表出发，把调度选择还原成收发双方执行的参数。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../" aria-label="复习第 01 课">01</a><a href="../lesson-08/" aria-label="复习第 08 课">08</a><a href="../lesson-20/" aria-label="复习第 20 课">20</a><a href="../lesson-21/" aria-label="复习第 21 课">21</a><a href="../lesson-22/" aria-label="复习第 22 课">22</a><a href="../lesson-23/" aria-label="复习第 23 课">23</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -88,7 +89,7 @@
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一笔动态分配经过哪些环节</strong><span>从配置到空口</span></div>
           <ol class="signal-timeline course-flow">
-            <li class="control-step"><span class="event-time">RRC</span><div><b>约定活动 BWP 可用的配置</b><small>提供时域表、DMRS 配置、反馈列表等解释依据。</small></div></li>
+            <li class="control-step"><span class="event-time">RRC</span><div><b>约定激活的 BWP 可用的配置</b><small>提供时域表、DMRS 配置、反馈列表等解释依据。</small></div></li>
             <li class="data-step"><span class="event-time">基站调度</span><div><b>为一份新 TB 选资源和发送参数</b><small>检查时频冲突、处理时间和 HARQ 状态。</small></div></li>
             <li class="control-step"><span class="event-time">PDCCH</span><div><b>通过 DCI 表达这一次选择</b><small>终端按搜索空间和标识检查控制消息。</small></div></li>
             <li class="receive-step"><span class="event-time">PHY</span><div><b>双方推导同一份执行参数</b><small>基站编码映射，终端按相同位置和长度接收。</small></div></li>
@@ -100,7 +101,7 @@
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
         <h2 id="first-path-heading"><span>2</span>把一条 DCI 放回它的配置里</h2>
-        <p>取 FDD 主小区、正常 CP、上下行 30 kHz。活动下行 BWP 从 <strong>CRB 24</strong> 开始，宽 <strong>52 RB</strong>，设载波覆盖该范围。UE 专用搜索空间允许监测 C-RNTI 对应的 DCI 1_1。本例采用单次分配、Type 1 连续资源、非交织映射，无 BWP 切换。时隙号用同一时间原点连续计数。</p>
+        <p>取 FDD 主小区、普通 CP、上下行 30 kHz。激活的下行 BWP 从 <strong>CRB 24</strong> 开始，宽 <strong>52 RB</strong>，设载波覆盖该范围。UE 专用搜索空间允许监测 C-RNTI 对应的 DCI 1_1。本例采用单次分配、Type 1 连续资源、非交织映射，无 BWP 切换。时隙号用同一时间原点连续计数。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>已生效的下行时域列表</strong><span>示例仅配置两行</span></div>
           <div class="pdsch-grid-body">
@@ -115,7 +116,7 @@
           <figcaption><span>图 2</span> 首列是 DCI 字段可选择的列表索引。两行的映射类型都为 A，起始符号都是 2。</figcaption>
         </figure>
 
-        <p>这张表只有两行，选择字段只需 1 位。假设时隙 10 收到 DCI，字段 <strong>0</strong> 选择第一行。K₀ = 1，因此到时隙 11 接收。SLIV 为 53，解出起点 2、长度 12，即符号 2～13。列表中保存的是起点和长度的组合编码。若选择第二行，SLIV 为 14 × (14 − 10 + 1) + 13 − 2 = <strong>81</strong>，符号范围缩短为 2～11。</p>
+        <p>在本例的 DCI 1_1 中，适用时域表只有两行，选择字段只需 1 位。回退格式 DCI 1_0 的时域字段固定为 4 位，不能照搬这条推断。假设时隙 10 收到 DCI，字段 <strong>0</strong> 选择第一行。K₀ = 1，因此到时隙 11 接收。SLIV 为 53，解出起点 2、长度 12，即符号 2～13。列表中保存的是起点和长度的组合编码。若选择第二行，SLIV 为 14 × (14 − 10 + 1) + 13 − 2 = <strong>81</strong>，符号范围缩短为 2～11。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从频域字段到 CRB</strong><span>按同一子载波间隔换算</span></div>
           <div class="pdsch-grid-body">
@@ -137,7 +138,7 @@
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
         <h2 id="second-path-heading"><span>3</span>哪些参数由 PHY 算出来</h2>
         <p>现在看第一行对应的初传。假设单层、单码字，MCS 4 使用 TS 38.214 表 5.1.3.1-1。采用 Type 1 单符号 DMRS，端口 1000，首个位置为符号 2，无附加位置，一个无数据 CDM 组。未配置额外开销，无 PT-RS 和其它占用。每 PRB 扣除 6 个 DMRS RE。RRC 配置和 DCI 端口指示共同确定本次使用的 DMRS 假设。</p>
-        <p>查 MCS 表得到 QPSK 和目标码率 308/1,024。两行的每 PRB 数据 RE 都低于 156，且没有其它开销，故本例用于 TBS 的估算数值和实际数据 RE 数值相同。按<a href="../lesson-14/">第 14 课</a>的流程计算，可把基站调度选择与 PHY 执行结果逐项对照。</p>
+        <p>查 MCS 表得到 QPSK 和目标编码率 308/1,024。两行每 PRB 的数据 RE 数都低于 156，且没有其它开销，故本例用于 TBS 的估算数值和实际数据 RE 数值相同。按<a href="../lesson-14/">第 14 课</a>的流程计算，可把基站调度选择与 PHY 执行结果逐项对照。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>只切换时域字段的结果</strong><span>固定 24 PRB、单层和 MCS 4</span></div>
           <div class="pdsch-grid-body">
@@ -157,7 +158,7 @@
           <figcaption><span>图 4</span> 两列是两笔可选的新传输。每一列从分配长度算到所能承载的 MAC 传输块和实际编码预算。</figcaption>
         </figure>
 
-        <p>少两个符号，减少 24 × 12 × 2 = <strong>576 个数据 RE</strong>，QPSK 的编码位预算减少 <strong>1,152 位</strong>。传输块则减少 352 位，即 <strong>44 字节</strong>。前者由调制容量直接决定，后者还经过目标码率、量化和 TBS 查表。MAC 交付的 253 或 209 字节中还可能有子头、MAC 控制单元和填充，应用净荷需要另算。</p>
+        <p>少两个符号，减少 24 × 12 × 2 = <strong>576 个数据 RE</strong>，QPSK 的编码位预算减少 <strong>1,152 位</strong>。传输块则减少 352 位，即 <strong>44 字节</strong>。前者由调制容量直接决定，后者还经过目标编码率、量化和 TBS 查表。MAC 交付的 253 或 209 字节中还可能有子头、MAC 控制单元和填充，应用净荷需要另算。</p>
         <p>如果进程正重传旧 TB，调度器还要满足原传输块的长度约束。直接把第二列的 1,672 位作为第一列 2,024 位数据的重传会破坏原有编码上下文。实际重传可以改变可发送的编码位数，接收端按授权和原进程状态恢复对应位置，机制见<a href="../lesson-23/">第 23 课</a>。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
@@ -174,7 +175,7 @@
         </figure>
 
         <p>假设两端都正确解出字段 0，却分别用新旧两张表解释。基站在时隙 12 发数据，终端还在时隙 11 尝试接收。即便两端算出的 TBS 完全相同，接收时机仍然错开。检查这类记录时，应先确认配置何时生效、当前使用哪个 BWP 和列表，再比对 DCI 原值及推导出的时频坐标，最后核对参考信号和编码参数。</p>
-        <p>这也解释了为什么日志里看到相同的 MCS 和 PRB 数，仍可能有不同的接收结果。时域长度会改变可用于数据的 RE，DMRS 的图样又关系到信道估计和数据开销。下一课将从接收端已知的 DMRS 符号出发，解释信道估计怎样影响等化。</p>
+        <p>这也解释了为什么日志里看到相同的 MCS 和 PRB 数，仍可能有不同的接收结果。时域长度会改变可用于数据的 RE，DMRS 的图样又关系到信道估计和数据开销。下一课将从接收端已知的 DMRS 符号出发，解释信道估计怎样影响均衡。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -189,7 +190,7 @@
         <ol>
         <li>需要按 DCI 格式、搜索空间和当前有效配置找到适用表。字段 0 只选择第一行。</li>
         <li>解出 BWP 内起点 8，非交织映射后加 BWP 起点 24，得到 CRB 32。</li>
-        <li>G 计数的是编码比特。TBS 经码率换算和量化查表，差额为 2,024 − 1,672 = 352 位，即 44 字节。</li>
+        <li>G 计数的是编码比特。TBS 经编码率换算和量化查表，差额为 2,024 − 1,672 = 352 位，即 44 字节。</li>
         <li>数据从时隙 11 移到 12，反馈从时隙 15 移到 16。</li>
         <li>需要保留原 TB 与相应的编码上下文，才能按编码位置合并旧观测和新观测。</li>
         </ol>
@@ -206,8 +207,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-23/"><small>上一篇已上线 · 第 23 课</small><strong>HARQ：反馈、重传与软合并</strong></a>
-        <a href="../lesson-25/"><small>下一篇已上线 · 第 25 课</small><strong>DMRS 与信道估计</strong></a>
+        <a href="../lesson-23/"><small>上一课 · 第 23 课</small><strong>HARQ：反馈、重传与软合并</strong></a>
+        <a href="../lesson-25/"><small>下一课 · 第 25 课</small><strong>DMRS 与信道估计</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 24 课 · MAC 调度、RRC 配置与 PHY 参数之间的关系</span><a href="#top">回到开头 ↑</a></footer>
     </article>

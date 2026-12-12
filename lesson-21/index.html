@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="用两份同一时隙收到的 DCI，逐项算出下行接收、上行发送和反馈的时间、资源与传输块大小。">
   <title>第 21 课 · DCI：控制信息与资源授权</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -20,13 +20,14 @@
   <main id="lesson">
     <article class="lesson">
       <header class="lesson-header">
-        <p class="lesson-context">调度、控制与重传</p>
+        <p class="lesson-context">控制信道与协议过程</p>
         <h1>DCI<br class="narrow-break">控制信息与资源授权</h1>
         <p class="dek">用两份同一时隙收到的 DCI，逐项算出下行接收、上行发送和反馈的时间、资源与传输块大小。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-08/" aria-label="复习第 08 课">08</a><a href="../lesson-14/" aria-label="复习第 14 课">14</a><a href="../lesson-18/" aria-label="复习第 18 课">18</a><a href="../lesson-19/" aria-label="复习第 19 课">19</a><a href="../lesson-20/" aria-label="复习第 20 课">20</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -65,7 +66,7 @@
         <div class="course-cover">
           <div><strong>TDRA</strong><span>查时域表</span></div>
           <div><strong>FDRA</strong><span>解频域分配</span></div>
-          <div><strong>MCS</strong><span>定调制和目标码率</span></div>
+          <div><strong>MCS</strong><span>定调制和目标编码率</span></div>
         </div>
         <figcaption>先用配置解释字段，再把授权落到具体时隙、符号和 RB。</figcaption>
       </figure>
@@ -77,7 +78,7 @@
         <a href="#example"><span>4</span>执行授权</a>
       </nav>
       <div class="pdsch-intro">
-        <p>第 20 课的终端经过盲检，得到一串有效的 DCI 比特。它接下来怎样知道要在哪几个 PRB 接收下行，又要在哪个时隙发上行？同样是 24 个 PRB，少两个符号又会让 TBS 变多少？</p>
+        <p><a href="../lesson-20/">第 20 课</a>的终端经过盲检，得到一串有效的 DCI 比特。它接下来怎样知道要在哪几个 PRB 接收下行，又要在哪个时隙发上行？同样是 24 个 PRB，少两个符号又会让 TBS 变多少？</p>
 <p><strong>DCI（Downlink Control Information，下行控制信息）</strong>由基站通过 PDCCH 发给终端。它既能描述下行数据分配，也能给出上行发送授权。本课用同一个控制时隙的两份独立 DCI，把字段逐项还原成时隙、符号、RB 和编码参数。</p>
       </div>
 
@@ -94,16 +95,16 @@
           <figcaption><span>图 1</span> 两种 DCI 均从基站发往终端。数据方向由 DCI 的用途决定。</figcaption>
         </figure>
 
-        <p>本课假设已连接的终端在主小区使用 C-RNTI，搜索空间允许监测 DCI 0_1 和 1_1。同一小区的活动 DL BWP 与 UL BWP 均含 <strong>52 个 RB</strong>，上下行 SCS 均为 <strong>30 kHz</strong>，采用正常 CP。以下两份 DCI 均在绝对时隙 <strong>10</strong> 收到。假设是 FDD、终端处理能力和时序满足要求、不跨载波、不切换 BWP，资源编号按各自活动 BWP 单独计算。</p>
+        <p>这里切换了搜索空间。<a href="../lesson-20/">第 20 课</a>的 Type 3 公共搜索空间示例监听 DCI 0_0 和 1_0。本课在主小区使用 C-RNTI，另配置终端专用搜索空间（USS）监听 DCI 0_1 和 1_1，且时隙 10 是它的监测时机。该小区已激活的下行 BWP 和上行 BWP 均含 <strong>52 个 RB</strong>，上下行 SCS 均为 <strong>30 kHz</strong>，采用普通 CP。以下两份 DCI 均在绝对时隙 <strong>10</strong> 收到。假设是 FDD、终端处理能力和时序满足要求、不跨载波、不切换 BWP，资源编号按各自激活的 BWP 单独计算。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
         <h2 id="first-path-heading"><span>2</span>把时域和频域字段还原成网格</h2>
-        <p><strong>时域资源分配（Time Domain Resource Assignment，TDRA）</strong>字段选择适用时域表的一行。该行给出映射类型、时隙偏移和起始符号及长度，起点和长度可合并为 <strong>SLIV（Start and Length Indicator Value）</strong>。在这一组相同 Numerology 的条件下，PDSCH 目标时隙是 10 + K₀，PUSCH 目标时隙是 10 + K₂。K₀、K₂ 是查出的参数；TDRA 字段值本身是表索引。</p>
+        <p><strong>时域资源指派（Time Domain Resource Assignment，TDRA）</strong>字段选择适用时域表的一行。该行给出映射类型、时隙偏移和起始符号及长度，起点和长度可合并为 <strong>SLIV（Start and Length Indicator Value）</strong>。在这一组相同 Numerology 的条件下，PDSCH 目标时隙是 10 + K₀，PUSCH 目标时隙是 10 + K₂。K₀、K₂ 是查出的参数；TDRA 字段值本身是表索引。</p>
         <figure class="figure shaded">
-          <div class="diagram-heading"><strong>两份授权各查一张表</strong><span>示例的已配置数据行</span></div>
+          <div class="diagram-heading"><strong>两份 DCI 各查一张表</strong><span>示例的已配置数据行</span></div>
           <div class="pdsch-grid-body">
-            <table class="pdsch-grid stage-table" aria-label="两份授权各查一张表">
-              <thead><tr><th scope="col">授权</th><th scope="col">下行 1_1</th><th scope="col">上行 0_1</th></tr></thead>
+            <table class="pdsch-grid stage-table" aria-label="两份 DCI 各查一张表">
+              <thead><tr><th scope="col">调度</th><th scope="col">下行 1_1</th><th scope="col">上行 0_1</th></tr></thead>
               <tbody>
               <tr><th scope="row">时域字段值</th><td>0</td><td>0</td></tr>
               <tr><th scope="row">时隙偏移</th><td>K₀ = 1</td><td>K₂ = 3</td></tr>
@@ -119,11 +120,11 @@
         </figure>
 
         <p>例如下行表项的 SLIV 为 14 × (14 − 12 + 1) + 13 − 2 = 53，终端解回 S = 2、L = 12。映射类型 A 的 DMRS 位置以时隙为参考。本例首个 DMRS 配在符号 2，刚好落入两笔分配内。跨 Numerology 时，应按各信道的时隙编号规则换算。</p>
-        <p><strong>频域资源分配（Frequency Domain Resource Assignment，FDRA）</strong>要先认资源分配类型。本例两边都配置 <strong>Type 1</strong>，以 <strong>RIV（Resource Indication Value）</strong>表达连续分配。对于这两笔满足 L<sub>RB</sub> − 1 ≤ ⌊N<sub>BWP</sub>/2⌋ 的分配，RIV = N<sub>BWP</sub> × (L<sub>RB</sub> − 1) + RB<sub>start</sub>。52 RB 可组成 52 × 53 / 2 = 1,378 个连续区间，因此本例字段为 11 位。更长的分配使用 RIV 的另一分支。</p>
+        <p><strong>频域资源指派（Frequency Domain Resource Assignment，FDRA）</strong>要先认资源分配类型。本例两边都配置 <strong>Type 1</strong>，以 <strong>RIV（Resource Indication Value）</strong>表达连续分配。对于这两笔满足 L<sub>RB</sub> − 1 ≤ ⌊N<sub>BWP</sub>/2⌋ 的分配，RIV = N<sub>BWP</sub> × (L<sub>RB</sub> − 1) + RB<sub>start</sub>。52 RB 可组成 52 × 53 / 2 = 1,378 个连续区间，因此本例字段为 11 位。更长的分配使用 RIV 的另一分支。</p>
         <figure class="figure shaded">
-          <div class="diagram-heading"><strong>还原活动 BWP 内的连续分配</strong><span>本例下行非交织，上行无跳频</span></div>
+          <div class="diagram-heading"><strong>还原激活的 BWP 内的连续分配</strong><span>本例下行非交织，上行无跳频</span></div>
           <div class="pdsch-grid-body">
-            <table class="pdsch-grid stage-table" aria-label="还原活动 BWP 内的连续分配">
+            <table class="pdsch-grid stage-table" aria-label="还原激活的 BWP 内的连续分配">
               <thead><tr><th scope="col">参数</th><th scope="col">下行 1_1</th><th scope="col">上行 0_1</th></tr></thead>
               <tbody>
               <tr><th scope="row">RIV</th><td>1,204</td><td>800</td></tr>
@@ -134,14 +135,14 @@
               </tbody>
             </table>
           </div>
-          <figcaption><span>图 3</span> 起止编号在各自 BWP 内独立计算。若需要载波坐标，还要结合活动 BWP 的频域起点。</figcaption>
+          <figcaption><span>图 3</span> 起止编号在各自 BWP 内独立计算。若需要载波坐标，还要结合激活的 BWP 的频域起点。</figcaption>
         </figure>
 
         <p>下行使用非交织 VRB 到 PRB 映射，因此这次两种编号在 BWP 内直接对应。上行采用连续分配且关闭跳频。需要查某次授权为何落在另一段频率时，可以先比对 BWP 与 FDRA 类型，再看虚拟块映射或跳频设置。</p>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
         <h2 id="second-path-heading"><span>3</span>用 MCS 和资源确定 TBS，用 HARQ 字段确定处理上下文</h2>
-        <p>设两笔授权均使用相应的普通 MCS 表 1 的 <strong>MCS 4</strong>，单层、QPSK，目标码率 308/1,024。假设各有一个 Type 1 单符号 DMRS 位置，只预留一个无数据 CDM 组，且无额外开销。上行关闭变换预编码，基线无 UCI 和 PT-RS，下行无额外保留资源或 PT-RS。每 RB 的 DMRS 开销都是 6 个 RE。</p>
+        <p>设两笔调度均使用相应的普通 MCS 表 1 的 <strong>MCS 4</strong>，单层、QPSK，目标编码率 308/1,024。假设各有一个 Type 1 单符号 DMRS 位置，只预留一个无数据 CDM 组，且无额外开销。上行关闭变换预编码，基线无 UCI 和 PT-RS，下行无额外保留资源或 PT-RS。每 RB 的 DMRS 开销都是 6 个 RE。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同档 MCS 给出不同传输块</strong><span>沿用第 14 课的小块流程</span></div>
           <div class="pdsch-grid-body">
@@ -160,7 +161,7 @@
           <figcaption><span>图 4</span> TBS 的每 RB 估算 RE 上限是 156。实际编码预算 G 按真正映射的 RE 数计算。</figcaption>
         </figure>
 
-        <p>算例中两个 Ninfo 都落入 16 位量化步长的区间。两笔授权的 QPSK 和目标码率相同，但占用的 RB 数和符号数不同，因此 TBS 不同。上行可实际使用每 RB 162 个数据位置，TBS 计算使用每 RB 156 的上限。推导过程与查表规则见<a href="../lesson-14/">第 14 课</a>。</p>
+        <p>算例中两个 Ninfo 都落入 16 位量化步长的区间。两笔调度的 QPSK 和目标编码率相同，但占用的 RB 数和符号数不同，因此 TBS 不同。上行可实际使用每 RB 162 个数据位置，TBS 计算使用每 RB 156 的上限。推导过程与查表规则见<a href="../lesson-14/">第 14 课</a>。</p>
         <p>再做一次单参数对照。保持下行 24 个 RB、MCS、层数、S = 2 和同样的 DMRS 开销，只把长度 L 从 12 改为 10。实际数据位置成为 24 × (12 × 10 − 6) = 2,736 RE，Ninfo 降到 1,645.875，按 16 位步长取 1,632，查表得 <strong>1,672 位 TBS</strong>，比原来的 2,024 位少 <strong>352</strong> 位。</p>
         <p><strong>HARQ 进程号</strong>让接收端找到对应的处理状态。对普通动态调度，<strong>NDI（New Data Indicator，新数据指示）</strong>相对同一进程之前的值发生切换时，通常指示新传输块；本例假定进程均有有效的先前状态，且 NDI 均发生切换。<strong>RV（Redundancy Version，冗余版本）</strong>决定码块速率匹配的读起点，本例两笔都用 RV0。HARQ 进程号归属本方向，两个方向用同一个数字也对应不同的状态。</p>
       </section>
@@ -209,8 +210,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-20/"><small>上一篇已上线 · 第 20 课</small><strong>PDCCH、CORESET 与 Search Space</strong></a>
-        <a href="../lesson-22/"><small>下一篇已上线 · 第 22 课</small><strong>PUCCH 与 UCI：HARQ-ACK、CSI、SR</strong></a>
+        <a href="../lesson-20/"><small>上一课 · 第 20 课</small><strong>PDCCH、CORESET 与 Search Space</strong></a>
+        <a href="../lesson-22/"><small>下一课 · 第 22 课</small><strong>PUCCH 与 UCI：HARQ-ACK、CSI、SR</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 21 课 · DCI：控制信息与资源授权</span><a href="#top">回到开头 ↑</a></footer>
     </article>

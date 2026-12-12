@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="终端选下行波束、基站测上行信道、接收机追踪相位，各需要怎样的参考信号？">
   <title>第 26 课 · CSI-RS、SRS 与 PTRS</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,12 +21,13 @@
     <article class="lesson">
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
-        <h1>CSI-RS、SRS 与 PTRS</h1>
+        <h1 class="compact-title">CSI-RS、SRS 与 PTRS</h1>
         <p class="dek">终端选下行波束、基站测上行信道、接收机追踪相位，各需要怎样的参考信号？</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-06/" aria-label="复习第 06 课">06</a><a href="../lesson-18/" aria-label="复习第 18 课">18</a><a href="../lesson-19/" aria-label="复习第 19 课">19</a><a href="../lesson-24/" aria-label="复习第 24 课">24</a><a href="../lesson-25/" aria-label="复习第 25 课">25</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -104,10 +105,10 @@
           <figcaption><span>图 2</span> 下一次调度还会考虑干扰、时效性和其它约束。图中只追踪一项测量输入。</figcaption>
         </figure>
 
-        <p>CSI-RS 资源指示（CSI-RS Resource Indicator，CRI）告诉基站终端选中了哪项资源。报告的量和量化规则取决于配置。图中的原始测量值用来说明比较过程，空口报告经过编码。上行承载见<a href="../lesson-22/">第 22 课</a>，第 28 课会展开反馈内容。</p>
+        <p>CSI-RS 资源指示（CSI-RS Resource Indicator，CRI）告诉基站终端选中了哪项资源。报告的量和量化规则取决于配置。图中的原始测量值用来说明比较过程，空口报告经过编码。上行承载见<a href="../lesson-22/">第 22 课</a>，<a href="../lesson-28/">第 28 课</a>会展开反馈内容。</p>
         <p>还会遇到<strong>零功率（Zero Power，ZP）CSI-RS</strong>。在相应配置和指示生效时，终端据此确定哪些 RE 不用于本次 PDSCH 数据映射。它没有给终端提供一组可做信道估计的非零已知符号。分析日志时，要把这种资源预留和实际发送的 NZP 参考序列分开。</p>
         <p>看一项单端口 NZP 资源。取 TS 38.211 表 7.4.1.5.3-1 第 2 行，密度为 1，覆盖 24 RB，符号 6，每 RB 一个 RE。一次占 <strong>24 RE</strong>，相当于这一符号内 24 × 12 = 288 个 RE 的 1/12。若选择第 1 行的密度 3，每 RB 的三个点相隔 4 条子载波，一次为 <strong>72 RE</strong>。这是两种替代配置。</p>
-        <p>在 30 kHz、正常 CP 下，每时隙 0.5 ms。若单项资源的周期为 20 个时隙，偏移为 3，则连续时隙编号 3、23、43 都是测量机会，相邻间隔 10 ms。改成 10 个时隙，间隔缩短到 5 ms，单位时间内参考 RE 数翻倍。若报告周期与处理延迟不变，基站得到新报告的速度未必翻倍。</p>
+        <p>在 30 kHz、普通 CP 下，每时隙 0.5 ms。若单项资源的周期为 20 个时隙，偏移为 3，则连续时隙编号 3、23、43 都是测量机会，相邻间隔 10 ms。改成 10 个时隙，间隔缩短到 5 ms，单位时间内参考 RE 数翻倍。若报告周期与处理延迟不变，基站得到新报告的速度未必翻倍。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
         <h2 id="first-path-heading"><span>2</span>SRS 怎样让基站先听到上行</h2>
@@ -128,7 +129,7 @@
         <h2 id="second-path-heading"><span>3</span>PTRS 怎样跟踪星座旋转</h2>
         <p><strong>相位跟踪参考信号（Phase Tracking Reference Signal，PTRS，规范写作 PT-RS）</strong>随相关联的数据方向发送。PDSCH 由基站发送 PTRS，终端跟踪。PUSCH 则由终端发送 PTRS，基站跟踪。它和对应 DMRS 端口有关联，接收机可以先利用 DMRS 估计有效信道，再观测残余相位。</p>
         <p>本地振荡器的相位噪声会让一个 OFDM 符号内的多个子载波出现近似共同的旋转，这部分称为<strong>公共相位误差（Common Phase Error，CPE）</strong>。相位在符号内部快速变化还会造成子载波间干扰（Inter-Carrier Interference，ICI）。对整列做一次反向旋转可以补偿公共部分，不能消除全部 ICI。</p>
-        <p>举一个接收算法的例子。先按信道估计等化，再把每个 PTRS 观测除以本地已知的参考值。假设相位误差是主要剩余因素，各点得到的比值就会指向相近的角度。将可靠观测做复数平均，取平均值的幅角，便得到这一符号的公共旋转估计。</p>
+        <p>举一个接收算法的例子。先按信道估计均衡，再把每个 PTRS 观测除以本地已知的参考值。假设相位误差是主要剩余因素，各点得到的比值就会指向相近的角度。将可靠观测做复数平均，取平均值的幅角，便得到这一符号的公共旋转估计。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一符号内的相位校正</strong><span>用单位幅度演算</span></div>
           <ol class="signal-timeline course-flow">
@@ -178,7 +179,7 @@
           <figcaption><span>图 6</span> 最后一行另用一组频率门限，让 24 RB 落入 K = 4 的区间。三行的 DMRS 均已扣除。</figcaption>
         </figure>
 
-        <p>在 K = 2 时，11 × 12 = <strong>132 RE</strong>，相当于原来可用于数据的位置减少约 3.99%。本例 MCS 16 使用 16QAM，单层每个数据 RE 映射 4 个编码比特，实际预算变为 3,180 × 4 = <strong>12,720 位</strong>。与相同调制下关闭 PTRS 相比少 528 个编码位，不能据此断言 TBS 也少 528 位。</p>
+        <p>在 K = 2 时，11 × 12 = <strong>132 RE</strong>，相当于原来可用于数据的位置减少约 3.99%。本例 MCS 16 使用 16QAM，单层每个数据 RE 映射 4 个编码比特，实际预算变为 3,180 × 4 = <strong>12,720 位</strong>。与相同调制下关闭 PTRS 相比少 528 个编码位。按<a href="../lesson-14/">第 14 课</a>的 TBS 流程，这里保持 DMRS、额外开销、MCS 和层数不变，估算仍取 3,312 个 RE。TBS 不变，实际编码位预算却变小，同一个 TB 需要用更少的编码位传送。</p>
         <p>图 6 的数据 RE 只扣除了本次分配中的 DMRS 和 PTRS。前面的 CSI-RS 例子在另一测量机会，SRS 例子在上行。把 24、144 和 132 直接相加，再从这一笔 PDSCH 中扣除，会把不同的时刻和传输方向混到一起。</p>
         <p>如果实际记录出现偏差，先按方向和时刻画出分配，再核对参考信号是否真的发送、是否需要预留，最后取与数据分配的交集。这样就能解释，为什么配置里列出了很多参考资源，某一次传输实际少掉的数据位置却很有限。</p>
       </section>
@@ -210,8 +211,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-25/"><small>上一篇已上线 · 第 25 课</small><strong>DMRS 与信道估计</strong></a>
-        <a href="../lesson-27/"><small>下一篇已上线 · 第 27 课</small><strong>MIMO、Antenna Port、Layer、Rank 与 Precoding</strong></a>
+        <a href="../lesson-25/"><small>上一课 · 第 25 课</small><strong>DMRS 与信道估计</strong></a>
+        <a href="../lesson-27/"><small>下一课 · 第 27 课</small><strong>MIMO、Antenna Port、Layer、Rank 与 Precoding</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 26 课 · CSI-RS、SRS 与 PTRS</span><a href="#top">回到开头 ↑</a></footer>
     </article>

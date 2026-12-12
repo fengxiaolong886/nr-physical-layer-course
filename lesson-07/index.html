@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="从一个 100 MHz 信道一路缩到一次 PDSCH 的分配，看清每个宽度的边界由谁确定。">
   <title>第 07 课 · Carrier、Channel Bandwidth、BWP 与 Guard Band</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-05/" aria-label="复习第 05 课">05</a><a href="../lesson-06/" aria-label="复习第 06 课">06</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -187,7 +188,7 @@
           <figcaption><span>图 4</span> 先确定改变的是射频信道、BWP，还是单次分配，再找到要重算的边界。</figcaption>
         </figure>
 
-        <p>仅比较基站射频规范的表列值，<strong>100 MHz、60 kHz</strong> 对应 <strong>135 RB</strong>，即 <strong>135 × 12 × 60 kHz = 97.20 MHz</strong>，表列最小保护带为 <strong>1.370 MHz</strong>。这组数字来自 60 kHz 的基站传输带宽配置，前面的 BWP A/B 算例仍使用 30 kHz。第 08 课将进一步从 DCI 中找出一次调度的具体时频位置。</p>
+        <p>仅比较基站射频规范的表列值，<strong>100 MHz、60 kHz</strong> 对应 <strong>135 RB</strong>，即 <strong>135 × 12 × 60 kHz = 97.20 MHz</strong>，表列最小保护带为 <strong>1.370 MHz</strong>。这组数字来自 60 kHz 的基站传输带宽配置，前面的 BWP A/B 算例仍使用 30 kHz。<a href="../lesson-08/">第 08 课</a>将进一步从 DCI 中找出一次调度的具体时频位置。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -218,8 +219,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-06/"><small>上一篇已上线 · 第 06 课</small><strong>Resource Grid、RE、RB、PRB、CRB 与 VRB</strong></a>
-        <a href="../lesson-08/"><small>下一篇已上线 · 第 08 课</small><strong>时域与频域资源分配机制</strong></a>
+        <a href="../lesson-06/"><small>上一课 · 第 06 课</small><strong>Resource Grid、RE、RB、PRB、CRB 与 VRB</strong></a>
+        <a href="../lesson-08/"><small>下一课 · 第 08 课</small><strong>时域与频域资源分配机制</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 07 课 · Carrier、Channel Bandwidth、BWP 与 Guard Band</span><a href="#top">回到开头 ↑</a></footer>
     </article>

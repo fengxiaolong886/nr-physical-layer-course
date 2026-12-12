@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f8f8fc">
   <meta name="description" content="子载波间隔翻倍，哪一段时间减半？沿着有效符号和循环前缀，算清一个符号与一个时隙。">
   <title>第 05 课 · Numerology、子载波间隔、CP 与时间结构</title>
-  <link rel="stylesheet" href="../styles.css?v=9">
+  <link rel="stylesheet" href="../styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -27,6 +27,7 @@
       </header>
       <details class="course-menu">
         <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav class="prerequisites" aria-label="前置课程"><span>前置课程</span><a href="../lesson-04/" aria-label="复习第 04 课">04</a></nav>
         <nav aria-label="课程目录"><ol class="course-list">
           <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
           <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
@@ -77,14 +78,14 @@
         <a href="#example"><span>4</span>参数变化</a>
       </nav>
       <div class="pdsch-intro">
-        <p>第 04 课的短分配占四个符号。把子载波间隔从 30 kHz 改为 60 kHz，这四个符号会占多少时间？先拆开每个符号，再区分有效段的倒数关系、循环前缀的额外时间，以及子帧如何容纳不同数量的时隙。</p>
+        <p><a href="../lesson-04/">第 04 课</a>的短分配占四个符号。把子载波间隔从 30 kHz 改为 60 kHz，这四个符号会占多少时间？先拆开每个符号，再区分有效段的倒数关系、循环前缀的额外时间，以及子帧如何容纳不同数量的时隙。</p>
 <p>沿用<a href="../lesson-04/">第 04 课</a>的帧、子帧、时隙和符号坐标。本课使用 Release 17 的常见 15、30、60 kHz 档位，讨论普通的 OFDM 时间结构。以下时间均指物理波形中的标称时长或其四舍五入值。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
         <h2 id="context-heading"><span>1</span>子载波间隔为什么决定有效符号时长</h2>
         <p><strong>参数集（Numerology）</strong>用来组织 NR 波形的子载波间隔和时间结构。子载波间隔（Subcarrier Spacing，SCS）是相邻子载波中心频率的差，记为 <strong>Δf</strong>。本课三个档位遵循 <strong>Δf = 15 × 2<sup>μ</sup> kHz</strong>，参数集索引 μ = 0、1、2 分别对应 15、30、60 kHz。循环前缀（Cyclic Prefix，CP）的类型也影响时域组织。在 60 kHz 下，标准定义了普通和扩展 CP 两种结构。</p>
-        <p>OFDM（Orthogonal Frequency Division Multiplexing，正交频分复用）要求接收机在一个合适的有效观察窗口内分离各子载波。相邻两条子载波若相差 Δf，它们相对旋转一整圈的时间就是 <strong>1 / Δf</strong>。取这一个周期做观察窗口时，理想条件下相邻子载波的交叉项积分为零。隔开多个频点的子载波转过整数圈，也满足同样的条件。第 09 课再用 FFT 展开这个过程。</p>
+        <p>OFDM（Orthogonal Frequency Division Multiplexing，正交频分复用）要求接收机在一个合适的有效观察窗口内分离各子载波。相邻两条子载波若相差 Δf，它们相对旋转一整圈的时间就是 <strong>1 / Δf</strong>。取这一个周期做观察窗口时，理想条件下相邻子载波的交叉项积分为零。隔开多个频点的子载波转过整数圈，也满足同样的条件。<a href="../lesson-09/">第 09 课</a>再用 FFT 展开这个过程。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>不同间隔对应多长的有效段</strong><span>只算 1 / Δf</span></div>
           <ol class="signal-timeline course-flow">
@@ -183,7 +184,7 @@
           <figcaption><span>图 5</span> 假定收发定时理想，符号内信道近似不变，多径的有效时延跨度为 2.8 μs。实际接收还需留出定时与实现余量。</figcaption>
         </figure>
 
-        <p>读取参数变更时，可以依次判断三个量：<strong>SCS 决定有效段，CP 决定前缀时长，二者共同决定符号及其时隙组织。</strong> 第 06 课会把这根时间轴与子载波方向放在一起，得到完整资源栅格。</p>
+        <p>读取参数变更时，可以依次判断三个量：<strong>SCS 决定有效段，CP 决定前缀时长，二者共同决定符号及其时隙组织。</strong> <a href="../lesson-06/">第 06 课</a>会把这根时间轴与子载波方向放在一起，得到完整资源栅格。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
@@ -212,8 +213,8 @@
       </section>
 
       <nav class="course-pager" aria-label="课间导航">
-        <a href="../lesson-04/"><small>上一篇已上线 · 第 04 课</small><strong>无线帧、子帧、Slot、Mini-slot 与 Symbol</strong></a>
-        <a href="../lesson-06/"><small>下一篇已上线 · 第 06 课</small><strong>Resource Grid、RE、RB、PRB、CRB 与 VRB</strong></a>
+        <a href="../lesson-04/"><small>上一课 · 第 04 课</small><strong>无线帧、子帧、Slot、Mini-slot 与 Symbol</strong></a>
+        <a href="../lesson-06/"><small>下一课 · 第 06 课</small><strong>Resource Grid、RE、RB、PRB、CRB 与 VRB</strong></a>
       </nav>
       <footer class="lesson-footer"><span>第 05 课 · Numerology、子载波间隔、CP 与时间结构</span><a href="#top">回到开头 ↑</a></footer>
     </article>
