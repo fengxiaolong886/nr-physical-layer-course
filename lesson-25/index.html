@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="接收机还不知道数据，怎样先测出信道？在一张资源栅格里，跟着已知符号追踪一次估计和等化。">
+  <title>第 25 课 · DMRS 与信道估计</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 25 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">参考信号、多天线与无线控制</p>
+        <h1>DMRS 与信道估计</h1>
+        <p class="dek">接收机还不知道数据，怎样先测出信道？在一张资源栅格里，跟着已知符号追踪一次估计和等化。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 25 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-24/"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>25</b><span>DMRS 与信道估计</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS 与 PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>DMRS</strong><span>提供已知符号</span></div>
+          <div><strong>估计</strong><span>恢复幅相响应</span></div>
+          <div><strong>等化</strong><span>分离数据符号</span></div>
+        </div>
+        <figcaption>从参考 RE 上的观测出发，估计邻近数据 RE 的有效信道，再交给等化器。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>找参考点</a>
+        <a href="#first-path"><span>2</span>估计信道</a>
+        <a href="#second-path"><span>3</span>分辨端口</a>
+        <a href="#example"><span>4</span>计算开销</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p><a href="../lesson-24/">第 24 课</a>算出一份 PDSCH 能放下 3,312 个数据 RE。现在让终端接收这份数据。它做完 FFT，在某个 RE 上读到一个复数。这个点偏离理想星座，是发送端选择了另一个符号，还是传播途中发生了旋转？</p>
+<p>单看一个未知数据点，两个原因混在一起。<strong>解调参考信号（Demodulation Reference Signal，DMRS，规范写作 DM-RS）</strong>给接收机一组已知的发送值。只要参考点与数据点的信道有足够的相关性，就有机会分开这两个因素。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>在资源栅格里找到观测点</h2>
+        <p>沿用<a href="../lesson-18/">第 18 课</a>的处理方向。终端从配置和调度获知资源范围、DMRS 端口、序列初始化所需的标识等信息，在本地生成对应的参考序列。发送端已经把这些复符号放在指定的 RE 上，接收端可以按相同的坐标取样。</p>
+        <p>取正常 CP、30 kHz 子载波间隔，PDSCH 占 24 PRB，起始符号 2，长度 12。时域映射类型 A，首个 DMRS 在时隙符号 2。频域采用配置类型 1，单层、端口 1000、一个无数据的码分复用（Code Division Multiplexing，CDM）组。每个 DMRS 位置只用一个 OFDM 符号。</p>
+        <p>先在第 24 课的首个位置之外再加两个位置。对映射类型 A，查表用的持续长度从时隙起点数到分配结束，本例是 <strong>14</strong>。按 TS 38.211 表 7.4.1.1.2-3 的 pos2 列，得到符号 <strong>2、7、11</strong>。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>一个 PRB 内的三个参考位置</strong><span>时间向右，频率向上</span></div>
+        <div class="pdsch-grid-body"><table class="pdsch-grid" aria-label="一个 PRB 内的三个参考位置"><thead><tr><th scope="col">k/l</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead><tbody><tr><th scope="row">11</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">10</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">9</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">8</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">7</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">6</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">5</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">4</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">3</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">2</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">1</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">0</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr></tbody></table></div>
+          <figcaption><span>图 1</span> 行号 k 是 PRB 内子载波，列号 l 是时隙符号。R 表示参考 RE，圆点表示数据 RE。只画分配内的符号，暂不考虑其它占用。</figcaption>
+        </figure>
+
+        <p>沿符号 7 所在列往上读，偶数子载波上有 6 个参考点，奇数子载波还能放数据。沿 k = 4 向右读，符号 7 和 11 之间的三个数据点都没有直接的信道观测。接收机要同时处理频率和时间两个方向上的空隙。</p>
+        <p><strong>映射类型 A/B</strong>影响时域位置的确定方式，<strong>DMRS 配置类型 1/2</strong>影响频域图样和端口组织。举例说，类型 1 的组 0 取 0、2、4、6、8、10，类型 2 的组 0 取 0、1、6、7。后者每组每 PRB 用 4 个 RE，按相邻两点成对分布。不能只看数字 1 或 2 就推断时间位置。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>从一个已知复数恢复幅度与相位</h2>
+        <p>对单接收支路、单层，先假设 CP 足够长、同步良好，忽略子载波间干扰。按<a href="../lesson-09/">第 09 课</a>的频域模型，一个 RE 上有 <strong>y = h × x + n</strong>。x 是发送符号，h 是这一点的复信道增益，n 包含噪声和残余干扰。</p>
+        <p>在参考 RE 上，已知 x，最小二乘（Least Squares，LS）估计为 <strong>ĥ = y / x</strong>。等价做法是乘 x 的共轭，再除以它的模平方。下面把已知的功率缩放归一化，先不加噪声，j 为虚数单位。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>跟踪一对参考点和数据点</strong><span>单层无噪声</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">已知</span><div><b>x = (1 + j) / √2</b><small>终端在本地重建参考符号。</small></div></li>
+            <li class="receive-step"><span class="event-time">接收</span><div><b>y = (0.4 + 1.2j) / √2</b><small>FFT 后取出对应 RE 的复数。</small></div></li>
+            <li class="data-step"><span class="event-time">估计</span><div><b>ĥ = 0.8 + 0.4j</b><small>分子、分母同乘 1 − j，可消去复数分母。</small></div></li>
+            <li class="receive-step"><span class="event-time">等化</span><div><b>收到 (−1.2 + 0.4j) / √2</b><small>除以 ĥ，恢复 (−1 + j) / √2。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 两点共享同一个有效信道。参考点用已知发送值求信道，数据点反过来用估计的信道求发送值。</figcaption>
+        </figure>
+
+        <p>这个 h 的模约 0.894，相角约 26.6°。如果只校正功率，星座仍会转过 26.6°。实际接收机还要根据估计误差和噪声形成软信息，供解调和译码使用。深衰落时直接除以很小的 h 会放大噪声，接收机可用最小均方误差（Minimum Mean Square Error，MMSE）方法限制这种放大。</p>
+        <p>现在回到图 1 的符号 9。假设 k = 4 上，符号 7、11 的估计分别为 0.8 + 0.4j 和 0.6 + 0.2j。按复平面线性插值，符号 9 在中间，估计为 <strong>0.7 + 0.3j</strong>。再对 k = 6 做相同处理，就能用相邻两条子载波的结果估计 k = 5。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>怎样补出一个数据点</strong><span>示例接收算法</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>偶数子载波 4</b><div><strong>(4, 7) 与 (4, 11)</strong><span class="route-arrow" aria-hidden="true">→</span><strong>(4, 9)</strong><span class="route-arrow" aria-hidden="true">→</span><strong>0.7 + 0.3j</strong></div></li>
+            <li class="route-control"><b>偶数子载波 6</b><div><strong>(6, 7) 与 (6, 11)</strong><span class="route-arrow" aria-hidden="true">→</span><strong>(6, 9)</strong><span class="route-arrow" aria-hidden="true">→</span><strong>假设为 0.5 + 0.1j</strong></div></li>
+            <li class="route-receive"><b>目标数据 RE</b><div><strong>取上述两项的均值</strong><span class="route-arrow" aria-hidden="true">→</span><strong>(5, 9)</strong><span class="route-arrow" aria-hidden="true">→</span><strong>0.6 + 0.2j</strong></div></li>
+          </ul>
+          <figcaption><span>图 3</span> 先沿时间插值，再沿频率插值。括号内依次是子载波与时隙符号编号，两个方向都取中点。</figcaption>
+        </figure>
+
+        <p>符号 13 右边没有新的参考点，接收机只能利用已有观测做延用或预测。若相位变化很快，连两个参考点之间的直线近似也可能偏差很大。平滑更多样本能减小独立噪声的影响，但把响应差异很大的位置一起平均会抹掉真实变化。规范规定参考信号怎样发送，具体估计器由接收机实现。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>端口怎样决定估计对象</h2>
+        <p>考虑基站用两根天线发送同一层，权重为 w₁、w₂。到一根接收天线的传播响应为 h₁、h₂。只要数据和对应的参考信号经历相同的空间加权，接收端看到的就是 <strong>h有效 = h₁w₁ + h₂w₂</strong>。已知这个组合，便可做单层等化。一次这样的观测无法单独还原两条物理路径。</p>
+        <p>天线端口（Antenna Port）表达的是信道可推断的关系。对同一个端口，接收机可以在适用范围内从参考符号推断数据符号所经历的信道。若预编码跨资源发生变化，跨边界插值前就要核对能否继续假定相同的预编码。</p>
+        <p>多个端口还可以共享参考点。以配置类型 1 的端口 1000 和 1001 为例，两者同属组 0。去掉公共参考序列并归一化后，在一对参考 RE 上，两个端口分别使用同号和异号的权重。假设各端口在这对 RE 内的响应近似不变。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两次观测怎样分开两个端口</strong><span>组 0 的一对 RE</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="两次观测怎样分开两个端口">
+              <thead><tr><th scope="col">子载波</th><th scope="col">端口 1000</th><th scope="col">端口 1001</th><th scope="col">观测</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">k = 0</th><td>+0.8</td><td>+0.2</td><td>1.0</td></tr>
+              <tr><th scope="row">k = 2</th><td>+0.8</td><td>−0.2</td><td>0.6</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 4</span> 用实数简化演算，复数响应同样可以相加和相减。两行对应同一符号中的两个参考点。</figcaption>
+        </figure>
+
+        <p>两次观测相加除以 2 得 0.8，相减除以 2 得 0.2。若第二个参考点上第一个端口的响应已从 0.8 降到 0.6，第二次观测会变为 0.4。相减后估出的第二个端口变成 0.3，混入了第一个端口的变化。正交权重能否有效分离端口，也受信道变化制约。</p>
+        <p>这个例子说明为什么计算开销时要查看<strong>无数据的 CDM 组数</strong>。同组增加端口可以复用位置。若还要为另一组留出位置，原本能放数据的 RE 才会进一步减少。下一节回到单层，把这两种资源变化分开计算。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>加密参考点要付出多少数据容量</h2>
+        <p>继续使用 24 PRB、每 PRB 12 × 12 = 144 个 RE，单层 QPSK，无其它占用。三行均为独立调度，假定端口指示允许相应的组数。每个无数据组在一个 DMRS 符号里占去 6 个 RE/PRB，G 表示当前能映射的编码比特数。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一分配的三种开销</strong><span>全带宽合计</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="同一分配的三种开销">
+              <thead><tr><th scope="col">符号×组</th><th scope="col">预留 RE</th><th scope="col">数据 RE</th><th scope="col">G / 位</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">1 × 1</th><td>144</td><td>3,312</td><td>6,624</td></tr>
+              <tr><th scope="row">3 × 1</th><td>432</td><td>3,024</td><td>6,048</td></tr>
+              <tr><th scope="row">1 × 2</th><td>288</td><td>3,168</td><td>6,336</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 5</span> 首列为参考符号数乘无数据组数。预留列统计不能映射本次数据的 RE，其中可能有为其它端口留出的位置。</figcaption>
+        </figure>
+
+        <p>第一行就是上一课的基线。第二行对应图 1，每 PRB 剩 144 − 3 × 6 = 126 个数据 RE，合计 <strong>3,024</strong> 个。多两次时间观测，少 288 个数据 RE，G 减少 <strong>576 位</strong>。第三行在同一个符号上预留两组，整列都不能承载本次数据，但时域观测仍只有一次。</p>
+        <p>参考位置加密是否值得，取决于原来误差来自哪里。高速移动使时间相关性下降，附加位置能缩短预测距离。多径时延扩展大时，频率响应可能在很窄的区间内起伏，仅增加时间位置仍会留下频域插值误差。若信道变化很慢，新增观测带来的改善可能抵不过数据资源损失。</p>
+        <p>上表的 G 差额不能直接当作业务比特差额。新传输还要按<a href="../lesson-14/">第 14 课</a>的规则确定 TBS。换到<a href="../lesson-19/">第 19 课</a>的 PUSCH，终端发送 DMRS、基站估计上行有效信道，具体位置与序列须按上行配置和变换预编码状态确定。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>时域分配从符号 2 开始，长度 12，为什么本例按长度 14 查 DMRS 位置？</li>
+        <li>若数据点与参考点之间的预编码已经改变，直接套用旧估计会有什么问题？</li>
+        <li>图 3 中若 k = 6 的中点估计改为 0.3 + 0.1j，目标点的估计是多少？</li>
+        <li>为什么两个端口可以只占一组参考 RE？频率选择性增强时可能出现什么误差？</li>
+        <li>在图 5 第一行的条件下，仅把参考符号数改成 2，G 变为多少？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>映射类型 A 从时隙起点算到分配结束，最后一个符号编号 13，共计 14 个符号。</li>
+        <li>空间权重改变会改变有效信道，即使传播路径保持不变，旧估计也可能不适用。</li>
+        <li>取 0.7 + 0.3j 和 0.3 + 0.1j 的均值，得到 0.5 + 0.2j。</li>
+        <li>同组端口用正交权重分离。两点信道差异过大时，相加相减不能完全抵消另一端口。</li>
+        <li>每 PRB 剩 132 个数据 RE，G = 132 × 24 × 2 = 6,336 位。与第三行总量相同，时间分布不同。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>上下行 DMRS 序列、端口及映射，§6.4.1.1、§7.4.1.1，重点看表 7.4.1.1.2-1～3。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf#page=105">TS 38.211（Release 17）</a></li>
+        <li>PDSCH 的 DMRS 接收与 PUSCH 的 DMRS 发送，§5.1.6.2、§6.2.2，TBS 见 §5.1.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        <li>DMRS-DownlinkConfig、DMRS-UplinkConfig，§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.10.00_60/ts_138331v171000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-24/"><small>上一篇已上线 · 第 24 课</small><strong>MAC 调度、RRC 配置与 PHY 参数之间的关系</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 25 课 · DMRS 与信道估计</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
