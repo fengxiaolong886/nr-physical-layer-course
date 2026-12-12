@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。">
+  <title>第 23 课 · HARQ：反馈、重传与软合并</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 23 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">调度、控制与重传</p>
+        <h1>HARQ<br class="narrow-break">反馈、重传与软合并</h1>
+        <p class="dek">一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 23 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>本课</small></span></li>
+          <li><span class="course-entry pending-course"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>25</b><span>DMRS与信道估计</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>26</b><span>CSI-RS、SRS与PTRS</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>27</b><span>MIMO、Antenna Port、Layer、Rank与Precoding</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>28</b><span>CSI反馈、CQI、PMI、RI与Link Adaptation</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH与PRACH</span><small>待发布</small></span></li>
+          <li><span class="course-entry pending-course"><b>30</b><span>TDD/FDD、上行功率控制与Timing Advance</span><small>待发布</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>进程号</strong><span>找到对应状态</span></div>
+          <div><strong>NDI</strong><span>判断是否换块</span></div>
+          <div><strong>RV</strong><span>确定本轮选位</span></div>
+        </div>
+        <figcaption>从进程状态到编码位置，接收端要先确认同一份数据，再对齐两次观测。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>辨认进程</a>
+        <a href="#first-path"><span>2</span>追踪重传</a>
+        <a href="#second-path"><span>3</span>软合并</a>
+        <a href="#example"><span>4</span>上行授权</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p><a href="../lesson-21/">第 21 课</a>里，终端在时隙 11 收到一份 2,024 位的下行传输块。现在假设 CRC 检查失败。时隙 15 的一位 NACK 发出后，终端该保留什么？下一份调度到来时，它又凭什么知道两次接收能放在一起译码？</p>
+<p><strong>混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）</strong>把信道编码、错误检测和重传结合起来。首次译码失败，某些编码位置仍有很可靠的观测。保存这些观测，下一次就能利用两次传输的信息。本课只讨论单小区、单码字、按整份 TB 处理的普通 C-RNTI 动态调度，反馈已启用。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>用进程号找到状态，用 NDI 判断是否换了数据</h2>
+        <p>若每发送一个 TB 就一直等到反馈返回，等待期间会错过其他可用资源。因此收发双方维护多个 HARQ 进程。进程 3 等待结果时，进程 4 可以处理另一份数据。每个方向分别管理自己的状态，编号相同的上行和下行进程可以同时工作。</p>
+        <p>把进程想成一份可以反复使用的记录。发送端保存可供重传的原始传输块，接收端保留尚未译对的软信息。调度到来后，先找对服务小区、方向和进程，再核对这一次的<strong>新数据指示（New Data Indicator，NDI）</strong>与该进程上一次的值。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>进程 3 中先后出现的两份数据</strong><span>按时间向下读</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="进程 3 中先后出现的两份数据">
+              <thead><tr><th scope="col">事件</th><th scope="col">进程</th><th scope="col">NDI</th><th scope="col">处理</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">初传 A</th><td>3</td><td>1</td><td>新 TB</td></tr>
+              <tr><th scope="row">穿插发送</th><td>4</td><td>0</td><td>查进程 4</td></tr>
+              <tr><th scope="row">重传 A</th><td>3</td><td>1</td><td>合并 A</td></tr>
+              <tr><th scope="row">初传 B</th><td>3</td><td>0</td><td>另起一块</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 1</span> 假设此前已有有效状态，进程 3 的上次 NDI 为 0。进程 4 的调度不会改变进程 3 的比较基准。</figcaption>
+        </figure>
+
+        <p>在这里，NDI 从 0 到 1 和从 1 到 0 都能指示新数据。对于同一进程，若上次块未译对、这次 NDI 保持且仍是该块的重传，接收端可以使用缓存。若 NDI 切换，旧块的观测必须与新块隔离。首次使用进程时没有可比较的历史，按首次传输规则处理。</p>
+        <p><strong>冗余版本（Redundancy Version，RV）</strong>负责选择编码位置。重传可换 RV，也可能重复使用相同 RV。单看 RV0 无法判定这份 TB 是否首次发送。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>从一次 NACK 追到下一份授权</h2>
+        <p>沿用<a href="../lesson-22/">第 22 课</a>的时序。上下行都用 30 kHz 子载波间隔，采用 FDD，K₁ 按时隙计，两次 PDSCH 的起始符号相同，每轮 HARQ-ACK 码本只有一位。设两次下行分配均取 K₀ = 1、K₁ = 4，接收和处理时间均满足要求。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>进程 3 的一次失败与恢复</strong><span>时隙编号连续计数</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">时隙 10</span><div><b>DCI 1_1 指示进程 3、NDI 1、RV0</b><small>相对前次 NDI 已切换，准备接收 A。</small></div></li>
+            <li class="data-step"><span class="event-time">时隙 11</span><div><b>接收 PDSCH，TB CRC 失败</b><small>保留 A 的软信息，等待后续调度。</small></div></li>
+            <li class="receive-step"><span class="event-time">时隙 15</span><div><b>11 + 4，终端发送 NACK</b><small>假设基站正确收到这次 PUCCH。</small></div></li>
+            <li class="control-step"><span class="event-time">时隙 18</span><div><b>新一份 DCI 指示进程 3、NDI 1、RV2</b><small>保持同一 TB，本轮改变选位起点。</small></div></li>
+            <li class="data-step"><span class="event-time">时隙 19</span><div><b>接收重传，合并后 CRC 通过</b><small>把 A 交给 MAC，本例只交付一次。</small></div></li>
+            <li class="receive-step"><span class="event-time">时隙 23</span><div><b>19 + 4，终端发送 ACK</b><small>基站可将该进程用于后续新数据。</small></div></li>
+          </ol>
+          <figcaption><span>图 2</span> 重传调度选在时隙 18 是本例的基站决定。K₁ 只给出本轮反馈时机，后续调度仍由基站安排。</figcaption>
+        </figure>
+
+        <p>两个 PDSCH 的起点相隔 8 个时隙。30 kHz 下每时隙 0.5 ms，所以本例两次接收的起点相隔 <strong>4 ms</strong>。其中有终端等待反馈机会的时间，也有基站获得反馈后再调度的时间。若基站晚两个时隙调度，且 K₀、K₁ 都不变，第二次接收和确认都顺延 1 ms。</p>
+        <p>还要考虑接收结果与反馈检测结果可能不一致。假设终端已成功交付 A，但基站未可靠收到 ACK，基站可能再次调度 A。终端利用该进程已经成功解码的状态避免把同一份数据重复交付，并按适用规则再次反馈。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>把两次观测放回同一个编码坐标</h2>
+        <p>沿用 24 个 PRB、12 个符号、每 PRB 扣 6 个 DMRS RE、单层 QPSK 的下行分配。每轮选出 <strong>24 × (12 × 12 − 6) × 2 = 6,624</strong> 个编码比特。假设重传保持相同的资源数量与调制配置，循环缓冲区采用全长。</p>
+        <p>按<a href="../lesson-15/">第 15 课</a>的分段规则，A 的 2,024 位附加 CRC16 得到 <strong>2,040</strong> 位。MCS 4 的目标码率为 308/1,024，选 BG2，单码块。提升尺寸 192 只能容纳 1,920 位，下一档 208 可容纳 2,080 位，因此有 <strong>40 个填充位</strong>。</p>
+        <p>完整编码结构的前 416 个系统位置固定打孔，传给速率匹配的序列 d 有 50 × 208 = <strong>10,400</strong> 个位置。填充区从输入索引 2,040～2,079 平移到 d 的 <strong>1,624～1,663</strong>。按<a href="../lesson-17/">第 17 课</a>的规则，RV2 从 25 × 208 = 5,200 读起。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>每轮 6,624 位来自哪里</strong><span>两端均包含</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="每轮 6,624 位来自哪里">
+              <thead><tr><th scope="col">读取顺序</th><th scope="col">RV0</th><th scope="col">RV2</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">第一段</th><td>0～1,623</td><td>5,200～10,399</td></tr>
+              <tr><th scope="row">第二段</th><td>1,664～6,663</td><td>0～1,423</td></tr>
+              <tr><th scope="row">第一段长度</th><td>1,624</td><td>5,200</td></tr>
+              <tr><th scope="row">第二段长度</th><td>5,000</td><td>1,424</td></tr>
+              <tr><th scope="row">合计</th><td>6,624</td><td>6,624</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 3</span> RV0 在中间跳过 40 个 NULL，RV2 读到末尾后回绕。表里使用逆交织后的选位顺序。</figcaption>
+        </figure>
+
+        <p>两轮都观测到 0～1,423 和 5,200～6,663，共 <strong>1,424 + 1,464 = 2,888</strong> 个位置。第二轮新增加 <strong>3,736</strong> 个位置，两轮合计覆盖 10,360 个不同的非空位置。若改为重复 RV0 并保持相同预算，则 6,624 个位置全部重复，可积累这些位置的可靠度。换 RV 带来的新增覆盖量取决于每轮预算。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>按位置合并对数似然比 LLR</strong><span>正值倾向比特 0</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="按位置合并对数似然比 LLR">
+              <thead><tr><th scope="col">编码位置</th><th scope="col">初传</th><th scope="col">重传</th><th scope="col">合并后</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">d₀</th><td>+0.7</td><td>+1.1</td><td>+1.8</td></tr>
+              <tr><th scope="row">d₂₀₀₀</th><td>−1.4</td><td>无</td><td>−1.4</td></tr>
+              <tr><th scope="row">d₆₀₀₀</th><td>+0.5</td><td>−1.2</td><td>−0.7</td></tr>
+              <tr><th scope="row">d₉₀₀₀</th><td>无</td><td>+0.9</td><td>+0.9</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 4</span> 假设观测条件独立且度量标度一致。空白观测用“无”表示。数字为接收机示例。</figcaption>
+        </figure>
+
+        <p>看 d₆₀₀₀，第二次观测更支持 1，累加后符号翻转。接收端保留软信息正是为了利用这种可靠度差异。对未观测的未知位置，零 LLR 表示没有偏向。填充比特已知为 0，在本例符号约定下可以用很大的正 LLR 表达。合并完还要重新进行 LDPC 译码和 CRC 检查，覆盖所有可选位置也不能保证成功。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>上行重传由哪一端决定</h2>
+        <p>下行由终端译码，基站需要从上行反馈获知结果。上行由基站直接译码，普通动态调度下，基站可以直接用下一份上行授权指示终端重传。终端保留的是待发的 TB，负责合并的是基站接收机。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>沿数据方向找软缓存</strong><span>按普通动态授权举例</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>下行</b><div><strong>基站发 PDSCH</strong><span class="route-arrow" aria-hidden="true">→</span><strong>终端缓存并反馈 NACK</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站用下行分配调度重传</strong></div></li>
+            <li class="route-receive"><b>上行</b><div><strong>终端发 PUSCH</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站未译对并缓存</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站用上行授权安排重传</strong></div></li>
+          </ul>
+          <figcaption><span>图 5</span> 每一行从初传读到重传控制。下行反馈走 PUCCH 或按规则复用到 PUSCH。</figcaption>
+        </figure>
+
+        <p>设终端在时隙 13 发出进程 5 的 PUSCH，NDI = 0。若基站在时隙 18 给出同一上行进程、NDI 仍为 0 的重传授权，K₂ = 3，终端在 <strong>时隙 21</strong> 重新发送这份 TB。此处的 K₂ 从新授权起算。若基站改指示新数据，则需要结合进程状态取新的 MAC PDU。不能仅凭一段时间没收到授权推断前一次已经成功。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>进程 4 的 NDI 为 0，紧接着进程 3 为 1。如何判断进程 3 是否是新数据？</li>
+        <li>时隙 15 发送 NACK 后，能否只用 K₁ 推出重传时隙？</li>
+        <li>两次都发送 6,624 位，为什么只覆盖 10,360 个不同位置？</li>
+        <li>若对 d₆₀₀₀ 仅保留硬判决，丢掉了哪一项影响决策的信息？</li>
+        <li>上行例中，谁保留待重发的传输块，谁合并软信息？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>比较进程 3 本身的有效历史 NDI。在本例普通动态调度下，切换表示新数据。</li>
+        <li>需要新的调度和对应 K₀。本例是 18 + 1 = 19。</li>
+        <li>两轮有 2,888 个共有位置，故 2 × 6,624 − 2,888 = 10,360。</li>
+        <li>丢掉了观测的可信程度。第二次的负 LLR 绝对值更大，合并后为 −0.7。</li>
+        <li>终端保留原 TB，基站按编码位置合并。例中的重传时隙为 18 + 3 = 21。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>上下行 HARQ 实体和进程，§5.3.2、§5.4.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.03.00_60/ts_138321v170300p.pdf#page=49">TS 38.321（Release 17）</a></li>
+        <li>LDPC 分段、固定打孔和 RV 起点，§5.2.2、§5.3.2、§5.4.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138212/17.12.00_60/ts_138212v171200p.pdf#page=34">TS 38.212（Release 17）</a></li>
+        <li>反馈码本和 PUCCH 时序，§9.1～§9.2。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.10.00_60/ts_138213v171000p.pdf">TS 38.213（Release 17）</a></li>
+        <li>上下行时域分配与重传参数，§5.1、§6.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/17.10.00_60/ts_138214v171000p.pdf">TS 38.214（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-22/"><small>上一篇已上线 · 第 22 课</small><strong>PUCCH 与 UCI：HARQ-ACK、CSI、SR</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 23 课 · HARQ：反馈、重传与软合并</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
