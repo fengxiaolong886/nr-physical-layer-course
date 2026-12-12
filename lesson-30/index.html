@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <meta name="description" content="两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？">
+  <title>第 30 课 · TDD/FDD、上行功率控制与 Timing Advance</title>
+  <link rel="stylesheet" href="../styles.css?v=9">
+</head>
+<body>
+  <a class="skip-link" href="#lesson">跳到正文</a>
+  <header class="masthead" id="top">
+    <div class="masthead-inner">
+      <a class="brand" href="../"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>NR 物理层协议系统学习</a>
+      <span class="edition">第 30 课</span>
+    </div>
+  </header>
+
+  <main id="lesson">
+    <article class="lesson">
+      <header class="lesson-header">
+        <p class="lesson-context">参考信号、多天线与无线控制</p>
+        <h1 style="font-size:clamp(22px,6.65vw,44px)">TDD/FDD、上行功率控制<br>与 Timing Advance</h1>
+        <p class="dek">两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？</p>
+        <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
+      </header>
+      <details class="course-menu">
+        <summary>课程目录 <span>已上线 30 / 30 课</span></summary>
+        <nav aria-label="课程目录"><ol class="course-list">
+          <li><a class="course-entry" href="../"><b>01</b><span>NR 无线接口与协议栈</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-02/"><b>02</b><span>NR 上下行完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-03/"><b>03</b><span>逻辑信道、传输信道、物理信道与物理信号的区别</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-04/"><b>04</b><span>无线帧、子帧、Slot、Mini-slot 与 Symbol</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-05/"><b>05</b><span>Numerology、子载波间隔、CP 与时间结构</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-06/"><b>06</b><span>Resource Grid、RE、RB、PRB、CRB 与 VRB</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-07/"><b>07</b><span>Carrier、Channel Bandwidth、BWP 与 Guard Band</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-08/"><b>08</b><span>时域与频域资源分配机制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-09/"><b>09</b><span>OFDM 原理：正交性、FFT、IFFT 与 CP</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-10/"><b>10</b><span>QPSK、16QAM、64QAM、256QAM 调制</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-11/"><b>11</b><span>CP-OFDM 与 DFT-s-OFDM</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-12/"><b>12</b><span>Scrambling、调制映射、Layer Mapping 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-13/"><b>13</b><span>Transport Block、Codeword、Layer 与 Physical Channel</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-14/"><b>14</b><span>MCS 与 TBS：调制阶数、编码率和传输块大小</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-15/"><b>15</b><span>CRC、Transport Block Segmentation 与 Code Block</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-16/"><b>16</b><span>LDPC 与 Polar 编码原理</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-17/"><b>17</b><span>Rate Matching、Interleaving 与 Redundancy Version</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-18/"><b>18</b><span>PDSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-19/"><b>19</b><span>PUSCH 完整数据处理流程</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-20/"><b>20</b><span>PDCCH、CORESET 与 Search Space</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-21/"><b>21</b><span>DCI：控制信息与资源授权</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-22/"><b>22</b><span>PUCCH 与 UCI：HARQ-ACK、CSI、SR</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-23/"><b>23</b><span>HARQ：反馈、重传与软合并</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-24/"><b>24</b><span>MAC 调度、RRC 配置与 PHY 参数之间的关系</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-25/"><b>25</b><span>DMRS 与信道估计</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-26/"><b>26</b><span>CSI-RS、SRS 与 PTRS</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-27/"><b>27</b><span>MIMO、Antenna Port、Layer、Rank 与 Precoding</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-28/"><b>28</b><span>CSI 反馈、CQI、PMI、RI 与 Link Adaptation</span><small>可阅读</small></a></li>
+          <li><a class="course-entry" href="../lesson-29/"><b>29</b><span>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</span><small>可阅读</small></a></li>
+          <li><span class="course-entry current-course" aria-current="page"><b>30</b><span>TDD/FDD、上行功率控制与 Timing Advance</span><small>本课</small></span></li>
+        </ol></nav>
+      </details>
+
+      <figure class="figure overview">
+        <div class="course-cover">
+          <div><strong>双工</strong><span>确定方向</span></div>
+          <div><strong>功控</strong><span>确定发射功率</span></div>
+          <div><strong>TA</strong><span>对齐到达时刻</span></div>
+        </div>
+        <figcaption>用一次上行传输串起三个问题，先确认资源方向，再算发射功率和发送时刻。</figcaption>
+      </figure>
+
+      <nav class="reading-nav course-chapters" aria-label="本课目录">
+        <a href="#context"><span>1</span>上下行方向</a>
+        <a href="#first-path"><span>2</span>功率预算</a>
+        <a href="#second-path"><span>3</span>定时提前</a>
+        <a href="#example"><span>4</span>联合检查</a>
+      </nav>
+      <div class="pdsch-intro">
+        <p>两部终端拿到了同一个上行时隙里互不重叠的 PRB。甲离基站很近，乙在小区边缘。如果它们都照着各自收到的下行时钟发射，并且都用同样的功率，基站就能同时解出两份 PUSCH 吗？</p>
+<p><a href="../lesson-29/">第 29 课</a>里，基站在随机接入响应中给出了上行授权和定时提前命令。现在继续沿着这次接入往后走，看看基站要怎样安排传输方向、控制接收功率差异，并让两份波形落进合适的接收时间窗。</p>
+      </div>
+
+      <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
+        <h2 id="context-heading"><span>1</span>先确认上行能用哪些符号</h2>
+        <p><strong>频分双工（Frequency Division Duplex，FDD）</strong>用配对频段承载上下行。支持全双工的终端可在下行频率接收的同时，在上行频率发射。半双工终端还受收发切换约束。即使存在持续可用的上行频段，发送数据仍需要相应的资源授权或配置。</p>
+        <p><strong>时分双工（Time Division Duplex，TDD）</strong>在同一载频上用不同时间资源安排上下行。基站从发射切到接收，终端也要改变收发状态。远端终端接收完最后一段下行还需要时间，又要提前发送上行，方向切换附近的时间预算尤其紧张。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>两种安排怎样分隔收发</strong><span>以基站为观察点</span></div>
+          <ul class="channel-routes">
+            <li class="route-data"><b>FDD · 下行频段</b><div><strong>基站发送</strong><span class="route-arrow" aria-hidden="true">→</span><strong>终端接收</strong></div></li>
+            <li class="route-receive"><b>FDD · 上行频段</b><div><strong>终端发送</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站接收</strong></div></li>
+            <li class="route-control"><b>TDD · 同一载频</b><div><strong>基站发下行</strong><span class="route-arrow" aria-hidden="true">→</span><strong>留出切换时间</strong><span class="route-arrow" aria-hidden="true">→</span><strong>基站收上行</strong></div></li>
+          </ul>
+          <figcaption><span>图 1</span> FDD 两行可在时间上重叠。TDD 一行沿时间从左向右读，切换区示意本例留出的空隙。</figcaption>
+        </figure>
+
+        <p>把<a href="../lesson-05/">第 05 课</a>的时间结构代进来。设参考子载波间隔和实际 BWP 子载波间隔均为 30 kHz，正常 CP，每时隙 0.5 ms，14 个符号。仅配置一个 5 ms 公共图样，每周期包含 10 个时隙，从 0 开始编号。</p>
+        <p>公共配置给出 7 个完整下行时隙，再给 6 个下行符号。周期末尾是 2 个完整上行时隙，它们之前还有 4 个上行符号。两头排完，中间剩下的符号标成灵活方向。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>5 ms 内的方向分布</strong><span>每行按时隙内编号</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="5 ms 内的方向分布">
+              <thead><tr><th scope="col">时隙</th><th scope="col">符号</th><th scope="col">方向</th><th scope="col">符号总数</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">0～6</th><td>0～13</td><td>D</td><td>98</td></tr>
+              <tr><th scope="row">7</th><td>0～5</td><td>D</td><td>6</td></tr>
+              <tr><th scope="row">7</th><td>6～9</td><td>F</td><td>4</td></tr>
+              <tr><th scope="row">7</th><td>10～13</td><td>U</td><td>4</td></tr>
+              <tr><th scope="row">8～9</th><td>0～13</td><td>U</td><td>28</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 2</span> D 为下行，U 为上行，F 为灵活。时隙 7 的三行合计 14 个符号。其余两行分别合并相同方向的完整时隙。</figcaption>
+        </figure>
+
+        <p>一个周期共 140 个符号，其中下行 <strong>104</strong> 个、上行 <strong>32</strong> 个、灵活 4 个。假设本例把这 4 个灵活符号留空，供传播和收发切换使用。F 只表示公共配置尚未固定方向，实际用途还要结合专用配置、适用的时隙格式指示和调度规则判断。</p>
+        <p>例如时隙 5 收到上行授权，在相同子载波间隔下取 K₂ = 2，目标为时隙 7。假设采用允许该分配的 PUSCH 映射类型 B，若分配从符号 10 开始、长度 4，正好落在 U 区。若起点改成 8、长度仍为 4，就与本例留空的两个灵活符号重叠。只算目标时隙还不够，还要按<a href="../lesson-08/">第 08 课</a>检查起点与长度、映射类型和处理时间。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
+        <h2 id="first-path-heading"><span>2</span>多分一些 PRB，终端要多发多少功率</h2>
+        <p><strong>上行功率控制（Uplink Power Control）</strong>要在接收质量、终端功率能力和对其它小区的干扰之间取舍。远端终端通常需要补偿更多传播损耗，近端终端若一直顶着最大功率发送，往往只会增加不必要的干扰和能耗。</p>
+        <p>先区分接入和普通调度。发送 PRACH 前导时，终端根据目标接收功率和路径损耗估计发射需求，再受最大允许功率限制。满足功率爬升条件的重试可以提高目标。Msg3 的 PUSCH 有与随机接入相关的参数。下面单独计算接入成功后的普通动态调度 PUSCH。</p>
+        <p>取单载波、单活动上行 BWP、无同时发送其它信道的情况。把服务小区、发送时机和功控状态等下标省去，先算未限幅的总功率，再取上限。所有加法都在对数域进行。</p>
+        <p><strong>P需求 = P₀ + 10 log₁₀(2^μ × M) + α × PL + ΔTF + f</strong></p>
+        <p><strong>P发射 = min(P上限，P需求)</strong></p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>逐项建立一笔功率预算</strong><span>最终结果用 dBm</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">基准</span><div><b>P₀ = −88 dBm</b><small>由配置确定的标称与终端相关分量合成。</small></div></li>
+            <li class="data-step"><span class="event-time">补偿</span><div><b>α × PL = 0.8 × 110 = 88 dB</b><small>终端由指定下行参考信号的功率信息和测量结果估计路径损耗 PL。</small></div></li>
+            <li class="data-step"><span class="event-time">带宽</span><div><b>10 log₁₀(2 × 20) ≈ 16.02 dB</b><small>μ = 1，M 为本次 PUSCH 分配的 PRB 数。</small></div></li>
+            <li class="receive-step"><span class="event-time">调整</span><div><b>ΔTF = 0 dB，f = +2 dB</b><small>本例关闭格式相关修正，闭环调整状态为正，合计需求 18.02 dBm。</small></div></li>
+          </ol>
+          <figcaption><span>图 3</span> 前两步体现开环基准和路径损耗，后两步加入资源规模、传输格式与闭环调整。图中采用下文的 20 PRB 例子。</figcaption>
+        </figure>
+
+        <p>路径损耗多 10 dB，若 α = 0.8，发射需求只增加 8 dB。尚未限幅且其它条件相同时，基站收到的总功率仍下降约 2 dB。这种部分补偿给边缘用户留下了一部分损耗，也可减轻对邻区的干扰。</p>
+        <p>闭环部分由基站依据接收情况发出发射功率控制（Transmit Power Control，TPC）命令。终端按配置更新调整状态 f。在累积模式下，当前 f 可能来自多次命令，读一条 DCI 的字段无法独立还原历史状态。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>把分配从 20 PRB 扩到 80 PRB</strong><span>本次上限 23 dBm</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="把分配从 20 PRB 扩到 80 PRB">
+              <thead><tr><th scope="col">PRB</th><th scope="col">带宽项</th><th scope="col">需求</th><th scope="col">实际发射</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">20</th><td>16.02</td><td>18.02</td><td>18.02</td></tr>
+              <tr><th scope="row">40</th><td>19.03</td><td>21.03</td><td>21.03</td></tr>
+              <tr><th scope="row">80</th><td>22.04</td><td>24.04</td><td>23.00</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 4</span> 带宽项单位为 dB，后两列为 dBm。除带宽项外各项保持不变，先用未舍入值计算再保留两位小数。</figcaption>
+        </figure>
+
+        <p>从 20 增到 40 PRB，总功率增加约 3.01 dB，若均匀分配，每 PRB 功率基本保持不变。增到 80 PRB，需求超过上限约 <strong>1.04 dB</strong>，平均每 PRB 功率也比期望低约 1.04 dB。23 dBm 是本例给定的可用上限，具体上限受终端能力和实际发射配置影响。</p>
+        <p>这解释了<a href="../lesson-28/">第 28 课</a>里调度器还要考虑的一个条件。继续增加带宽可能迫使上行降低 MCS。收窄分配可以改善每 PRB 的可用功率，但同时减少可映射的数据位置，是否划算仍要比较成功传输的数据量。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
+        <h2 id="second-path-heading"><span>3</span>上行为什么要提前近两倍单程时延</h2>
+        <p><strong>定时提前量（Timing Advance，TA）</strong>改变的是终端相对下行接收定时的上行发送时刻。基站希望不同终端的上行信号到达时刻足够接近，以便在合适的 FFT 窗口内分离它们占用的不同子载波。</p>
+        <p>先用传播模型看方向。假设上下行单程传播时延都是 τ，暂时去掉固定定时偏置、设备延迟等共同项。基站的一个下行边界传到终端时，终端的本地参考已经比基站晚了 τ。若直接按这个参考发送，信号回程还需要 τ。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>同一个目标边界的两种结果</strong><span>取单程时延 5 μs</span></div>
+          <ul class="channel-routes">
+            <li class="route-control"><b>第一步 · 获取下行时间参考</b><div><strong>基站边界 0</strong><span class="route-arrow" aria-hidden="true">→</span><strong>传播 5 μs</strong><span class="route-arrow" aria-hidden="true">→</span><strong>本地边界 +5 μs</strong></div></li>
+            <li class="route-data"><b>不提前</b><div><strong>本地 +5 μs 发</strong><span class="route-arrow" aria-hidden="true">→</span><strong>传播 5 μs</strong><span class="route-arrow" aria-hidden="true">→</span><strong>到达 +10 μs</strong></div></li>
+            <li class="route-receive"><b>相对本地提前 10 μs</b><div><strong>基站时间 −5 μs 发</strong><span class="route-arrow" aria-hidden="true">→</span><strong>传播 5 μs</strong><span class="route-arrow" aria-hidden="true">→</span><strong>到达 0</strong></div></li>
+          </ul>
+          <figcaption><span>图 5</span> 所有时刻相对于基站期望的上行到达边界。终端根据之前已同步的时钟预测未来边界，负值表示提前。</figcaption>
+        </figure>
+
+        <p>因此要补偿的传播部分接近 <strong>2τ</strong>。若近端甲的单程时延为 1 μs，远端乙为 5 μs，未补偿时分别晚到 2 μs 和 10 μs。尽管两人占用不同的 PRB，8 μs 的相对偏差仍可能破坏<a href="../lesson-09/">第 09 课</a>里 FFT 窗口所需要的正交条件。</p>
+        <p>正常 CP 在 30 kHz 下多数符号约为 2.34 μs，还要为多径时延扩展等留出余量。把残余误差和信道时延扩展一起考虑，才能判断是否适合共用接收窗。TA 可以移动整组到达路径，不能把信道本身的多径展宽消掉。</p>
+        <h3>初始命令和增量命令怎样换算</h3>
+        <p>NR 的基本时间单位 T<sub>c</sub> = 1 / (480,000 × 4,096) 秒，约为 0.509 ns。对本例单载波、同一上行子载波间隔的地面系统，TA 命令每步对应 <strong>16 × 64 / 2^μ</strong> 个 T<sub>c</sub>。取 μ = 1，步长为 512 T<sub>c</sub>，约 0.260417 μs。</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从随机接入到后续微调</strong><span>上行 30 kHz</span></div>
+          <div class="pdsch-grid-body">
+            <table class="pdsch-grid stage-table" aria-label="从随机接入到后续微调">
+              <thead><tr><th scope="col">阶段</th><th scope="col">字段或步数</th><th scope="col">计算</th><th scope="col">时间 μs</th></tr></thead>
+              <tbody>
+              <tr><th scope="row">RAR 初值</th><td>40</td><td>40 步</td><td>10.417</td></tr>
+              <tr><th scope="row">普通调整</th><td>33</td><td>33 − 31</td><td>+0.521</td></tr>
+              <tr><th scope="row">调整后</th><td>42 步</td><td>40 + 2</td><td>10.938</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <figcaption><span>图 6</span> 第三列给出本行的步数计算，最后一行给出新的总步数。时间只计算命令对应的可调部分，按未舍入值换算。</figcaption>
+        </figure>
+
+        <p>在<a href="../lesson-29/">第 29 课</a>的 RAR 里，命令值 40 给出初始的 40 步。后续普通 6 位 TA 命令采用相对调整，<strong>31 表示不变</strong>。收到 33 后增加两步，按规定生效时刻把发送再提前约 0.521 μs。若收到 29 则减少两步，发送时刻向后移。不能把普通调整值 33 当成新的总步数。</p>
+        <p>更完整的发射定时还要考虑规定的固定偏置 N<sub>TA,offset</sub>。在本例地面场景下，总提前时间按 (N<sub>TA</sub> + N<sub>TA,offset</sub>) × T<sub>c</sub> 理解。图 6 只比较 N<sub>TA</sub> 这一项。用 TA 估距离时还要区分偏置、量化和实际传播环境。</p>
+        <p>如果同样的初始字段 40 改用 15 kHz，μ 变为 0，一步是 1,024 T<sub>c</sub>，40 步就约为 <strong>20.833 μs</strong>。同一位置的传播时延不会因子载波间隔改变而翻倍，改变的是字段值到时间的换算尺度。</p>
+      </section>
+      <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
+        <h2 id="example-heading"><span>4</span>用一条上行记录检查三个约束</h2>
+        <p>现在让终端在图 2 的时隙 8 使用 40 PRB 发送 PUSCH。假设已有有效授权，定时调整已经生效，其余功控参数保持图 4 的设定。基站看到这次译码失败，下一步该核对什么？</p>
+        <figure class="figure shaded">
+          <div class="diagram-heading"><strong>从授权走到接收窗口</strong><span>每一步核对一组量</span></div>
+          <ol class="signal-timeline course-flow">
+            <li class="control-step"><span class="event-time">方向</span><div><b>时隙 8 的 14 个符号均为 U</b><small>核对授权落点、起始符号、长度和处理时间。</small></div></li>
+            <li class="data-step"><span class="event-time">功率</span><div><b>40 PRB 需要 21.03 dBm</b><small>相对给定的 23 dBm 上限还有约 1.97 dB 空间。</small></div></li>
+            <li class="receive-step"><span class="event-time">定时</span><div><b>可调部分已到 42 步</b><small>核对生效时刻、固定偏置和基站测到的残余到达误差。</small></div></li>
+            <li class="receive-step"><span class="event-time">解调</span><div><b>用上行 DMRS 检查有效信道</b><small>结合干扰、信道估计、MCS 和译码结果判断剩余问题。</small></div></li>
+          </ol>
+          <figcaption><span>图 7</span> 按配置、发射与接收顺序排查。下列结果都是本例的预期值，具体失败原因还需结合观测判断。</figcaption>
+        </figure>
+
+        <p>若资源方向和定时都正确，但每次扩到 80 PRB 时质量变差，图 4 给出了一个可验证的假设。先找发射功率是否受限，再对比不同带宽下的每 PRB 接收质量。此时多发几条要求升功率的 TPC 命令，也无法越过实际上限。</p>
+        <p>若接收功率足够，终端移动后却持续晚到，则要看基站的定时估计、命令方向和生效时间。增加 TA 可以把到达时刻往前移。若终端已失去有效的上行时间对齐，还要按 MAC 规则恢复同步，不能一直依赖旧的定时状态。</p>
+        <p>至此可以从两个方向复盘整套课程。沿发送链路，从<a href="../lesson-06/">资源栅格</a>和<a href="../lesson-24/">调度配置</a>确定传输位置，再从<a href="../lesson-18/">编码与映射</a>走到<a href="../lesson-19/">上行发送</a>。沿接收链路，从同步、功率和参考信号出发，检查<a href="../lesson-25/">信道估计</a>、<a href="../lesson-27/">多层分离</a>和<a href="../lesson-28/">反馈决策</a>。</p>
+        <p>把开头的两部终端再放回同一个时隙。调度把它们分到不同的频率位置，功控让各自的接收质量达到可用水平，定时提前把波形移进合适的接收窗。到这里，资源栅格上两块互不重叠的分配，才具备在真实空口里被分别解出的条件。</p>
+      </section>
+      <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
+        <h2 id="review-heading">理解检查</h2>
+        <ol>
+        <li>图 2 中的灵活符号能否全部算作上行数据资源？时隙 7 已确定为上行的是哪几个符号？</li>
+        <li>其它条件不变、还没达到功率上限时，路径损耗增加 5 dB，α = 0.8，终端发射功率和基站接收功率各变化多少？</li>
+        <li>从 40 增到 80 PRB，为什么本例实际总功率只多约 1.97 dB？</li>
+        <li>单程传播时延为 3 μs，忽略固定偏置，若只提前 3 μs 会怎样？</li>
+        <li>在 30 kHz 下，已有 42 步的终端收到普通 TA 命令 29。新的步数是多少，发送相对之前如何移动？</li>
+        </ol>
+        <h3>参考答案</h3>
+        <ol>
+        <li>要看进一步配置和调度。本例四个灵活符号留空，符号 10～13 确定为上行。</li>
+        <li>发射功率增加 4 dB，扣掉额外 5 dB 损耗后，接收功率下降约 1 dB。</li>
+        <li>80 PRB 的需求为 24.04 dBm，被限制到 23.00 dBm。相对原来的 21.03 dBm 只增加约 1.97 dB。</li>
+        <li>本地参考已晚 3 μs，回程再增加 3 μs。只补一半，仍会晚到约 3 μs。</li>
+        <li>42 + (29 − 31) = 40 步。提前量减小，发送向后移约 0.521 μs。</li>
+        </ol>
+      </section>
+      <section class="reading-section pdsch-section specification-links" id="references" aria-labelledby="references-heading">
+        <h2 id="references-heading">规范出处</h2>
+        <ul>
+        <li>基本时间单位、帧结构和上下行定时关系，§4.1、§4.3.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/17.09.00_60/ts_138211v170900p.pdf">TS 38.211（Release 17）</a></li>
+        <li>定时调整、PUSCH 与 PRACH 功控、时隙格式，§4.2、§7.1.1、§7.4、§11.1。<a href="https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/17.10.00_60/ts_138213v171000p.pdf">TS 38.213（Release 17）</a></li>
+        <li>上行时间对齐维护和 TA 命令，§5.2、§6.1.3。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138321/17.03.00_60/ts_138321v170300p.pdf">TS 38.321（Release 17）</a></li>
+        <li>TDD-UL-DL-ConfigCommon、PUSCH-PowerControl 与定时相关配置，§6.3.2。<a href="https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/17.10.00_60/ts_138331v171000p.pdf">TS 38.331（Release 17）</a></li>
+        </ul>
+      </section>
+
+      <nav class="course-pager" aria-label="课间导航">
+        <a href="../lesson-29/"><small>上一篇已上线 · 第 29 课</small><strong>初始接入：SSB、PSS、SSS、PBCH 与 PRACH</strong></a>
+      </nav>
+      <footer class="lesson-footer"><span>第 30 课 · TDD/FDD、上行功率控制与 Timing Advance</span><a href="#top">回到开头 ↑</a></footer>
+    </article>
+  </main>
+</body>
+</html>
