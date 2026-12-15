@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="多条子载波同时发射，接收机怎样在同一段波形里把它们分开？用一个 8 点算例走完整条链。">
+  <meta name="description" content="两条子载波同时发射，接收机只拿到它们相加的结果。跟着八个采样点，亲手把两条信号拆开。">
   <title>第 09 课 · OFDM 原理：正交性、FFT、IFFT 与 CP</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +29,7 @@
       <header class="lesson-header">
         <p class="lesson-context">无线波形与调制</p>
         <h1>OFDM 原理<br class="narrow-break">子载波正交性<br class="narrow-break">FFT、IFFT 与 CP</h1>
-        <p class="dek">多条子载波同时发射，接收机怎样在同一段波形里把它们分开？用一个 8 点算例走完整条链。</p>
+        <p class="dek">两条子载波同时发射，接收机只拿到它们相加的结果。跟着八个采样点，亲手把两条信号拆开。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -78,14 +85,18 @@
         <a href="#example"><span>4</span>FFT 恢复</a>
       </nav>
       <div class="pdsch-intro">
-        <p>两条频谱重叠的子载波，可以在同一段时间里同时发射。接收机为什么能把它们分开？本课用两个频点、八个时域样本和一条可复算的回波，走完从频域栅格到空口波形再回到频域的过程。</p>
-<p><a href="../lesson-05/">第 05 课</a>给出了有效符号时长和循环前缀，<a href="../lesson-06/">第 06 课</a>把一个 OFDM 符号画成时频栅格上的一列。本课固定这一个时间列，观察一列频率坐标怎样生成连续的一段波形。</p>
+        <p>把<a href="../lesson-08/">第 08 课</a>的矩形切出一列。24 个资源块横跨 288 条子载波，在同一个 OFDM 符号时间里，它们一起发射。天线接到的每个采样点都会混合许多条子载波的贡献。</p>
+        <p>先把问题缩小。只有两条子载波，某一刻它们相加恰好等于零。手机能据此断定两条都没发信号吗？想想两根长度相同、方向相反的箭头。看一次，它们确实相消。要分开它们，关键在于<strong>接下来的时刻，两根箭头转得不一样快</strong>。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>正交性来自接收窗口里的整数圈</h2>
-        <p><strong>正交频分复用（Orthogonal Frequency Division Multiplexing，OFDM）</strong>把多个子载波叠加在同一个时间窗口内。若子载波间隔为 Δf，有效观察窗口长 <strong>T<sub>u</sub> = 1 / Δf</strong>，那么相邻子载波在这个窗口中相对转过一整圈，间隔两个频点的转过两整圈。</p>
-        <p>接收机想取回某一条子载波时，可以把接收波形乘上该子载波的共轭旋转，再在有效窗口内求和。目标子载波的转动被抵消，留下它的复数调制值。另一条子载波仍在相对转动，若它在窗口内正好转过非零整数圈，求和结果为零。<strong>正交说的是这种投影的结果为零。</strong> 各个有限时长子载波的频谱仍可能重叠。</p>
+        <h2 id="context-heading"><span>1</span>跟着一根箭头转，另一根会怎样？</h2>
+        <p>把一条子载波在某一刻的值画成箭头。长度表示幅度，朝向表示相位。时间往前走，相位在变，箭头就转起来。频率越高，相同时间内转过的圈数越多。</p>
+        <p>接收机想看清第一条，就按第一条的转速反向旋转整个接收结果。相当于你跟着第一根箭头一起转。从你的角度看，它停住了。第二根还在转，转速恰好是两者的频率差。</p>
+        <p>现在等间隔地看四次。假设第一根一直向右，第二根在观察时间内正好转一圈。把每次看到的两根箭头都加起来。</p>
+        <div class="steps"><div style="display:grid;grid-template-columns:3.4em repeat(4,1fr);text-align:center"><b>次序</b><span>0</span><span>1</span><span>2</span><span>3</span></div><div style="display:grid;grid-template-columns:3.4em repeat(4,1fr);text-align:center"><b>第一根</b><span>→</span><span>→</span><span>→</span><span>→</span></div><div style="display:grid;grid-template-columns:3.4em repeat(4,1fr);text-align:center"><b>第二根</b><span>→</span><span>↑</span><span>←</span><span>↓</span></div></div>
+        <p>第一根累加出四倍的长度。第二根的左右相消，上下也相消。接收机实际只能对两根的<strong>合成结果</strong>求和，但先相加再求和，和分开求和再相加，结果完全一样。除以四就取回了第一根。</p>
+        <p>换成跟着第二根转，角色就反过来了。图 1 里的「共轭旋转」指的就是用单位长度的箭头反向转，「投影」就是看跟着目标转过一轮后还剩下多少。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一段波形怎样投影到一个频点</strong><span>有效窗口长 1 / Δf</span></div>
           <ol class="signal-timeline course-flow">
@@ -95,14 +106,20 @@
           </ol>
           <figcaption><span>图 1</span> 图中假设定时与频率同步正确，接收机取到有效周期内的样本。DFT 对每个频点执行这样的投影。</figcaption>
         </figure>
-
-        <p>例如 30 kHz 间隔对应有效窗口约 <strong>33.333 μs</strong>。再加上普通 CP，才得到<a href="../lesson-05/">第 05 课</a>算过的空口符号总时长。接收机做频域投影使用的是有效长度，若把 CP 和有效段一起做成一个更长的 FFT 窗口，原子载波间隔便不再对应这个窗口的频点间距。</p>
+        <p>怎样保证另一根刚好转完一圈？沿用 30 kHz 的子载波间隔 Δf。相邻两条每秒相差 30,000 圈，观察 1 / 30,000 秒，也就是约 33.333 μs，正好差一圈。隔两格就差两圈。</p>
+        <p>这就是<a href="../lesson-05/">第 05 课</a>里有效时长 Tᵤ = 1 / Δf 的来历。在同步正确、信道稳定的理想条件下，其他不同频点在目标上的投影为零。频谱可以重叠，接收机仍能分开它们。这种关系叫<strong>正交</strong>，这种传输方式叫正交频分复用（OFDM）。</p>
+        <details class="derive"><summary>如果多看一点，或频率差了一点呢？</summary>
+        <p>循环前缀（CP）也占发送时间。把它和有效段一起当作一个更长的观察窗口，原来的相邻频点在新窗口里就会相差一圈多，最后多出来的那一截通常抵消不掉。</p>
+        <p>若接收机还有 3 kHz 的残余频偏，33.333 μs 内就多转或少转约 0.1 圈。目标不再静止，别的子载波也可能在目标上留下残余，这就是载波间干扰的一种来源。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>IFFT 把一列频域值变成一段波形</h2>
-        <p>设频点 k 上要发送的复数值为 <strong>X[k]</strong>。发射端让每个频点按自己的频率旋转，以 X[k] 决定它的幅度与相位，然后把所有频点的时域贡献相加。这就是<strong>离散傅里叶逆变换（Inverse Discrete Fourier Transform，IDFT）</strong>。实际常用<strong>快速傅里叶逆变换（Inverse Fast Fourier Transform，IFFT）</strong>实现同一个运算。</p>
-        <p>下面取 <strong>8 点</strong>复基带算例。频点编号 0～7，只给 k = 0 与 k = 2 填入 1，其余填 0。这里的编号和样本数用于演算。实际 NR 的频点占用由资源映射决定。</p>
-        <p>本例将逆变换按 1/8 缩放，正向变换不再缩放。k = 0 对每个样本贡献相同的值；k = 2 在相邻样本间转过 90°，依次贡献 1、j、−1、−j。把两项相加后除以 8，可用下表逐项复核。</p>
+        <h2 id="first-path-heading"><span>2</span>发射机怎样把两条子载波加在一起？</h2>
+        <p>现在回到发送端。把一个有效符号等分成八段，每段开始时取一次样。用 k 表示频点编号，用 n 表示采样的先后次序。频点上要发的值写成大写 X[k]，相加后的时域样本写成小写 x[n]。</p>
+        <p>只给 k = 0 和 k = 2 各填一个 1，其他六个位置填 0。这里是为了手算的复基带模型，k = 0 表示相对中心静止的箭头。实际 NR 的资源映射另有规定。</p>
+        <p>k = 2 在八段里转两圈，每段转 720° ÷ 8 = 90°。为了能用加法计算，向右记作 1，向左记作 −1，向上记作 j，向下记作 −j。这里的 j 表示虚数单位。</p>
+        <div class="steps">第 0 次　→ 加 →　得到 2<br>第 1 次　→ 加 ↑　得到 1 + j<br>第 2 次　→ 加 ←　得到 0<br>第 3 次　→ 加 ↓　得到 1 − j</div>
+        <p>再走四步，重复同样的过程。图 2 的第二行就是这八次的和。为了让接收端直接求和就能恢复原值，本例在发送端先除以 8，所以表中显示的是 8x[n]。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两个频点叠成八个样本</strong><span>两行索引含义不同</span></div>
           <div class="pdsch-grid-body">
@@ -116,14 +133,25 @@
           </div>
           <figcaption><span>图 2</span> 频域行以 k 编号，时域行以 n 编号。为便于读表，第二行显示 8x[n]，每个表值除以 8 就是对应的时域样本。</figcaption>
         </figure>
-
-        <p>例如 n = 1 时，k = 0 和 k = 2 分别贡献 1 和 j，x[1] = <strong>(1 + j) / 8</strong>。n = 2 时后一项转到 −1，恰好抵消前一项，所以 x[2] = 0。一个时域样本可以同时包含多个频点的信息，接收端需要看完整的有效窗口才能分离它们。</p>
-        <p>在数字实现中，采样率、FFT 点数和子载波间隔满足 <strong>F<sub>s</sub> = N × Δf</strong>。例如以 122.88 MHz 采样来实现 30 kHz 间隔，可用 N = 4,096 点得到约 33.333 μs 的有效段。按<a href="../lesson-05/">第 05 课</a>的普通 CP 时间，有效段前可分别接 288 个短 CP 样本或 352 个较长普通 CP 样本。这是一组实现参数，规范给出了要生成的时间结构。</p>
+        <p>现在可以解开开头的疑问了。x[2] 确实为零，两条子载波却都发了 1。把表中八个数加起来，虚部抵消，实部合计 8。再除以 8，就恢复了静止的 X[0] = 1。</p>
+        <details class="derive"><summary>亲手把第二条也取出来</summary>
+        <p>跟着 k = 2 转，需要把每个样本依次乘以 1、−j、−1、j，再重复一遍。这四个因子对应反向旋转 0°、90°、180°、270°。</p>
+        <p>前四项从 2、1 + j、0、1 − j 变成 2、1 − j、0、1 + j。后四项相同。总和仍是 8，计入发送端的 1/8 后得到 X[2] = 1。</p>
+        <p>这次被抵消的是 k = 0 的贡献。换成两个不同的发送值，同样能各自恢复，因为每根箭头整组乘同一个复数，原来加起来为零的那一组依然为零。</p>
+        </details>
+        <p>发送端把频点值转成一串样本，数学上叫离散傅里叶逆变换（IDFT），通常用快速傅里叶逆变换（IFFT）实现。接收端对每个频点执行刚才的反向旋转和求和，叫离散傅里叶变换（DFT），通常用快速傅里叶变换（FFT）高效完成。</p>
+        <details class="derive"><summary>从 8 点换到设备里的 4,096 点</summary>
+        <p>有效段时长等于采样点数 N 除以采样率 Fₛ，也等于 1 / Δf。所以 N = Fₛ / Δf。若每秒采 122.88 百万个点，间隔 30 kHz，一个有效段就有 4,096 点。</p>
+        <p>在这组实现参数下，30 kHz 的普通 CP 有 288 点和 352 点两种长度。短的占 288 ÷ 122.88 = 2.34375 μs。两种情况接收端都只取 4,096 点做 FFT。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>CP 给晚到的当前符号留出位置</h2>
-        <p><strong>循环前缀（Cyclic Prefix，CP）</strong>是对当前有效段尾部的复制。给本例的 8 个有效样本加 2 个 CP 样本，就在 x[0] 前发送 x[6]、x[7]。发射顺序是 <strong>x[6]、x[7]、x[0]、…、x[7]</strong>。整个块有 10 个样本，接收端将从其中选定有效窗口并做 8 点 FFT。</p>
-        <p>设接收信号是一条直达路径和一条延后 2 个采样的回波的叠加。直达增益取 1，回波增益取 0.5。假定理想同步、没有噪声或频偏，且信道在这个块内不变。对有效窗口首样本 n = 0，直达项取 x[0]，回波项来自比它早 2 个采样的 x[6] 副本。下一点的回波同理来自 x[7] 副本。</p>
+        <h2 id="second-path-heading"><span>3</span>回波迟到两点，为什么要复制尾巴？</h2>
+        <p>先把 CP 去掉。假设除了直达信号，墙面还反射来一份晚两个采样、幅度减半的副本。接收机对准直达信号，从 x[0] 开始看八个点。</p>
+        <p>在第一个位置，直达信号已经是 x[0]，回波还在送两个采样以前的内容。那时发射机还在发上一个符号。第二个位置也一样。直到第三个位置，回波才送到 x[0]。</p>
+        <p>我们希望回波里的箭头也能连续地转满八步。顺着八点周期往回倒，x[0] 的前一步应该是 x[7]，再往前一步应该是 x[6]。所以发射端先把最后两点复制到开头，这两点就是<strong>循环前缀</strong>。</p>
+        <div class="steps">先发副本　x[6]　x[7]<br>再发原段　x[0]　x[1]　…　x[7]<br>接收窗口　只取后面八点</div>
+        <p>沿图 3 的接收时刻向前倒两点。注意，接收机虽然跳过了直达路径的前缀，前缀的回波却刚好进入了窗口。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两采样点的回波怎样落进窗口</strong><span>以有效样本 n = 0 起算</span></div>
           <ol class="signal-timeline course-flow">
@@ -134,14 +162,22 @@
           </ol>
           <figcaption><span>图 3</span> 只要回波在有效窗口起点之前需要的样本全落在当前符号的 CP 内，窗口内的回波就等价于当前有效段的循环移位。</figcaption>
         </figure>
-
-        <p>所以整个窗口的有效样本可以写成 <strong>y[n] = x[n] + 0.5 × x[(n − 2) mod 8]</strong>。这里 mod 8 表示索引超出范围时首尾相接。这就是两抽头信道与 8 点有效段的<strong>循环卷积</strong>。接收机不需要单独找出每条路径的波形，只需在频域估计各频点的复数增益。</p>
-        <p>若 CP 缩成 <strong>1 点</strong> 且保持同一个 FFT 窗口，n = 0 需要的两点之前的样本已经落入上一个符号。假定此时那个旧样本为 1/8，本该得到的 x[6] 却是 0，那么首个接收样本多出 <strong>0.5 × (1/8 − 0) = 1/16</strong>。前缀不足时，窗口中的旧样本贡献取代了本该出现的当前符号循环样本贡献。本例后者恰好为 0，因此 1/16 全部来自上一个符号。单个时域采样点上的这项误差，做 8 点 DFT 后会出现在每个频点。</p>
+        <p>这时八个位置上，两条路径取到的样本编号分别如下。</p>
+        <div class="steps"><div style="display:grid;grid-template-columns:2.4em repeat(8,1fr);text-align:center"><b>直达</b><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div><div style="display:grid;grid-template-columns:2.4em repeat(8,1fr);text-align:center"><b>回波</b><span>6</span><span>7</span><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div></div>
+        <p>整行回波就是把直达那一行向右挪两格，挤出去的两个数从左端绕回来。把这样的移位副本按路径增益加起来，数学上就叫<strong>循环卷积</strong>。</p>
+        <p><strong>为什么不在前面补两个零？</strong>补零也能隔开前一个符号，但回波会从 0、0 开始。这里 x[6] 恰好为零，x[7] 却是 (1 − j) / 8。第二个位置已经接不上原来的旋转规律。若仍直接取这八点做 FFT，就失去了下面逐频点处理的便利。</p>
+        <details class="derive"><summary>把 CP 缩到一点，算算多出来的干扰</summary>
+        <p>两点 CP 足够时，y[n] = x[n] + 0.5 × x[(n − 2) mod 8]。mod 8 表示按八个位置循环计数，例如 −2 绕回到 6。</p>
+        <p>保持接收窗口不变，只复制 x[7]。此时 n = 0 的回波来自上一个符号。假设那个旧样本等于 1/8，本应取到的 x[6] 为 0，误差就是 0.5 × (1/8 − 0) = 1/16。</p>
+        <p>只有一个时域样本出错，为什么所有频点都受影响？每个频点都要用到第一个样本，而且在 n = 0 时反向旋转角度都是零。所以本例每个 FFT 输出都多出 1/16。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>FFT 恢复的是经过信道的各频点</h2>
-        <p><strong>快速傅里叶变换（Fast Fourier Transform，FFT）</strong>是实现离散傅里叶变换（Discrete Fourier Transform，DFT）的高效算法。接收端在选定有效窗口后做 N 点 FFT。以 CP 足够且同步正确为前提，循环卷积在频域变成逐点相乘，即 <strong>Y[k] = H[k] × X[k]</strong>。有噪声时还会叠加对应的频域噪声项。</p>
-        <p>本例的回波延后了 2 点。对频点 k，它带来 <strong>−2π × k × 2 / 8</strong> 的相位旋转，幅度权重是 0.5。直达项的权重为 1。把两条路径的复数贡献相加，就得到 H[k]。</p>
+        <h2 id="example-heading"><span>4</span>同一条回波，为什么一条增强、一条减弱？</h2>
+        <p>恢复两点 CP。回波现在只会让每根箭头落后两步。落后两步改变的是它的方向，转速仍然一样。所以直达和回波合起来，仍是同一个频点上的箭头。</p>
+        <p>对 k = 0，箭头不转，晚两步仍然同向。直达长度为 1，回波再加 0.5，合起来是 1.5。</p>
+        <p>对 k = 2，每步转 90°，晚两步就差 180°。回波恰好反向，长度从 1 减到 0.5。</p>
+        <p>看图 4 时，先遮住最后一行。两个频点原本都发了 1，FFT 输出却一大一小。你会怎样把它们变回 1？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>相同的回波，对两个频点作用不同</strong><span>由左向右看</span></div>
           <ul class="channel-routes">
@@ -151,9 +187,13 @@
           </ul>
           <figcaption><span>图 4</span> 在所设模型中，其他频点没有发射数据，FFT 输出仍为 0。实际接收端可以利用参考信号估计 H[k]。</figcaption>
         </figure>
-
-        <p>这说明频域的「分开」与「恢复发送值」是两步。FFT 在合适窗口内把频点分开，均衡再用估计到的有效信道补偿幅度与相位。若某频点的信道增益很小，直接相除会放大噪声，实际均衡需要考虑噪声和估计误差。</p>
-        <p>改变子载波间隔会改变有效窗口时长；缩短 CP 会缩小可容纳的时延余量。残余频偏也会影响正交性，例如 30 kHz 栅格上的 3 kHz 残余偏移是 <strong>0.1 个频点间隔</strong>，原本在有效窗口里应抵消的频点贡献可能无法完全抵消。三种变化影响的处理条件不同，排查时可以分别检查带宽配置、定时与频率同步。</p>
+        <p>把第一项除以 1.5，把第二项除以 0.5。这个补偿过程叫<strong>均衡</strong>。接收机可以借助已知的参考信号，估计每个频点经历的幅度和相位变化。</p>
+        <p>把发送值写成 X，信道的复数增益写成 H，接收端 FFT 的输出写成 Y。前面的例子正好说明，在同步正确、CP 足够、符号内信道不变且忽略噪声时，每个频点都满足 Y[k] = H[k] × X[k]。</p>
+        <details class="derive"><summary>如果回波刚好抵消直达，还能除回来吗？</summary>
+        <p>本例 H[k] = 1 + 0.5 × exp(−j2πk × 2/8)。指数项表示落后两步的相位。若把回波幅度从 0.5 增到 1，k = 2 处就会完全相消，H[2] 为零，单靠这个观测无法恢复发送值。</p>
+        <p>即使 H 只是接近零，直接相除也会把接收噪声一起放大。因此实际均衡还要考虑噪声与信道估计误差。</p>
+        </details>
+        <p>这一课给两个频点都填了 1，方便看清旋转。真实的数据会让箭头指向不同方向、具有不同长度。<a href="../lesson-10/">第 10 课</a>回到一个数据格，看看比特怎样选中这根箭头。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
