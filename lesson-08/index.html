@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="一条 DCI 怎样落到时隙、符号和资源块？沿着候选表和频域分配各算一遍，把两条坐标合进同一张图。">
+  <meta name="description" content="手机在时隙 100 收到一条调度指令。它接下来该在哪个时隙、哪几个符号、哪一段频率上收数据？">
   <title>第 08 课 · 时域与频域资源分配机制</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +29,7 @@
       <header class="lesson-header">
         <p class="lesson-context">NR 时间与频率资源</p>
         <h1>时域与频域<br class="narrow-break">资源分配机制</h1>
-        <p class="dek">一条 DCI 怎样落到时隙、符号和资源块？沿着候选表和频域分配各算一遍，把两条坐标合进同一张图。</p>
+        <p class="dek">手机在时隙 100 收到一条调度指令。它接下来该在哪个时隙、哪几个符号、哪一段频率上收数据？</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -78,14 +85,17 @@
         <a href="#example"><span>4</span>FDRA 类型 0</a>
       </nav>
       <div class="pdsch-intro">
-        <p>一条下行控制信息（Downlink Control Information，DCI）里，时域字段为 0，频域字段为 1,112。终端怎样把这两个数还原为时隙、符号和物理资源块？这节课把一条实际可计算的分配拆成两条坐标链。</p>
-<p>沿用<a href="../lesson-04/">第 04 课</a>的 30 kHz 普通循环前缀（CP）时隙，以及<a href="../lesson-06/">第 06 课</a>和<a href="../lesson-07/">第 07 课</a>的下行带宽部分（Bandwidth Part，BWP）。本例使用同一服务小区的动态下行调度，控制与数据采用相同的子载波间隔。终端已知，当前激活的 BWP 从公共资源块（Common Resource Block，CRB）24 开始，共 48 个块。</p>
+        <p><a href="../lesson-07/">第 07 课</a>给手机划出了一段可以工作的带宽。现在沿用那段带宽部分（BWP），从公共资源块 CRB 24 开始，共 48 个块。</p>
+        <p>假如你是接收机，只知道这 48 个块，能把发给自己的数据挑出来吗？同一个时隙里，基站还可以把其中一部分分给其他用户。你得知道<strong>这一次轮到自己的是哪一片</strong>。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>先找解读字段需要的配置</h2>
-        <p>基站通过无线资源控制（Radio Resource Control，RRC）配置 BWP、适用的资源分配参数和时域候选。调度器为一次发送选择其中一项，并决定此次使用哪些频域资源。物理下行控制信道（Physical Downlink Control Channel，PDCCH）承载对应 DCI。</p>
-        <p>终端按它已知的配置解释字段。相同的字段值，在不同的 BWP 或不同的候选表里，可能指向不同资源。读日志时，应先确定 <strong>DCI 格式、适用的 BWP 与分配规则</strong>，再解字段。盲检和字段尺寸如何确定，会在<a href="../lesson-20/">第 20 课</a>和<a href="../lesson-21/">第 21 课</a>展开。</p>
+        <h2 id="context-heading"><span>1</span>手机为什么只收到两个数就能找到资源？</h2>
+        <p>在调度日志里找到时隙 100。手机从物理下行控制信道（PDCCH）读出了下行控制信息（DCI）。先只抄下与位置有关的两个字段。</p>
+        <div class="steps">时间字段　0<br>频率字段　1,112</div>
+        <p>一个时隙只有 14 个符号，BWP 也只有 48 个块。显然，1,112 不可能是块号。那 0 会不会表示就在当前时隙接收？</p>
+        <p>先看基站和手机已经约定了什么。基站提前用无线资源控制（RRC）告诉手机几种可用的时间安排，以及怎样解读频率字段。每次发送时，基站就能用很短的指令选出这一次的安排。</p>
+        <p>读图 1 时，先看「预先配置」和「本次调度」。试着分清哪些信息上一次发送时就已经知道，哪些是这次才收到的。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从配置走到实际分配</strong><span>控制信息由基站发出</span></div>
           <ol class="signal-timeline course-flow">
@@ -96,13 +106,19 @@
           </ol>
           <figcaption><span>图 1</span> 时域与频域分别解读，在同一个资源栅格上合并。这里关注普通单时隙的 PDSCH。</figcaption>
         </figure>
-
-        <p>有些场景使用默认或公共时域分配表，有些使用专用配置的候选表。选择适用表与从表中选行是先后两步。本例假定条件满足，已由专用配置确定适用的两行候选。</p>
+        <p>这次要接收数据的信道叫物理下行共享信道（PDSCH）。接下来只做两件事。先用 0 查时间表，再用 1,112 还原频率范围。</p>
+        <details class="derive"><summary>读实际日志时，怎么知道该用哪张表？</summary>
+        <p>本例在同一服务小区内用 DCI 格式 1_1 动态调度。控制和数据都用 30 kHz 子载波间隔、普通循环前缀（CP），适用的是专用配置的两行时域表。</p>
+        <p>其他场景可能用公共配置或默认表。先根据 DCI 格式、搜索空间和适用配置确定表，再用字段选行。换一张表，即使字段还是 0，第一行的内容也可能不同。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>TDRA 先选目标时隙，再选时隙内符号</h2>
-        <p><strong>时域资源指派（Time Domain Resource Assignment，TDRA）</strong>字段取值 m 时，选择适用表里的第 <strong>m + 1</strong> 行。对本例的物理下行共享信道（Physical Downlink Shared Channel，PDSCH），所选行给出时隙偏移 <strong>K₀</strong>、PDSCH 映射类型和起始与长度指示值（Start and Length Indicator Value，SLIV）。</p>
-        <p>起始符号 <strong>S</strong> 和连续符号数 <strong>L</strong> 由 SLIV 解出。末符号的编号为 <strong>S + L − 1</strong>。分别得到时隙和时隙内符号后，终端才能找到时域范围。</p>
+        <h2 id="first-path-heading"><span>2</span>时间字段是 0，为什么要等到下一个时隙？</h2>
+        <p>把两种时间安排先写成人能直接读懂的话。</p>
+        <div class="steps">方案 0　等一个时隙，从符号 0 开始，连续收 14 个符号。<br>方案 1　也等一个时隙，从符号 4 开始，只收 4 个符号。</div>
+        <p>这就是本例的时域资源指派（TDRA）表。字段从 0 编号，0 选第一行，1 选第二行。<strong>要等多久，得看选中那一行里的时隙偏移 K₀。</strong></p>
+        <p>手机在时隙 100 读到 0。第一行的 K₀ 是 1，所以到 100 + 1 = 101 才收数据。起点 S 是 0，长度 L 是 14，从 0 数满 14 个，最后一个编号就是 13。</p>
+        <p>现在只把字段改成 1。先猜一猜，接收会推迟一个时隙，还是会在同一个时隙里晚一点开始？对照图 2 的两行，先找 K₀，再找 S。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一张候选表，两种时间窗口</strong><span>控制在时隙 100</span></div>
           <ol class="signal-timeline course-flow">
@@ -111,16 +127,24 @@
           </ol>
           <figcaption><span>图 2</span> 两行都选到时隙 101，却占用不同的符号。映射类型 A/B 是 PDSCH 行的一部分，与后面频域类型 0/1 分属不同规则。</figcaption>
         </figure>
-
-        <p>在本例的普通 CP 单时隙分配中，S + L 不超过 14，还要满足适用的映射类型和有效 S、L 组合。L − 1 ≤ 7 时用短长度分支，因此第 2 行可以复算，<strong>SLIV = 14 × (L − 1) + S = 46</strong>。第 1 行的 L = 14 落在另一个分支，计算为 <strong>14 × (14 − L + 1) + (13 − S) = 27</strong>。DCI 中的 <strong>0</strong> 或 <strong>1</strong> 只是选择行，并没有直接传送 27 或 46。</p>
-        <p>当 PDCCH 与 PDSCH 的子载波间隔不同，目标时隙要按规范换到相应的编号尺度。本例两者同为 30 kHz，因此可以直接用 <strong>100 + 1 = 101</strong>。这里使用下行 K₀。对应的普通上行授权由适用表给出 K₂，时间关系见<a href="../lesson-02/">第 02 课</a>。</p>
+        <p>两行的 K₀ 相同，所以仍是时隙 101。第二行从 4 开始数四个，依次是 4、5、6、7。末符号是 S + L − 1，因为起点本身已占了一个。</p>
+        <details class="derive"><summary>图里的 27 和 46 从哪里来？复算 SLIV</summary>
+        <p><a href="../lesson-04/">第 04 课</a>见过起始与长度指示值（SLIV）。表中的一行用这个数合并表示 S 和 L。空口这次只需发送选行值 0，手机可以提前把每行展开。</p>
+        <p>普通 CP 下一个时隙有 14 个符号。若 L − 1 ≤ 7，用 14 × (L − 1) + S。第二行从 4 开始占 4 个，算出 14 × 3 + 4 = 46。</p>
+        <p>较长的分配用 14 × (14 − L + 1) + (13 − S)。第一行占满时隙，算出 14 × 1 + 13 = 27。</p>
+        <p>检查 S + L ≤ 14 后，还要检查这一组合是否适用于该行的 PDSCH 映射类型。图里的 A、B 影响参考信号等位置，和下面频域的 0、1 两种编码方式互相独立。</p>
+        </details>
+        <details class="derive"><summary>什么时候不能直接算 100 + 1？</summary>
+        <p>控制和数据的子载波间隔不同时，一个控制时隙和一个数据时隙的时长可能不同。此时要先换算到数据时隙的编号尺度。这里讨论下行，<a href="../lesson-02/">第 02 课</a>普通上行授权用的偏移是 K₂。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>FDRA 类型 1 把连续分配编码成一个值</h2>
-        <p><strong>频域资源指派（Frequency Domain Resource Assignment，FDRA）</strong>中的下行类型 1，可用资源指示值（Resource Indication Value，RIV）表示一个连续的虚拟资源块（Virtual Resource Block，VRB）区间。先确认适用的 BWP 大小，再用 <strong>起始块号</strong>和<strong>连续块数</strong>解释它。</p>
-        <p>本例 BWP 大小 <strong>N = 48</strong>，起始号 <strong>B = 8</strong>，连续块数 <strong>M = 24</strong>。由于 M − 1 = 23 不大于 ⌊N / 2⌋ = 24，使用第一分支：</p>
-        <p><strong>RIV = N × (M − 1) + B = 48 × 23 + 8 = 1,112。</strong></p>
-        <p>反过来，1,112 ÷ 48 的商为 23、余数为 8。第一分支的候选就是 M = 24、B = 8，而且 <strong>B + M = 32 ≤ 48</strong>，满足范围限制。由此得到 <strong>VRB 8～31</strong>。在本例的非交织映射下，它落到<strong>物理资源块（Physical Resource Block，PRB）8～31</strong>。加上 BWP 起点 24，得 <strong>CRB 32～55</strong>。</p>
+        <h2 id="second-path-heading"><span>3</span>怎样从 1,112 找到连续的 24 个块？</h2>
+        <p>回到原指令。时间已经圈定在时隙 101 的符号 0～13。频率上，假如基站想分配一段连续的资源，只要告诉手机<strong>从哪一块起、连续拿几块</strong>就够了。</p>
+        <p>本例采用频域资源指派（FDRA）类型 1。它把这两个量合成一个资源指示值（RIV）。先拿小例子试一下它的第一种写法。</p>
+        <p>在 48 块的 BWP 内，起点可以从 0 数到 47。分配长度为 1 时，把起点直接写成 0～47。长度增加到 2 时，就把起点加上 48。这样一除以 48，余数仍然是起点，商告诉你长度比 1 多了几块。</p>
+        <div class="steps">1,112 = 48 × 23 + 8<br>余数 8 → 从虚拟资源块 VRB 8 开始<br>商 23 → 连续取 23 + 1 = 24 块<br>末块 → 8 + 24 − 1 = 31</div>
+        <p>先检查能否放下。8 + 24 = 32，没有超过 48，长度也符合第一种写法。现在按<a href="../lesson-06/">第 06 课</a>的顺序读图 3。先看虚拟块怎样落到物理块，再看哪一步加了 24。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一段资源的三组块号</strong><span>本例非交织</span></div>
           <ul class="channel-routes">
@@ -128,14 +152,23 @@
           </ul>
           <figcaption><span>图 3</span> 区间端点均包含在分配内。RIV 的解码基于 48 RB 的 BWP 宽度，公共坐标转换使用 BWP 起始 CRB 24。</figcaption>
         </figure>
-
-        <p>长区间用另一分支，<strong>RIV = N × (N − M + 1) + (N − 1 − B)</strong>。例如保持 B = 8，改为 M = 32，得到 <strong>48 × 17 + 39 = 855</strong>。若把 855 当成第一分支，商 17、余数 39 会给出 M = 18、B = 39，超过 48 块边界。较长分支则还原为 B = 8、M = 32，选择 VRB 8～39。若要可靠解码，两个分支的候选都要按适用条件和范围检查。</p>
-        <p>RIV 只说明连续的虚拟区间。若采用适用的交织映射，实际 PRB 的位置由映射规则决定，连续的 VRB 不一定形成连续的物理频段。</p>
+        <p>本例采用非交织映射，VRB 8～31 对应物理资源块 PRB 8～31。因为 BWP 从 CRB 24 起，两个端点分别加 24，就得到<strong>CRB 32～55</strong>。</p>
+        <p>这里有两个 24。一个是本次分配的块数，另一个是 BWP 的起始编号。如果只把 BWP 起点移到 CRB 48，分配仍有 24 块，公共编号却变成了 56～79。</p>
+        <details class="derive"><summary>为什么 855 反而能分到更多块？复算长区间</summary>
+        <p>想象从第 47 块开始连续拿两块。第二块已经越界。所以每种长度虽然留出了 48 个起点编号，其中有一些永远用不上。协议利用这些空位表示长区间。</p>
+        <p>设宽度为 N，起点为 B，块数为 M。若 M − 1 ≤ ⌊N / 2⌋，用 RIV = N × (M − 1) + B。否则用 N × (N − M + 1) + (N − 1 − B)。</p>
+        <p>855 = 48 × 17 + 39。按第一种写法，从 39 开始取 18 块，39 + 18 = 57，放不下。</p>
+        <p>换第二种写法。起点 B = 47 − 39 = 8，长度 M = 49 − 17 = 32。此时 31 大于 24，且 8 + 32 ≤ 48，两个检查都通过。选中 VRB 8～39。</p>
+        <p>所以不能用 RIV 的大小比较分配多少。采用交织映射时，还得单独求出实际 PRB，连续的虚拟块可能散落在不同频率上。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>类型 0 按组选择，把两条坐标合成矩形</h2>
-        <p>下行频域类型 0 用位图选择<strong>资源块组（Resource Block Group，RBG）</strong>。同一组的 VRB 一起被选择。在本例的 48 RB BWP 中，选 RBG 配置 1，名义组大小为 <strong>4 个块</strong>。BWP 起始 CRB 24 正好对齐 4 块的分组边界，48 个块分成 12 组。若起点或终点不对齐，首组或末组可能比名义组更短。</p>
-        <p>从最高有效位到最低有效位依次对应 RBG 0 到 RBG 11。位图 <strong>001111110000</strong> 选择 RBG 2～7，恰好选中 VRB 8～31。选择其他组合可以得到不连续的分配，例如只选 RBG 1、7 会得到 VRB 4～7 与 28～31。类型 0 的自由度是「选哪些组」，类型 1 的自由度是「从哪里起、连续多长」。</p>
+        <h2 id="example-heading"><span>4</span>中间有一段已经分给别人，怎么办？</h2>
+        <p>假设现在只想用 VRB 4～7 和 28～31。若从 4 一直分到 31，中间别人正在用的块也会被选中。一个连续区间没法表达这个需求。</p>
+        <p>换用频域类型 0。基站把块分成资源块组（RBG），每组给一个开关。1 表示选中，0 表示跳过。本例每组 4 块，共 12 组，从左往右依次是第 0～11 组。</p>
+        <div class="steps">第 1 组 → VRB 4～7<br>第 7 组 → VRB 28～31<br>只开这两组 → 010000010000</div>
+        <p>再回到原来的连续分配。打开第 2～7 组，位图就是 001111110000。六组各四块，恰好又是 VRB 8～31。这里比较两种表达方法，同一次分配只用其中一种。</p>
+        <p>看图 4，先沿纵轴找到这六组。接着横向数有颜色的列，比较两幅图。变化的是哪一个方向？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>把时间和频率放进同一个时隙</strong><span>时隙 101 · 48 RB BWP</span></div>
           <div class="pdsch-grid-body allocation-panel">
@@ -181,8 +214,13 @@
         <p class="allocation-legend grid-legend"><span><b>●</b> 本次分配</span><span>· 分配之外</span></p>
           <figcaption><span>图 4</span> 每行横跨该频域范围内的 4 个 VRB，纵轴低频在下。两张图都选 VRB 8～31，颜色范围的差别来自时域选行。</figcaption>
         </figure>
-
-        <p>两种时域选择保持相同的 24 个频域块。每个块含 12 个子载波，所以分配矩形从 <strong>4,032 RE</strong>（24 × 12 × 14）缩到 <strong>1,152 RE</strong>（24 × 12 × 4）。参考信号及其他避让位置还要另行扣除。<a href="../lesson-18/">第 18 课</a>沿用候选 0 的整时隙分配，继续计算实际的数据 RE、编码比特和传输块大小。</p>
+        <p>频率宽度都是 24 块，每块 12 条子载波，所以每一列有 288 个资源元素（RE）。把时间从 14 列缩到 4 列，就少了 10 列。</p>
+        <div class="steps">整时隙　288 × 14 = 4,032 RE<br>短分配　288 × 4 = 1,152 RE<br>相差　　288 × 10 = 2,880 RE</div>
+        <p><strong>现在能圈出手机该去哪里收了。</strong>其中还要留位置给参考信号等，所以不能把 4,032 直接当成数据 RE 数。<a href="../lesson-18/">第 18 课</a>会沿用这个矩形计算实际可用的位置。</p>
+        <details class="derive"><summary>为什么有的首组和末组不足四块？</summary>
+        <p>这里 48 RB 的 BWP 采用 RBG 配置 1，名义组大小为 4。起点 24 能被 4 整除，末端也恰好对齐。若改从 CRB 25 开始，第一组只能用 25～27，末组只有 72。此时总共 13 组，位图也得重新读。</p>
+        </details>
+        <p>接下来把图 4 放大到一列。288 条子载波同时发射，天线收到的是叠加后的波形。<a href="../lesson-09/">第 09 课</a>先只开其中两条，看看手机怎样把它们分开。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
