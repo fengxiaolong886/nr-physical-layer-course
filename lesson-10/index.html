@@ -4,9 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="用同一个 I/Q 坐标系看清比特怎样映射、接收机怎样判决，以及高阶调制多出来的容量。">
+  <meta name="description" content="同一格资源，怎样从传 2 比特变成传 8 比特？先发一次 0010，再把接收点往左挪一点，看看手机会判错哪一位。">
   <title>第 10 课 · QPSK、16QAM、64QAM、256QAM 调制</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +29,7 @@
       <header class="lesson-header">
         <p class="lesson-context">无线波形与调制</p>
         <h1 class="compact-title">从 QPSK 到 256QAM<br class="narrow-break">读懂调制星座</h1>
-        <p class="dek">用同一个 I/Q 坐标系看清比特怎样映射、接收机怎样判决，以及高阶调制多出来的容量。</p>
+        <p class="dek">同一格资源，怎样从传 2 比特变成传 8 比特？先发一次 0010，再把接收点往左挪一点，看看手机会判错哪一位。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -78,14 +85,18 @@
         <a href="#example"><span>4</span>容量与代价</a>
       </nav>
       <div class="pdsch-intro">
-        <p>一格数据资源只能放一个调制符号，为什么用 QPSK 时放 2 比特，换成 256QAM 就能放 8 比特？本课从四个星座点开始，把比特映射、功率归一化、接收判决和资源容量串起来。</p>
-<p><a href="../lesson-09/">第 09 课</a>中的 X[k] 是子载波上的复数输入。本课解释编码后的比特怎样变成这种复数，以及接收机遇到噪声时怎样从复数观测反推比特。</p>
+        <p><a href="../lesson-09/">上一课</a>我们给频点填入 1，画成一根向右的箭头。假如发射机每次都填 1，哪怕手机每次都能准确恢复它，也传不了新的消息。因为无论想说什么，手机看到的结果都一样。</p>
+        <p>现在允许箭头朝右或朝左。双方约好，右代表 0，左代表 1。手机每认出一次方向，就能读出一个比特。想在同一次选择里传两个比特，需要几根候选箭头？</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>星座点是一个复数，比特组是它的标签</h2>
-        <p>一个调制符号可写成 <strong>I + jQ</strong>。<strong>同相分量（In-phase，I）</strong>是横坐标，<strong>正交分量（Quadrature，Q）</strong>是纵坐标。发射端把固定长度的一组比特查表或按规则变成一个复数点，再把它交给后续的物理资源映射。星座图显示的是所有可能的复数值。</p>
-        <p><strong>正交相移键控（Quadrature Phase Shift Keying，QPSK）</strong>有 4 个星座点，因此可以用 2 个比特选出其中一个。按 NR 映射，本课把一组内的两个输入写为 b₀、b₁。b₀ 控制 I 分量的正负，b₁ 控制 Q 分量的正负。位值 0 给正号，1 给负号。归一化后，两轴取值都是 <strong>±1 / √2</strong>。</p>
+        <h2 id="context-heading"><span>1</span>一根箭头怎样表示两个比特？</h2>
+        <p>两位比特有 00、01、10、11 四种组合，所以要有四个能区分的位置。画一横一竖两条轴，让箭头从原点出发，指向四个象限各自的中心方向。只画箭头的尖端，就得到四个点。</p>
+        <p>所有可选的点画在一起，就是<strong>星座图</strong>。发射端根据一组比特选一个点，这个点代表的复数就是一个<strong>调制符号</strong>。一次只发选中的那一个。</p>
+        <p>给两条轴起名字。横坐标叫同相分量 I，纵坐标叫正交分量 Q。写成 I + jQ，就能把这两个坐标一起交给上一课的 IFFT。改变坐标，箭头的长度或方向也会跟着变。</p>
+        <p>NR 的正交相移键控（QPSK）这样分配四个标签。第一位 b₀ 管左右，第二位 b₁ 管上下。0 取正，1 取负。</p>
+        <div class="steps">试着发 01<br>第一位为 0 → I 为正，向右<br>第二位为 1 → Q 为负，向下<br>合起来 ↘　落在右下方</div>
+        <p>在图 1 里找到 01。先只把第一位改成 1，看看点会移到哪里。再看四个点到原点的距离，哪一个更远？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>用 QPSK 把一对比特变成复数</strong><span>先定 I，再定 Q</span></div>
           <ol class="signal-timeline course-flow">
@@ -96,12 +107,17 @@
           </ol>
           <figcaption><span>图 1</span> 箭头表示输入比特到星座点的映射。相邻象限之间只需要改变一个坐标的符号。</figcaption>
         </figure>
-
-        <p><strong>调制阶数 Q<sub>m</sub></strong>在 NR 语境中表示每个调制符号对应的比特数。一组 Q<sub>m</sub> 位可表示 <strong>2<sup>Qₘ</sup></strong> 种取值。因而 QPSK、16QAM、64QAM、256QAM 的 Q<sub>m</sub> 分别是 <strong>2、4、6、8</strong>。这里的「每个符号」指星座图上的调制符号。一个 OFDM 符号时间可以在许多不同子载波上承载多个这样的值。</p>
+        <p>01 变成 11，点水平移到左下方。四个点其实一样远。坐标都取 ±1 时，箭头长度是 √(1² + 1²) = √2。把两轴都除以 √2，长度就统一为 1，所以 01 写成 (1 − j) / √2。</p>
+        <p><strong>一个 OFDM 符号只能传两比特吗？</strong>回到第 08 课的那一列。OFDM 符号描述一段时间，调制符号描述一个复数。假如这一列有 12 个可用数据格，单层 QPSK 就能同时放 12 个点，共 24 个编码比特。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>同样的平均能量，星座点为什么越排越密</h2>
-        <p><strong>正交幅度调制（Quadrature Amplitude Modulation，QAM）</strong>通过选择 I、Q 两轴的电平来组成点。16QAM 每个轴有 4 档，64QAM 有 8 档，256QAM 有 16 档。原始电平以奇整数排列，实际映射再按各自的归一化因子缩放。</p>
+        <h2 id="first-path-heading"><span>2</span>再加两位，为什么接收更容易出错？</h2>
+        <p>还用刚才的四个象限。现在每个方向上再分远近。向右可以走 1 格或 3 格，向左同理。上下也这样选。每条轴变成四档，合起来就有 4 × 4 = 16 个落点。</p>
+        <p>在原来决定左右和上下的两位之外，各加一位决定横向、纵向走多远。这样一次就能传四位。这种同时利用两轴电平选点的方式叫正交幅度调制（QAM），16 个点就是 16QAM。</p>
+        <p>沿用这个思路，每多放一位比特，候选数就得翻倍。NR 用 Q<sub>m</sub> 表示一个调制符号承载的比特数，候选数等于 2 的 Q<sub>m</sub> 次方。</p>
+        <div class="steps">QPSK　　 2 × 2 = 4 点，2 位<br>16QAM　 4 × 4 = 16 点，4 位<br>64QAM　 8 × 8 = 64 点，6 位<br>256QAM　16 × 16 = 256 点，8 位</div>
+        <p>但有个容易忽略的条件。如果每多加一圈点就往外扩，箭头会越来越长，平均发送能量也会增加。为了只比较调制方式，我们把各套星座缩放到相同的平均符号能量。</p>
+        <p>看图 2 时，挑相邻的两个点，想象接收点往旁边漂了同样一小段。在哪幅图里，它最先越过两个点的中线？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一坐标尺度上的四种星座</strong><span>横轴 I，纵轴 Q</span></div>
         <div class="constellation-set">
@@ -132,15 +148,24 @@
         </div>
           <figcaption><span>图 2</span> 四图都将等概率符号的平均能量归一化为 1。点数增多时，相邻点之间的最小距离逐渐缩小。</figcaption>
         </figure>
-
-        <p>用 <strong>16QAM</strong> 复算一次。每个轴原始电平为 −3、−1、+1、+3，等概率时单轴平均平方值为 <strong>(9 + 1 + 1 + 9) / 4 = 5</strong>。复数符号的能量是 I² + Q²，合计平均为 10。把坐标除以 <strong>√10</strong> 后，平均符号能量成为 1。同理，64QAM 与 256QAM 分别除以 <strong>√42</strong> 与 <strong>√170</strong>。</p>
-        <p>四种星座在归一化以前，同一轴的相邻电平都相差 2。归一化以后，最小点距分别为 <strong>2 / √2 ≈ 1.414</strong>、<strong>2 / √10 ≈ 0.632</strong>、<strong>2 / √42 ≈ 0.309</strong> 和 <strong>2 / √170 ≈ 0.153</strong>。只比较归一化前的坐标会漏掉这个差别。</p>
-        <p>NR 的映射把相邻电平安排为格雷标记。沿某个轴跨到相邻格点，理想情况下只改变该轴上的一个比特。这个安排减少了某些近邻判错所造成的比特错误数，接收置信度仍取决于收到的点离各候选点有多远。</p>
+        <p>256QAM 的邻居最近。即使平均能量一样，接收误差留给我们的余地也更小。这就是用同一格资源承载更多比特所付出的代价。</p>
+        <details class="derive"><summary>为什么 16QAM 要除以 √10？</summary>
+        <p>符号能量与箭头长度的平方对应，即 I² + Q²。16QAM 的原始电平是 −3、−1、+1、+3。四档等概率时，横轴平均贡献 (9 + 1 + 1 + 9) ÷ 4 = 5，纵轴也贡献 5。</p>
+        <p>两轴合计平均能量为 10。坐标缩小到原来的 1/√10，平方以后能量就缩小到 1/10。这样平均值正好为 1。内点 (1, 1) 的归一化能量只有 0.2，外角点 (3, 3) 却有 1.8。固定的是平均值。</p>
+        <p>同样计算，64QAM 每轴用 ±1、±3、±5、±7，平均平方为 21。256QAM 每轴一直排到 ±15，平均平方为 85。所以两轴合计分别是 42 和 170。</p>
+        </details>
+        <details class="derive"><summary>用同一个接收误差比较四套星座</summary>
+        <p>原始相邻电平都差 2。缩放后，QPSK、16QAM、64QAM、256QAM 的最小点距依次约为 1.414、0.632、0.309、0.153。判决中线离理想点只有上述距离的一半。</p>
+        <p>假设发出的点右边有邻居，均衡后只向右偏 0.10。对 64QAM，0.10 小于 0.309 的一半，还没越线。对 256QAM，0.10 已经超过 0.153 的一半，会落入邻点的区域。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>复算一次 16QAM 的发送和接收</h2>
-        <p>把 NR 的一组四位写成 <strong>b₀b₁b₂b₃</strong>。其中 <strong>b₀、b₂</strong> 分别决定 I 的符号和幅值，<strong>b₁、b₃</strong> 分别决定 Q 的符号和幅值。在本例的未归一化坐标中，符号位为 0、1 时分别取正、负。幅值位为 0、1 时幅值分别取 1、3。由此 <strong>0010 → (3 + j) / √10</strong>。</p>
-        <p>假定接收机已经做过信道均衡，对某个符号的观测为 <strong>r = (2.30 + 0.70j) / √10</strong>。为了手算，把观测与全部候选同时乘以 √10，得到 I′ = 2.30、Q′ = 0.70。这个共同缩放不改变最近点的比较结果。</p>
+        <h2 id="second-path-heading"><span>3</span>发送 0010，手机怎样把四位读回来？</h2>
+        <p>把四个输入依次记为 b₀、b₁、b₂、b₃。沿用 QPSK 的前两位决定正负，新增的后两位决定远近。幅值位 0 选 1，幅值位 1 选 3。</p>
+        <p>注意横轴用第一、第三位，纵轴用第二、第四位。拿 0010 试一遍。</p>
+        <div class="steps">横轴　b₀ = 0，b₂ = 1 → 正，远 → +3<br>纵轴　b₁ = 0，b₃ = 0 → 正，近 → +1<br>发送值　X = (3 + j) / √10</div>
+        <p>经过无线信道，手机做完 FFT 和均衡，得到的点还有点偏，落在 (2.30 + 0.70j) / √10。把接收点和所有候选点一起乘回 √10，横纵坐标就能直接和 ±1、±3 比较。所有距离都按同一个比例放大，最近邻不会变。</p>
+        <p>在图 3 找到菱形。先沿水平方向看，它在 +1 和 +3 之间。假如你来画一条线，让线上每一点到这两列一样远，应该画在哪里？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>看清 16QAM 的判决边界</strong><span>坐标乘回 √10</span></div>
         <div class="decision-wrap">
@@ -153,13 +178,19 @@
         </div>
           <figcaption><span>图 3</span> 虚线位于两条相邻电平的中点，菱形是均衡后的观测，带外环的星座点是最近候选 0010。标签都按 b₀b₁b₂b₃ 顺序写。</figcaption>
         </figure>
-
-        <p>最邻近的 I′ 电平为 <strong>+3</strong>，因为 2.30 位于 +1 与 +3 的中点 +2 右侧。最邻近的 Q′ 电平为 <strong>+1</strong>。在等先验且噪声各向同性的简化模型下，这给出最近点的<strong>硬判决</strong>，即 b₀b₁b₂b₃ = <strong>0010</strong>。</p>
-        <p>实际数据接收通常还要输出<strong>软信息</strong>。例如当前 I′ = 2.30，离内外电平的分界线 +2 只有 0.30。在同一噪声条件下，幅值位的置信度通常低于观测落在 +3 附近时。接收机可以比较 bit = 0 和 bit = 1 两组星座点的似然，生成对数似然比（Log-Likelihood Ratio，LLR），交给信道译码器。LLR 的符号表示偏向 0 或 1，绝对值体现判决把握。这里采用 ln(P(0|r) / P(1|r)) 的符号约定。</p>
+        <p>分界线在 +2。横坐标 2.30 到 +3 差 0.70，到 +1 差 1.30，所以选 +3。纵坐标 0.70 最靠近 +1。把 (3, 1) 的符号位和幅值位按原顺序放回去，得到<strong>0010</strong>。</p>
+        <p>现在只把横坐标向左移 0.40，变成 1.90。它越过了 +2，最近点变成 (1, 1)，读成 0000。方向仍然向右，只是从远变近，所以仅第三位 b₂ 翻转。</p>
+        <p>这就是格雷标记的好处。图上水平或竖直相邻的点只差一位。若噪声只把观测推到这样的邻点，一个符号判错只带来一位比特错误。跨过多条边界就未必了。</p>
+        <details class="derive"><summary>同样读成 0010，为什么译码器还想知道离线多远？</summary>
+        <p>假设横坐标分别为 2.01 和 2.99，纵坐标不变。按最近点选，两次都判成 +3。这种直接给出 0 或 1 的方式叫硬判决。这里假设各点等可能，噪声是两轴等方差、相互独立的高斯噪声。</p>
+        <p>第一次离边界只有 0.01，对第三位把握很小。但它离决定正负的零线还很远，对第一位就更有把握。这些区别可以一起交给译码器，让它结合其他比特的证据做判断，这叫软信息。</p>
+        <p>具体可以把某一位为 0 的候选点分成一组，为 1 的分成另一组，比较两组对观测 r 的支持程度。采用对数似然比（LLR）约定 ln[P(0|r) / P(1|r)] 时，正值偏向 0，负值偏向 1，越接近零越拿不准。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>高阶调制改变的容量与代价</h2>
-        <p>假设单层传输实际有 <strong>300 个数据资源元素（Resource Element，RE）</strong>，每个数据 RE 放一个调制符号。把实际数据 RE 数乘以 Q<sub>m</sub>，就得到本次可映射的编码比特数。</p>
+        <h2 id="example-heading"><span>4</span>换成 256QAM，下载就能快四倍吗？</h2>
+        <p>回到第 08 课圈出的资源。先扣掉参考信号和其他不能放数据的位置。为了方便心算，另取一个单层例子，假设总共剩 300 个数据资源元素（RE）。</p>
+        <p>每个数据 RE 只选一个点。QPSK 每点代表两位，一共能映射 600 个编码比特。换成 256QAM，仍然只发 300 个点。先自己乘一遍，再对照图 4。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同样 300 个数据 RE 的容量</strong><span>单层 · 固定实际数据 RE</span></div>
           <ol class="signal-timeline course-flow">
@@ -170,9 +201,10 @@
           </ol>
           <figcaption><span>图 4</span> 计算的是调制映射输入的编码比特数。这组资源数已排除参考信号等开销。</figcaption>
         </figure>
-
-        <p>在相同的平均符号能量和噪声条件下，近邻点越密，观测越容易跨过判决边界。相位误差、信道估计误差等失真也可能让点偏离理想位置。系统通常要结合信道质量、终端能力、配置和目标误块率选择合适的调制与编码方案（Modulation and Coding Scheme，MCS）。</p>
-        <p>同样 300 个数据 RE，256QAM 的编码比特容量是 QPSK 的 4 倍。这个比例没有直接给出传输块大小或净吞吐量。目标编码率、资源条件、规范的块长选择和重传结果都会影响可以交付的用户数据。<a href="../lesson-18/">第 18 课</a>把调制容量和传输块大小放到同一次实际算例中对比。</p>
+        <p>300 × 8 = 2,400。四倍这个结果成立，前提是比较<strong>相同数据 RE 数、相同层数下能放进去的编码比特数</strong>。</p>
+        <p>想想刚才落在边界附近的 2.01。为了在有些位拿不准时也能恢复原始信息，发送端会加入用于纠错的冗余。于是这 2,400 个位置里有一部分要承担纠错任务。若整块仍没能正确译出，还可能占用后续资源重传。</p>
+        <p>所以基站要结合信道质量、终端能力和目标误块率，一起选择调制方式和编码率，这个组合叫调制与编码方案（MCS）。<a href="../lesson-18/">第 18 课</a>会具体算有多少信息比特能装进一个传输块。</p>
+        <p>把三课连起来看。第 08 课找到了资源位置，这一课把比特变成复数，第 09 课再把一列复数变成时域波形。<a href="../lesson-11/">下一课</a>把视角移到上行，看看在映射到子载波之前多做一次变换，发射波形会有什么不同。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
