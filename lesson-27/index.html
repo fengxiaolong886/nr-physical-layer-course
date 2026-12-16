@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="两副接收天线同时听到两层数据，为什么有时能分开，有时连第二层都看不清？">
+  <meta name="description" content="两根接收天线听到两路信号，为什么还可能分不开两层数据？只改一个信道系数，看第二条观测还剩多少用处。">
   <title>第 27 课 · MIMO、Antenna Port、Layer、Rank 与 Precoding</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
         <h1 class="long-title">MIMO、Antenna Port、<br>Layer、Rank 与 Precoding</h1>
-        <p class="dek">两副接收天线同时听到两层数据，为什么有时能分开，有时连第二层都看不清？</p>
+        <p class="dek">两根接收天线听到两路信号，为什么还可能分不开两层数据？只改一个信道系数，看第二条观测还剩多少用处。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -73,18 +86,18 @@
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
         <a href="#context"><span>1</span>层与端口</a>
-        <a href="#first-path"><span>2</span>分离两层</a>
-        <a href="#second-path"><span>3</span>预编码</a>
-        <a href="#example"><span>4</span>层数选择</a>
+        <a href="#first-path"><span>2</span>秩与可分离性</a>
+        <a href="#second-path"><span>3</span>空间预编码</a>
+        <a href="#example"><span>4</span>层数与容量</a>
       </nav>
       <div class="pdsch-intro">
-        <p>在<a href="../lesson-25/">第 25 课</a>，接收机利用 DMRS 估出一个复数增益，便能对一层数据做均衡。现在让基站在同一个子载波、同一个 OFDM 符号上，向同一部终端同时发送两个不同的调制符号。两个信号在空中相加，终端凭什么把它们分开？</p>
-<p><strong>多输入多输出（Multiple-Input Multiple-Output，MIMO）</strong>利用多个发射和接收维度传送信号。先看一个单用户下行例子。我们固定时频位置，逐步改变两条接收支路看到的信号组合，观察第二条支路究竟提供了多少新信息。</p>
+        <p>在人多的地方，两支麦克风若录到完全相同的混合声音，复制第二份录音并不会自动分离两个说话人。无线接收机也需要两条有差别的观测。</p>
+        <p>多输入多输出（MIMO）利用多个发射和接收通道。本课只看同一时频位置上，两层复数符号经过不同空间路径叠加以后，手机手里到底多了什么信息。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>从一个数据 RE 数清层、端口和天线</h2>
-        <p>回到<a href="../lesson-12/">第 12 课</a>的层映射。假设一个码字经调制后依次得到 d₀、d₁、d₂、d₃。采用两层时，偶数序号去层 0，奇数序号去层 1。在第一个数据位置，两层分别取出 d₀ 和 d₁。下一个位置才轮到 d₂、d₃。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">八个发射单元就有八层吗？<small>空间层、天线端口与发射单元</small></b></h2>
+        <p>回到<a href="../lesson-12/">第 12 课</a>的四个星座点。把 d₀ 和 d₁ 放在位置 A，d₂ 和 d₃ 放在位置 B。图 1 先横着读一层，再竖着读位置 A。手机在 A 上究竟要分出几个未知量？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一份码字怎样铺到两个位置</strong><span>按层横向读</span></div>
           <ul class="channel-routes">
@@ -94,9 +107,8 @@
           </ul>
           <figcaption><span>图 1</span> 每列对应同一时频坐标上的两层符号。两层都来自这个码字，接收后还需按原顺序交织回来。</figcaption>
         </figure>
-
-        <p><strong>空间层（Layer）</strong>是一条调制符号流。<strong>天线端口（Antenna Port）</strong>让接收端知道能用哪组参考符号推断这一流所经历的信道。本例使用 PDSCH 的两个 DMRS 端口 1000、1001，分别对应两个层。在每条接收支路上，终端都要估出这两个端口的有效响应。</p>
-        <p>发射端还可能有很多物理天线单元。一个端口的信号可经过多个单元发出，同一个单元也可以发送多个层的加权和。终端看到端口 1001，无法据此确定机柜里用的是哪条射频链，更无法据此推算阵列有多少单元。</p>
+        <p>A 上需要恢复两个数，分别来自两条空间层。再看基站侧。一个层的信号可以乘上不同权重，由许多天线单元一起发出。同一批单元也能参与另一层的发送。</p>
+        <p>手机利用不同 DMRS 端口上的已知参考信号，估计这两路数据各自的有效响应。图 2 把一笔下行写成四种计数。哪一行描述物理硬件，哪一行描述并行数据流？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一笔下行的四种计数</strong><span>单用户示例</span></div>
           <div class="pdsch-grid-body">
@@ -112,12 +124,11 @@
           </div>
           <figcaption><span>图 2</span> 发射单元数是本例的硬件假设。更换阵列后，前三项仍可能保持不变。</figcaption>
         </figure>
-
-        <p><a href="../lesson-13/">第 13 课</a>已经说明，一份码字可以映射到多个层。这里再多问一步。两端口的参考序列能够分开，是否就意味着两层数据也能分开？</p>
+        <p>八个单元参与发射，两个 DMRS 端口提供两个可估计的响应，一个码字拆成两层。即使两个响应都估得很准，手机仍然可能分不开数据。原因要从这两个响应之间的关系找。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>两条观测何时能解出两层</h2>
-        <p>固定位置 A，把两个未知的层符号记为 s₀、s₁。终端有两条接收支路，分别观测到 y₀、y₁。把噪声暂时拿掉，假设接收机已通过 DMRS 得到以下有效信道。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">怎么判断第二条观测有用？<small>矩阵秩与求逆时的噪声放大</small></b></h2>
+        <p>把两层的未知值记作 s₀、s₁。为便于手算，先让它们取 1 和 −1，并忽略噪声。图 3 每行对应一条接收支路。沿第一行，把两个增益分别乘上两个符号，再相加。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两层在两条接收支路上的增益</strong><span>行是接收支路</span></div>
           <div class="pdsch-grid-body">
@@ -131,10 +142,9 @@
           </div>
           <figcaption><span>图 3</span> 每一列是一个层经空间加权后到达两条支路的响应。为便于手算，这里只取实数。</figcaption>
         </figure>
-
-        <p>按行相乘再相加，得到 <strong>y₀ = s₀ + s₁</strong>，<strong>y₁ = s₀ − s₁</strong>。用 +1 和 −1 作为两个符号的实部分量，忽略公共归一化因子，观测就是 0 和 2。第一条支路上两层恰好抵消，第二条支路却把差值保留下来了。</p>
-        <p>两式相加除以 2，恢复 s₀ = 1。两式相减除以 2，恢复 s₁ = −1。对实际复数信号，幅度和相位一起进入矩阵运算。这里用实数，是为了让每一步都能口算。</p>
-        <p><strong>秩（Rank）</strong>是矩阵中能选出的线性无关列的最大数目，也等于线性无关行的最大数目。图 3 的两列分别为 (1, 1) 和 (1, −1)，两列互不成比例，秩为 2。现在只改变右下角的增益，把它记作 b，第二条观测就变为 y₁ = s₀ + b × s₁。</p>
+        <div class="steps">接收 0　y₀ = s₀ + s₁ = 0<br>接收 1　y₁ = s₀ − s₁ = 2</div>
+        <p>第一根天线看到零，第二根却看到 2。把两行相加再除以 2 就找回 s₀，相减再除以 2 就找回 s₁。两条观测提供了两条独立关系。</p>
+        <p>现在把第二行最后的 −1 换成 b，即 y₁ = s₀ + b × s₁。相减后 y₁ − y₀ = (b − 1) × s₁。图 4 从最后一行往上看，先问 b = 1 时还能不能做除法。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>只改变一个信道系数</strong><span>发送值固定为 1、−1</span></div>
           <div class="pdsch-grid-body">
@@ -149,14 +159,19 @@
           </div>
           <figcaption><span>图 4</span> 第一条观测始终为 0。最后一列是无噪声下第二条支路相对第一条支路多看到的差值。</figcaption>
         </figure>
-
-        <p>当 b = 1，两条支路都只看到 s₀ + s₁。发送 (1, −1) 或 (−1, 1) 的观测完全一样。即使把两个端口的增益都测得很准，也没有第二条独立方程可用。参考信号能帮助测清信道，却无法使两列自动独立。</p>
-        <p>当 b = 0.9，代数上还能解。把两式相减就有 <strong>s₁ = (y₁ − y₀) / (b − 1)</strong>。若第二条支路多出 0.02 的误差，差值从 0.1 变为 0.12，恢复结果变为 <strong>−1.2</strong>。同样的误差在 b = −1 时只会把结果从 −1 推到 −1.01。</p>
+        <p>b = 1 时，两行完全相同，分母为零。两层在两根天线上留下的响应也完全相同。矩阵里线性独立的列最多只有一列，称为秩（Rank）为 1。这里最多能直接区分一个独立方向。</p>
+        <p>b = 0.9 时，矩阵的秩回到 2。理想差值为 0.1，除以 −0.1 得 −1。若受噪声影响只量到 0.08，结果就成了 −0.8。差值只偏 0.02，估计却偏了 0.2。</p>
+        <p>因此，秩告诉我们理想条件下有几个独立方向。两个方向太接近时，即便代数上可逆，直接求逆仍然容易把噪声放大。</p>
+        <details class="derive"><summary>怎样判断第二个方向是不是太弱？</summary>
         <p>这就是直接求逆的噪声放大问题。两列越接近成比例，分离时越依赖一个很小的差量。工程上可看信道的奇异值，它们表示沿不同正交空间方向的增益。第二个奇异值很小，即便矩阵仍为满秩，弱方向上的数据也可能很难可靠解调。</p>
+        <p>接收机也可以用考虑噪声的均衡方法，减少对微弱方向的强行放大。若第二个方向长期过弱，调度时还可以退回单层。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>预编码怎样改变有效信道</h2>
-        <p>把视角移回基站。<strong>预编码（Precoding）</strong>给每层配置一组复数权重，决定它在各发射支路上以怎样的幅度和相位出现。下面把发射实现简化为两条支路，便于写出权重。这里讨论空间加权，与<a href="../lesson-11/">第 11 课</a>的变换预编码分属不同处理环节。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">同一层怎样在接收点相长？<small>空间预编码与波束赋形</small></b></h2>
+        <p>先只发一层，取一个单位功率符号。把它分到两条发射支路，每条乘 1/√2，两条功率相加仍是 1。假设到手机的两条路径增益都是 1，则到达后幅度相加为 √2，接收功率是 2。</p>
+        <p>若第二条路径增益变成 −1，原来的权重会让两项抵消。把第二条支路的发射权重也换成负号，两个负号相乘，到达时又同向。这就是波束赋形如何让某个方向受益。两次发的始终只有一份独立符号。</p>
+        <p>看图 5，把基站能调整的权重 W 和空气传播决定的 H 分开。接收机从与数据对应的参考信号里，能直接观察到哪一部分？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从两层符号到两个接收值</strong><span>窄带线性模型</span></div>
           <ol class="signal-timeline course-flow">
@@ -167,16 +182,16 @@
           </ol>
           <figcaption><span>图 5</span> s、x、y 分别是层符号、发射支路信号和接收观测组成的向量。H 描述传播与收发支路，W 描述空间预编码。</figcaption>
         </figure>
-
-        <p>先只发一层，把同一个单位功率符号分别乘以 1/√2、1/√2 送上两支路。两支路功率各占一半。若某接收点的两个路径增益都是 1，同相叠加后幅度变成 √2，接收功率相对单支路发射提高约 <strong>3 dB</strong>。若第二个路径增益是 −1，原来的权重反而使信号抵消。</p>
-        <p>把第二个权重改为 −1/√2，就能让后一个接收点上的两项同相相加。这是<strong>波束赋形（Beamforming）</strong>在一个接收点上的效果。两种权重都只发送一个独立符号，方向增益改变了，层数仍为 1。</p>
+        <p>发射信号是 W 乘层符号向量 s。传播再乘 H，于是接收端看到的是 H W 对 s 的作用，外加噪声。<a href="../lesson-25/">第 25 课</a>讲的有效信道，在这里从一个复数扩展成矩阵 H W。</p>
+        <details class="derive"><summary>波束赋形与空间复用能同时用吗？</summary>
         <p>如果同时发送两层，可让第一层走同相权重，第二层走反相权重。设两层符号独立、平均功率各为 1，为了把总发射功率仍控制在 1，令 <strong>x₀ = (s₀ + s₁) / 2</strong>，<strong>x₁ = (s₀ − s₁) / 2</strong>。每条支路平均功率都是 1/2，每层分得总功率的一半。</p>
         <p>这就是<strong>空间复用（Spatial Multiplexing）</strong>与波束赋形可以同时发生的原因。每层都能有自己的方向权重，接收端还要能分离这些层。如果传播矩阵 H 只有一维，乘上 W 也无法让 H W 的秩超过 1。调整权重可以把功率送往更有用的方向，无法凭空增加传播维度。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>什么时候第二层值得发</h2>
-        <p>把<a href="../lesson-24/">第 24 课</a>的 24 PRB 用回来。每 PRB 占 12 个符号，只有一个单符号 DMRS 位置，配置类型 1，预留一个无数据 CDM 组。单层用端口 1000，双层用 1000 和 1001，两者共享组 0。假设相应分配均允许，无 PTRS 和其它预留。</p>
-        <p>每层可用 <strong>24 × (12 × 12 − 6) = 3,312</strong> 个数据位置。一个码字时，映射的编码比特预算 G 等于位置数乘层数再乘每个调制符号的比特数。这里先固定开销，隔离层数和调制两项因素。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">第二层一定让速率翻倍吗？<small>空间复用与调制阶数的取舍</small></b></h2>
+        <p>固定<a href="../lesson-24/">第 24 课</a>的 3,312 个数据位置。两层用<a href="../lesson-25/">第 25 课</a>同一个 CDM 组中的两个端口，保持预留开销不变。每层用 16QAM，每个点四位，多开一层究竟能增加多少？</p>
+        <p>图 6 先比第一、二行，再比第一、四行。后一次比较中，有哪个条件也变了？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一批数据位置能映射多少位</strong><span>一份码字</span></div>
           <div class="pdsch-grid-body">
@@ -192,10 +207,8 @@
           </div>
           <figcaption><span>图 6</span> 最后一列是编码位预算。比较实际业务容量还需看编码率、TBS、误块与重传。</figcaption>
         </figure>
-
-        <p>如果两个方向都很强，第二行能在相同的时频位置放入两倍编码位。若分功率和层间干扰迫使两层都退到 QPSK，第四行的预算已经和第一行相同。再考虑编码率和重传，单层可能更合适。</p>
-        <p>读现场记录时要分别核对三个数。<strong>信道矩阵的秩</strong>来自指定频点和时间上的响应。<strong>秩指示（Rank Indicator，RI）</strong>是终端在测量、码本和接收条件下建议的层数。<strong>实际传输层数</strong>由基站结合调度约束选择，终端按本次授权和配置确定。三者即使依次是 2、2、1，也可以完全合理。</p>
-        <p><a href="../lesson-26/">第 26 课</a>用 CSI-RS 比较下行资源，下一课将用两个 CSI-RS 端口评估空间方向。测量时用于比较的端口与解调本次 PDSCH 使用的 DMRS 端口各有用途，不能拿一个编号直接替换另一个。</p>
+        <p>同为 16QAM，编码容量从 3,312 × 4 = 13,248 翻到 26,496 位。若两层需要降到 QPSK 才能可靠接收，3,312 × 2 × 2 又回到 13,248 位。还要计入编码率和失败重传，才能比较有效交付。</p>
+        <p>读日志时分开看三个数。信道矩阵的秩描述独立方向，手机建议的层数反映当前接收条件，实际发送层数由基站选择。<a href="../lesson-28/">第 28 课</a>追踪这份建议怎样变成一次调度。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
