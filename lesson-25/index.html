@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="接收机还不知道数据，怎样先测出信道？在一张资源栅格里，跟着已知符号追踪一次估计和均衡。">
+  <meta name="description" content="手机不知道基站发了哪个星座点，怎么判断它偏了多少？先找一个双方都知道的点，再用它还原旁边的数据。">
   <title>第 25 课 · DMRS 与信道估计</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
         <h1>DMRS 与信道估计</h1>
-        <p class="dek">接收机还不知道数据，怎样先测出信道？在一张资源栅格里，跟着已知符号追踪一次估计和均衡。</p>
+        <p class="dek">手机不知道基站发了哪个星座点，怎么判断它偏了多少？先找一个双方都知道的点，再用它还原旁边的数据。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,34 +85,37 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>找参考点</a>
-        <a href="#first-path"><span>2</span>估计信道</a>
-        <a href="#second-path"><span>3</span>分辨端口</a>
-        <a href="#example"><span>4</span>计算开销</a>
+        <a href="#context"><span>1</span>参考位置</a>
+        <a href="#first-path"><span>2</span>估计与插值</a>
+        <a href="#second-path"><span>3</span>端口与 CDM</a>
+        <a href="#example"><span>4</span>资源开销</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-24/">第 24 课</a>算出一份 PDSCH 能放下 3,312 个数据 RE。现在让终端接收这份数据。它做完 FFT，在某个 RE 上读到一个复数。这个点偏离理想星座，是发送端选择了另一个符号，还是传播途中发生了旋转？</p>
-<p>单看一个未知数据点，两个原因混在一起。<strong>解调参考信号（Demodulation Reference Signal，DMRS，规范写作 DM-RS）</strong>给接收机一组已知的发送值。只要参考点与数据点的信道有足够的相关性，就有机会分开这两个因素。</p>
+        <p>假设接收到的箭头比预期短，还偏转了一个角度。你得先知道发射时它指向哪里，才能分清哪些变化来自数据，哪些来自无线信道。可数据点恰恰是手机正在猜的东西。</p>
+        <p>基站在数据附近安排一些手机能独立生成的已知点，叫解调参考信号（DMRS）。先用已知点估计信道，再把估计用到未知点上。<a href="../lesson-18/">第 18 课</a>的均衡就靠这一步。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>在资源栅格里找到观测点</h2>
-        <p>沿用<a href="../lesson-18/">第 18 课</a>的处理方向。终端从配置和调度获知资源范围、DMRS 端口、序列初始化所需的标识等信息，在本地生成对应的参考序列。发送端已经把这些复符号放在指定的 RE 上，接收端可以按相同的坐标取样。</p>
-        <p>取普通 CP、30 kHz 子载波间隔，PDSCH 占 24 PRB，起始符号 2，长度 12。时域映射类型 A，首个 DMRS 在时隙符号 2。频域采用配置类型 1，单层、端口 1000、一个无数据的码分复用（Code Division Multiplexing，CDM）组。每个 DMRS 位置只用一个 OFDM 符号。</p>
-        <p>先在<a href="../lesson-24/">第 24 课</a>的首个位置之外再加两个位置。对映射类型 A，查表用的持续长度从时隙起点数到分配结束，本例是 <strong>14</strong>。按 TS 38.211 表 7.4.1.1.2-3 的 pos2 列，得到符号 <strong>2、7、11</strong>。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">哪些格子可以当作参照？<small>DMRS 时频位置与映射类型</small></b></h2>
+        <p>回到<a href="../lesson-24/">第 24 课</a>。PDSCH 从时隙符号 2 开始，一直发到 13，共 12 列。先只看其中一个 PRB，子载波在块内从 0 到 11 编号。</p>
+        <p>之前只在符号 2 看一次信道。现在假设手机在运动，希望传输中途再看两次。采用映射类型 A、单符号 DMRS、附加位置 pos2，本例落在符号 2、7、11。</p>
+        <p>在图 1 里找到符号 7，沿这一列从下往上数 R。再看符号 9 上第 5 条子载波，那里有没有可以直接用于估计的已知点？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一个 PRB 内的三个参考位置</strong><span>时间向右，频率向上</span></div>
         <div class="pdsch-grid-body"><table class="pdsch-grid" aria-label="一个 PRB 内的三个参考位置"><thead><tr><th scope="col">k/l</th><th scope="col">2</th><th scope="col">3</th><th scope="col">4</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th><th scope="col">10</th><th scope="col">11</th><th scope="col">12</th><th scope="col">13</th></tr></thead><tbody><tr><th scope="row">11</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">10</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">9</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">8</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">7</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">6</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">5</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">4</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">3</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">2</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr><tr><th scope="row">1</th><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td><td>·</td></tr><tr><th scope="row">0</th><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td><td>·</td><td data-re="dmrs">R</td><td>·</td><td>·</td></tr></tbody></table></div>
           <figcaption><span>图 1</span> 行号 k 是 PRB 内子载波，列号 l 是时隙符号。R 表示参考 RE，圆点表示数据 RE。只画分配内的符号，暂不考虑其它占用。</figcaption>
         </figure>
-
-        <p>沿符号 7 所在列往上读，偶数子载波上有 6 个参考点，奇数子载波还能放数据。沿 k = 4 向右读，符号 7 和 11 之间的三个数据点都没有直接的信道观测。接收机要同时处理频率和时间两个方向上的空隙。</p>
-        <p><strong>映射类型 A/B</strong>影响时域位置的确定方式，<strong>DMRS 配置类型 1/2</strong>影响频域图样和端口组织。举例说，类型 1 的组 0 取 0、2、4、6、8、10，类型 2 的组 0 取 0、1、6、7。后者每组每 PRB 用 4 个 RE，按相邻两点成对分布。不能只看数字 1 或 2 就推断时间位置。</p>
+        <p>本例频域配置类型 1、端口 1000，只预留一个无数据的码分复用组。每个参考列的偶数子载波上共有 6 个 R。坐标 (5, 9) 是数据，得靠附近的观测来推断。</p>
+        <details class="derive"><summary>分配长 12，为什么查表时用 14？</summary>
+        <p>取普通 CP、30 kHz 子载波间隔，PDSCH 占 24 PRB，起始符号 2，长度 12。时域映射类型 A，首个 DMRS 在时隙符号 2。频域采用配置类型 1，单层、端口 1000、一个无数据的码分复用（Code Division Multiplexing，CDM）组。每个 DMRS 位置只用一个 OFDM 符号。</p>
+        <p>先在<a href="../lesson-24/">第 24 课</a>的首个位置之外再加两个位置。对映射类型 A，查表用的持续长度从时隙起点数到分配结束，本例是 <strong>14</strong>。按 TS 38.211 表 7.4.1.1.2-3 的 pos2 列，得到符号 <strong>2、7、11</strong>。</p>
+        <p>从时隙起点到编号 13 一共 14 个符号。这里按映射类型 A 的时间基准查表，不能把数据占用的列数直接当作查表长度。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>从一个已知复数恢复幅度与相位</h2>
-        <p>对单接收支路、单层，先假设 CP 足够长、同步良好，忽略子载波间干扰。按<a href="../lesson-09/">第 09 课</a>的频域模型，一个 RE 上有 <strong>y = h × x + n</strong>。x 是发送符号，h 是这一点的复信道增益，n 包含噪声和残余干扰。</p>
-        <p>在参考 RE 上，已知 x，最小二乘（Least Squares，LS）估计为 <strong>ĥ = y / x</strong>。等价做法是乘 x 的共轭，再除以它的模平方。下面把已知的功率缩放归一化，先不加噪声，j 为虚数单位。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">怎样用已知点校正数据？<small>最小二乘信道估计与时频插值</small></b></h2>
+        <p>先假设单层、单接收支路、同步正确、CP 足够，暂时忽略噪声。<a href="../lesson-09/">第 09 课</a>说过，在一个频点上，接收值 y 等于发送值 x 乘上复数信道增益 h。既然参考点的 x 已知，用 y 除以 x 就能求 h。</p>
+        <p>图 2 先读前两行。两边共同的 √2 可以约掉。把分子和分母都乘 1 − j，看看实部和虚部分别剩多少。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>跟踪一对参考点和数据点</strong><span>单层无噪声</span></div>
           <ol class="signal-timeline course-flow">
@@ -110,9 +126,10 @@
           </ol>
           <figcaption><span>图 2</span> 两点共享同一个有效信道。参考点用已知发送值求信道，数据点反过来用估计的信道求发送值。</figcaption>
         </figure>
-
-        <p>这个 h 的模约 0.894，相角约 26.6°。如果只校正功率，星座仍会转过 26.6°。实际接收机还要根据估计误差和噪声形成软信息，供解调和译码使用。深衰落时直接除以很小的 h 会放大噪声，接收机可用最小均方误差（Minimum Mean Square Error，MMSE）方法限制这种放大。</p>
-        <p>现在回到图 1 的符号 9。假设 k = 4 上，符号 7、11 的估计分别为 0.8 + 0.4j 和 0.6 + 0.2j。按复平面线性插值，符号 9 在中间，估计为 <strong>0.7 + 0.3j</strong>。再对 k = 6 做相同处理，就能用相邻两条子载波的结果估计 k = 5。</p>
+        <div class="steps">ĥ = (0.4 + 1.2j) ÷ (1 + j)<br>　 = (1.6 + 0.8j) ÷ 2<br>　 = 0.8 + 0.4j</div>
+        <p>这根箭头缩到原来的约 0.894 倍，逆时针转了约 26.6°。在单个非零参考点上，这个比值也是让预测误差平方最小的估计。有噪声时，它会带着误差。</p>
+        <p>假设邻近数据也经历这个信道。收到 (−1.2 + 0.4j)/√2，除以刚才的估计，得到 (−1 + j)/√2。按<a href="../lesson-10/">第 10 课</a>的 QPSK 映射，手机就能判断它更像 10。</p>
+        <p>若信道在变，直接拿最近一个点代表整片就太粗了。图 3 先固定子载波 4，从时间 7 和 11 补到 9，再换到子载波 6，最后沿频率补到 5。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>怎样补出一个数据点</strong><span>示例接收算法</span></div>
           <ul class="channel-routes">
@@ -122,14 +139,17 @@
           </ul>
           <figcaption><span>图 3</span> 先沿时间插值，再沿频率插值。括号内依次是子载波与时隙符号编号，两个方向都取中点。</figcaption>
         </figure>
-
+        <p>现在回到图 1 的符号 9。假设 k = 4 上，符号 7、11 的估计分别为 0.8 + 0.4j 和 0.6 + 0.2j。按复平面线性插值，符号 9 在中间，估计为 <strong>0.7 + 0.3j</strong>。再对 k = 6 做相同处理，就能用相邻两条子载波的结果估计 k = 5。</p>
+        <p>若另一侧在 (6, 9) 得到 0.5 + 0.1j，两边再取平均，目标就是 0.6 + 0.2j。这是线性插值的教学例子，前提是邻近位置变化平缓。</p>
+        <details class="derive"><summary>符号 13 的右边没有参考点怎么办？</summary>
         <p>符号 13 右边没有新的参考点，接收机只能利用已有观测做延用或预测。若相位变化很快，连两个参考点之间的直线近似也可能偏差很大。平滑更多样本能减小独立噪声的影响，但把响应差异很大的位置一起平均会抹掉真实变化。规范规定参考信号怎样发送，具体估计器由接收机实现。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>端口怎样决定估计对象</h2>
-        <p>考虑基站用两根天线发送同一层，权重为 w₁、w₂。到一根接收天线的传播响应为 h₁、h₂。只要数据和对应的参考信号经历相同的空间加权，接收端看到的就是 <strong>h有效 = h₁w₁ + h₂w₂</strong>。已知这个组合，便可做单层均衡。一次这样的观测无法单独还原两条物理路径。</p>
-        <p>天线端口（Antenna Port）表达的是信道可推断的关系。对同一个端口，接收机可以在适用范围内从参考符号推断数据符号所经历的信道。若预编码跨资源发生变化，跨边界插值前就要核对能否继续假定相同的预编码。</p>
-        <p>多个端口还可以共享参考点。以配置类型 1 的端口 1000 和 1001 为例，两者同属组 0。去掉公共参考序列并归一化后，在一对参考 RE 上，两个端口分别使用同号和异号的权重。假设各端口在这对 RE 内的响应近似不变。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">共用一组格子怎样分离？<small>有效信道与正交码分复用</small></b></h2>
+        <p>同一层经两根天线发出，接收机会听到两条路径的加权和。即使手机没移动，基站只要改变发射权重，合成结果也可能改变。DMRS 帮手机估计的就是数据所经历的这个<strong>有效信道</strong>。</p>
+        <p>现在增加一个端口。假设相邻两个参考位置上的信道近似不变。去掉共同的已知序列后，让端口 1000 在两个位置都取正号，端口 1001 在第二个位置改用负号。</p>
+        <p>图 4 先看最右侧的 1.0 和 0.6。若要去掉端口 1001 的贡献，该让两行相加还是相减？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两次观测怎样分开两个端口</strong><span>组 0 的一对 RE</span></div>
           <div class="pdsch-grid-body">
@@ -143,13 +163,16 @@
           </div>
           <figcaption><span>图 4</span> 用实数简化演算，复数响应同样可以相加和相减。两行对应同一符号中的两个参考点。</figcaption>
         </figure>
-
-        <p>两次观测相加除以 2 得 0.8，相减除以 2 得 0.2。若第二个参考点上第一个端口的响应已从 0.8 降到 0.6，第二次观测会变为 0.4。相减后估出的第二个端口变成 0.3，混入了第一个端口的变化。正交权重能否有效分离端口，也受信道变化制约。</p>
+        <div class="steps">相加再除以 2　(1.0 + 0.6)/2 = 0.8<br>相减再除以 2　(1.0 − 0.6)/2 = 0.2</div>
+        <p>两套符号规律让共用位置的两个端口仍然可分，这就是这里的码分复用（CDM）。如果两处信道差异太大，正负项不再正好抵消，另一个端口就会干扰估计。</p>
+        <details class="derive"><summary>端口数翻倍，预留格子也翻倍吗？</summary>
         <p>这个例子说明为什么计算开销时要查看<strong>无数据的 CDM 组数</strong>。同组增加端口可以复用位置。若还要为另一组留出位置，原本能放数据的 RE 才会进一步减少。下一节回到单层，把这两种资源变化分开计算。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>加密参考点要付出多少数据容量</h2>
-        <p>继续使用 24 PRB、每 PRB 12 × 12 = 144 个 RE，单层 QPSK，无其它占用。三行均为独立调度，假定端口指示允许相应的组数。每个无数据组在一个 DMRS 符号里占去 6 个 RE/PRB，G 表示当前能映射的编码比特数。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">参考点越密越好吗？<small>DMRS 密度与数据容量</small></b></h2>
+        <p>只考虑 DMRS 占用，保持 24 个 PRB、12 个符号、单层 QPSK 不变。每增一列、每块多预留 6 格，一共少 24 × 6 = 144 个数据点，折合 288 个编码比特。</p>
+        <p>看图 5 的第二行和第三行。一个方案沿时间增加观测，另一个方案在同一列里多留一组。它们各自能解决什么问题？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一分配的三种开销</strong><span>全带宽合计</span></div>
           <div class="pdsch-grid-body">
@@ -164,10 +187,9 @@
           </div>
           <figcaption><span>图 5</span> 首列为参考符号数乘无数据组数。预留列统计不能映射本次数据的 RE，其中可能有为其它端口留出的位置。</figcaption>
         </figure>
-
-        <p>第一行就是上一课的基线。第二行对应图 1，每 PRB 剩 144 − 3 × 6 = 126 个数据 RE，合计 <strong>3,024</strong> 个。多两次时间观测，少 288 个数据 RE，G 减少 <strong>576 位</strong>。第三行在同一个符号上预留两组，整列都不能承载本次数据，但时域观测仍只有一次。</p>
+        <p>从一个参考列变三个，G 从 6,624 降到 6,048 位，代价换来两次更新信道的机会。同一列预留两组时 G 是 6,336 位，可以按配置支持不同端口安排，却没有增加新的观测时刻。</p>
         <p>增加参考位置是否值得，取决于原来误差来自哪里。高速移动使时间相关性下降，附加位置能缩短预测距离。多径时延扩展大时，频率响应可能在很窄的区间内起伏，仅增加时间位置仍会留下频域插值误差。若信道变化很慢，新增观测带来的改善可能抵不过数据资源损失。</p>
-        <p>上表的 G 差额不能直接当作业务比特差额。新传输还要按<a href="../lesson-14/">第 14 课</a>的规则确定 TBS。换到<a href="../lesson-19/">第 19 课</a>的 PUSCH，终端发送 DMRS、基站估计上行有效信道，具体位置与序列须按上行配置和变换预编码状态确定。</p>
+        <p><a href="../lesson-26/">第 26 课</a>换三个问题。还没调度数据时怎样比较波束？基站如何主动测上行？已经做完均衡，星座还在转又怎么办？</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
