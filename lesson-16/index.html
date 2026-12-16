@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="一边用稀疏校验方程恢复码块，一边把信息放进更可靠的合成位置。从两组可手算的例子读懂 NR 的两类编码。">
+  <meta name="description" content="校验能发现错误，接收机又凭什么把错误改回来？从一个读不清的比特出发，试两种给数据增加约束的办法。">
   <title>第 16 课 · LDPC 与 Polar 编码原理</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1>LDPC 与 Polar<br class="narrow-break">编码原理</h1>
-        <p class="dek">一边用稀疏校验方程恢复码块，一边把信息放进更可靠的合成位置。从两组可手算的例子读懂 NR 的两类编码。</p>
+        <p class="dek">校验能发现错误，接收机又凭什么把错误改回来？从一个读不清的比特出发，试两种给数据增加约束的办法。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,22 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>稀疏校验</a>
-        <a href="#first-path"><span>2</span>NR LDPC</a>
-        <a href="#second-path"><span>3</span>信道极化</a>
-        <a href="#example"><span>4</span>使用位置</a>
+        <a href="#context"><span>1</span>LDPC 校验</a>
+        <a href="#first-path"><span>2</span>提升与打孔</a>
+        <a href="#second-path"><span>3</span>Polar 极化</a>
+        <a href="#example"><span>4</span>数据与控制</a>
       </nav>
       <div class="pdsch-intro">
-        <p>码块已经有 CRC，为什么还要再编码？CRC 可以检查结果，信道编码则在发送前加入可供译码利用的约束。接收端即使遇到个别位置不可靠，也能借助别的位置恢复信息。</p>
-<p>本课从<a href="../lesson-15/">第 15 课</a>的两个 LDPC 码块继续向下走，再用一个四位算例解释 Polar 编码。先把编码规则和接收端如何利用规则连起来，最后回到 NR 的共享数据与下行控制。</p>
+        <p><a href="../lesson-15/">第 15 课</a>里，接收机发现 CRC 没通过，知道这份数据还不能交付。假设现在有一个位置完全没收到，其他位置却很可靠。只要那些位置之间存在已知关系，我们就可能把缺失的值算出来。</p>
+        <p>先用擦除模型做实验。问号表示知道哪个位置缺失，剩余值都正确。真实无线接收机一般只有带置信度的观测，后面再把这个区别补上。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>LDPC 用一组稀疏方程约束编码比特</h2>
-        <p>低密度奇偶校验码（<strong>Low-Density Parity-Check Code，LDPC</strong>）用校验矩阵 <strong>H</strong> 描述比特之间的约束。每列对应一个编码位置，每行是一个异或方程。该行的 1 表示对应位置参与校验。编码器补上校验位，使整串满足 <strong>H·xᵀ = 0</strong>。运算按模 2 进行。</p>
-        <p>举一个五位的教学码。输入为 <strong>a、b、c</strong>，增加 <strong>p = a ⊕ b</strong> 和 <strong>q = b ⊕ c</strong>。固定 a、b、c = 1、0、1，得到 p = 1、q = 1。下面两行都要满足，参与的比特异或应为 0。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">丢掉的那一位能算回来吗？<small>LDPC 稀疏校验与迭代译码</small></b></h2>
+        <p>假设发送 a、b、c 三个比特，取值是 1、0、1。再补两位 p 和 q。p 记录 a 和 b 是否不同，q 记录 b 和 c 是否不同。用上节的异或写出来就是下面两行。</p>
+        <div class="steps">p = a ⊕ b = 1<br>q = b ⊕ c = 1</div>
+        <p>现在 b 不见了。已知 a 是 1，p 说两位不同，所以 b 必须是 0。另一边 c 也是 1，q 给出同样的判断。</p>
+        <p>图 1 把这两条关系画成矩阵。看 b 所在的那一列，它参加了几次检查？再看 a 所在的列。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>五个比特共享两条校验关系</strong><span>1 表示参与</span></div>
           <div class="pdsch-grid-body">
@@ -101,13 +116,17 @@
           </div>
           <figcaption><span>图 1</span> 两条校验都连到 b。若接收端缺少 b 的观测，可以用第一条方程恢复，再用第二条检查一致性。</figcaption>
         </figure>
-
-        <p>设 b 被擦除，其余位都正确。第一条给出 <strong>b = a ⊕ p = 0</strong>，第二条也给出 <strong>b = c ⊕ q = 0</strong>。这个例子展示了信息如何从已观测的位置传给未知位置。</p>
+        <p>大矩阵里，每条检查只连接少数位置，每个位置又能参加多条检查。矩阵里大部分是 0，这就是低密度奇偶校验码（LDPC）名称里「低密度」的来历。</p>
+        <p>若 p 自己也不可靠，就不能把第一条算出的结果当作定论。译码器会让不同检查交换带把握程度的判断，反复更新各位置的可信度。即使所有方程都满足，也可能解到了另一组合法值，所以仍要做 CRC。</p>
+        <details class="derive"><summary>矩阵形式与软信息怎样对应？</summary>
+        <p>低密度奇偶校验码（<strong>Low-Density Parity-Check Code，LDPC</strong>）用校验矩阵 <strong>H</strong> 描述比特之间的约束。每列对应一个编码位置，每行是一个异或方程。该行的 1 表示对应位置参与校验。编码器补上校验位，使整串满足 <strong>H·xᵀ = 0</strong>。运算按模 2 进行。</p>
         <p>在实际接收机里，每个位置通常有一个软信息值，例如对数似然比（<strong>Log-Likelihood Ratio，LLR</strong>）。常见的 LDPC 译码器在比特节点和校验节点之间迭代更新可信度。校验只连接少量位置，所以每次更新只用到有限的邻居。多个校验能间接传播信息，但校验满足只说明候选序列符合约束。接收端还需按<a href="../lesson-15/">第 15 课</a>的规则做 CRC 检查。消息传递属于接收端实现，规范定义的是可互通的编码结构。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>NR 用基图和提升尺寸构造 LDPC 码</h2>
-        <p>基图规定哪些组之间相连。提升尺寸（<strong>Lifting Size，Z<sub>c</sub></strong>）把基图的一格展开为 Z<sub>c</sub> × Z<sub>c</sub> 的小矩阵。空位置展开为全零块，有连接的位置展开为按规范偏移循环移位的单位矩阵。这样可以扩展校验矩阵，同时保持每行连接稀疏，硬件也可以按相同的小块结构组织运算。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">为什么编码后还要拿掉一些位？<small>基图提升、固定打孔与填充位</small></b></h2>
+        <p><a href="../lesson-15/">第 15 课</a>算出的 2,400 是编码输入位置数。怎样用一张不太大的连接图描述更大的编码器？把图中一个位置展开成一组位置，按规定的循环移位把各组连起来。每组的大小叫提升尺寸 Z<sub>c</sub>。</p>
+        <p>BG2 有 52 个列组，本例每组 240 个位置。图 2 从输入开始往下读，先算完整结构的长度，暂时不要扣填充位。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>提升与固定打孔</strong><span>沿用第 15 课的 BG2</span></div>
           <ol class="signal-timeline course-flow">
@@ -118,8 +137,8 @@
           </ol>
           <figcaption><span>图 2</span> 箭头顺序由上至下。完整校验结构包含固定打孔的位置。N 表示 LDPC 编码过程交给速率匹配的长度。</figcaption>
         </figure>
-
-        <p>系统位是编码字中对应原输入的位置。前两个列组的系统位参加校验方程，编码输出省去这些位置，这一步叫<strong>固定打孔（Puncturing）</strong>。译码时，这些位置没有直接信道观测，仍可利用校验关系估计原比特。填充位则有已知值，生成校验时按 0 处理，交给速率匹配时相应位置标为 NULL。把这两类位置区分开，才能给译码器正确的先验。</p>
+        <div class="steps">完整结构　52 × 240 = 12,480<br>前两组不直接输出　2 × 240 = 480<br>交给速率匹配　50 × 240 = 12,000</div>
+        <p>前两组仍然参加编码关系，接收机可以利用其他观测推断它们。省去这些位置的直接输出叫固定打孔。对比图 3 的两列，换成 BG1，变化的不仅是每组大小，还有组数。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两个算例的编码长度</strong><span>每码块计数</span></div>
           <div class="pdsch-grid-body">
@@ -138,13 +157,18 @@
           </div>
           <figcaption><span>图 3</span> 完整长度由基图列数乘 Zc 得到。固定打孔后，BG1 和 BG2 分别交给速率匹配 66Zc 和 50Zc 个位置。</figcaption>
         </figure>
-
-        <p>双码块算例中，两个 BG1 码块各有 <strong>13,728</strong> 个输出位置。这个数由基图和提升尺寸决定。每次实际要发多少编码比特，则由调度资源决定，由<a href="../lesson-17/">第 17 课</a>讲解的速率匹配处理。可以用<a href="../lesson-18/">第 18 课</a>对照完整路径。</p>
+        <p>大块分成两段，每段有 66 × 208 = 13,728 个输出位置。两段共 27,456 个。这里还包含标为 NULL 的填充位置，下一课选位时要跳过。</p>
+        <details class="derive"><summary>都没有收到，打孔位和填充位为何要分开？</summary>
+        <p>系统位是编码字中对应原输入的位置。前两个列组的系统位参加校验方程，编码输出省去这些位置，这一步叫<strong>固定打孔（Puncturing）</strong>。译码时，这些位置没有直接信道观测，仍可利用校验关系估计原比特。填充位则有已知值，生成校验时按 0 处理，交给速率匹配时相应位置标为 NULL。把这两类位置区分开，才能给译码器正确的先验。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>Polar 把信息放进更可靠的合成位置</h2>
-        <p>极化码（<strong>Polar Code</strong>）也用异或产生约束，但先通过递归变换构造一组可靠性不同的<strong>合成比特信道</strong>。它们是译码时能从一组接收观测中恢复各个输入位的能力，和时频资源上的具体 RE 无一一对应关系。</p>
-        <p>最小的两位变换把 u₀、u₁ 映射为 <strong>x₀ = u₀ ⊕ u₁、x₁ = u₁</strong>。假设两个输出位置独立被擦除，概率都为 ε。译码先恢复 u₀，需要两个位置都收到，因此擦除概率是 <strong>2ε − ε²</strong>。随后若 u₀ 已正确知道，收到任一个输出就能恢复 u₁，因此擦除概率是 <strong>ε²</strong>。取 ε = 0.2，两者分别为 0.36 和 0.04。这就是一次极化产生强弱分化的直观例子。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">怎样让某些位置更可靠？<small>Polar 极化与冻结位</small></b></h2>
+        <p>换一种思路。两位输入 u₀、u₁，发送第一位与第二位的异或，以及第二位本身。接收机打算先估计 u₀，再估计 u₁。</p>
+        <p>要知道 u₀，通常得把两个输出都拿到，再异或一次。只要丢一个就不够。可一旦 u₀ 已经知道，收到第二个输出就能直接读出 u₁，只收到第一个也能借 u₀ 把它算回来。</p>
+        <p>假设两个输出各有 20% 的概率被擦除，彼此独立。第一步成功率为 0.8 × 0.8 = 0.64，失败率 36%。已知第一位正确时，第二步只有两个输出都丢才失败，概率 0.2 × 0.2 = 4%。</p>
+        <p>原来两次传输条件一样，经过组合和按序恢复，两个输入位置的可靠性却拉开了。这就是极化。把不够可靠的位置固定为双方已知的值，可靠位置就能留给信息。</p>
+        <p>图 4 的四位教学例里，先找两个固定为 0 的输入，再看 x₂ 看不清时哪一位还能帮忙。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>四位变换怎样带来约束</strong><span>教学用冻结位置</span></div>
           <ol class="signal-timeline course-flow">
@@ -155,14 +179,16 @@
           </ol>
           <figcaption><span>图 4</span> 令 u₀、u₁ 为 0，演示较少信息位如何借助额外编码位置恢复。NR 按规范为实际块长和速率匹配方式确定位置。</figcaption>
         </figure>
-
+        <p>这里 x₀ 和 x₂ 相同，是冻结条件和变换共同产生的约束。真实极化码要按规定选择位置，不能把这四位示意直接套到无线控制消息上。</p>
+        <details class="derive"><summary>逐次估计出错，后面的位会受影响吗？</summary>
         <p>递归变换使合成位置的可靠性进一步分化。选出较可靠的位置承载信息，未分配给信息及适用校验位的位置可设置为双方已知的<strong>冻结位（Frozen Bit）</strong>。NR 使用规范规定的可靠性序列，并考虑块长和速率匹配对可用位置的影响。这个小例子的擦除推导用于解释机制，真实接收端通常处理软信息。</p>
         <p>常见的逐次抵消译码按顺序估计输入位，前面已判定的结果会参与后续计算。若前面判错，后续的估计可能受影响。一种常见的改进是列表译码，同时保留若干候选路径，再结合 CRC 选择候选。列表大小是接收端的实现参数，会影响搜索和计算量。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>回到 NR 的共享数据与下行控制</h2>
-        <p><strong>普通 DL-SCH</strong> 的传输块附加 CRC、按需分段，逐个码块用 LDPC 编码。沿用<a href="../lesson-15/">第 15 课</a>的算例，2,280 位传输块附加 16 位 CRC 后无需再分段。补入 104 个填充位，得到一个长度为 2,400 的 BG2 编码输入。普通 UL-SCH 的共享数据也使用 LDPC。</p>
-        <p><strong>下行控制信息（Downlink Control Information，DCI）</strong> 加 CRC24C。计算 CRC 时在净荷前临时补 24 个 1，附加到净荷的只有 24 个校验位。再用无线网络临时标识（Radio Network Temporary Identifier，RNTI）掩码处理最后 16 个 CRC 位，然后经 Polar 编码和速率匹配，由 PDCCH 发送。以 DCI 净荷 40 位、PDCCH 聚合等级 1 为长度算例。一个 CCE 的 6 个 REG 各有 9 个 PDCCH 数据 RE，用 QPSK 后 <strong>E = 6 × 9 × 2 = 108</strong>。Polar 编码输入 <strong>K = 40 + 24 = 64</strong>。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">数据和调度指令各走哪条路？<small>共享数据 LDPC 与控制信息 Polar</small></b></h2>
+        <p>手机还没读到下行指令，就不知道去哪里接收数据。指令和业务数据分别有自己的编码链。这里选最常遇到的两条路径，比较编码器和资源分配各自决定什么。</p>
+        <p>图 5 先看 PDSCH 的共享数据，再看 PDCCH 上的下行控制信息（DCI）。找出每行进入速率匹配前的长度 N 和真正要发的长度 E。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两条实际承载路径</strong><span>数据与控制</span></div>
           <ul class="channel-routes">
@@ -171,8 +197,12 @@
           </ul>
           <figcaption><span>图 5</span> 长度单位为比特或编码位置。E 是当前可发的速率匹配输出长度，和编码器生成的 N 分开。</figcaption>
         </figure>
-
+        <p>数据这边是 12,000 个位置选出 7,776 位。控制这边，40 位内容加 24 位校验，经过 Polar 编码得到 128 个位置，分配却只容得下 108 位。两条链都要做长度调整，具体选位规则各不相同。</p>
+        <details class="derive"><summary>控制信息的 108 和 128 分别怎样复算？</summary>
+        <p><strong>下行控制信息（Downlink Control Information，DCI）</strong> 加 CRC24C。计算 CRC 时在净荷前临时补 24 个 1，附加到净荷的只有 24 个校验位。再用无线网络临时标识（Radio Network Temporary Identifier，RNTI）掩码处理最后 16 个 CRC 位，然后经 Polar 编码和速率匹配，由 PDCCH 发送。以 DCI 净荷 40 位、PDCCH 聚合等级 1 为长度算例。一个 CCE 的 6 个 REG 各有 9 个 PDCCH 数据 RE，用 QPSK 后 <strong>E = 6 × 9 × 2 = 108</strong>。Polar 编码输入 <strong>K = 40 + 24 = 64</strong>。</p>
         <p>DCI 例中，按 TS 38.212 §5.3.1 可得到两个指数候选。E = 108 的上取整指数为 7，未满足取 6 的条件（108 已大于 72）。按 K 和最小编码率 1/8 算出的上限指数是 9，结合 DCI 的指数上下限 5 到 9，得到 <strong>N = 2⁷ = 128</strong>。因为 E &lt; N 且 K/E = 64/108 &gt; 7/16，Polar 速率匹配采用缩短（Shortening），保留子块交织后的前 108 个位置，省去末尾 20 个位置。不同承载有各自的编码和速率匹配规则。后续的循环缓冲和 RV 算例聚焦 DL-SCH 的 LDPC。</p>
+        </details>
+        <p><a href="../lesson-17/">第 17 课</a>只沿数据这条链继续。假如让你从 12,000 个位置拿出 7,776 位，拿开头一段就够了吗？</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
