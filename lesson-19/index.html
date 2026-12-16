@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="从终端收到上行授权开始，跟着一份传输块走到基站，再看控制信息怎样搭同一条 PUSCH 发送。">
+  <meta name="description" content="同样是 24 个 PRB、单层 QPSK，手机还得顺便发一份下行确认。为什么多一位确认，数据让出位置的方式就变了？">
   <title>第 19 课 · PUSCH 完整数据处理流程</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1>PUSCH<br class="narrow-break">完整数据处理流程</h1>
-        <p class="dek">从终端收到上行授权开始，跟着一份传输块走到基站，再看控制信息怎样搭同一条 PUSCH 发送。</p>
+        <p class="dek">同样是 24 个 PRB、单层 QPSK，手机还得顺便发一份下行确认。为什么多一位确认，数据让出位置的方式就变了？</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -73,18 +86,19 @@
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
         <a href="#context"><span>1</span>上行授权</a>
-        <a href="#first-path"><span>2</span>发送链</a>
-        <a href="#second-path"><span>3</span>UCI 复用</a>
+        <a href="#first-path"><span>2</span>编码与波形</a>
+        <a href="#second-path"><span>3</span>控制复用</a>
         <a href="#example"><span>4</span>基站接收</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-18/">第 18 课</a>从基站发出一份下行传输块。这一课把方向反过来：终端拿到上行授权，怎样把一份 MAC 传输块送上空口？如果同一次发送还要带下行数据的确认，基站怎样把确认和上行数据分开？</p>
-<p><strong>PUSCH（Physical Uplink Shared Channel，物理上行共享信道）</strong>定义上行共享发送所用的物理资源和信号处理。它通常承载 <strong>UL-SCH（Uplink Shared Channel，上行共享传输信道）</strong>的数据，也可按规则承载上行控制信息。本课先算一笔普通动态授权，再加入波形和控制复用的两个分支。</p>
+        <p><a href="../lesson-18/">第 18 课</a>由基站发数据，手机接收。这次方向调过来，基站先告诉手机可以用哪些资源。手机通过物理上行共享信道（PUSCH）发送上行共享传输信道（UL-SCH）的数据。</p>
+        <p>先假设只发数据，记下两个长度。随后保持资源不变，看看加入控制信息后，哪些步骤必须重做。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>从上行授权确定资源、波形与块长</h2>
-        <p>动态调度时，基站通过 PDCCH 发送上行授权。终端结合已有配置解释 DCI，确定目标时隙、起始符号、长度和频域资源，再确定 MCS、层数、DMRS 参数和 RV。同一个字段可能是配置表的索引，例如时域资源分配指向含 K₂、映射类型与起始位置、长度的表项。<strong>K₂</strong>描述普通调度中 PUSCH 相对于授权所在时隙的时序关系，在跨 Numerology 时还须按规范换算。配置授权有预配置或激活规则，本课使用单次动态授权。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">手机怎么知道何时发、发多少？<small>动态上行授权与 PUSCH 资源</small></b></h2>
+        <p>基站在下行控制信道上发出上行授权。本例用 DCI 0_1。手机按配置查到时隙偏移 K₂，确定发射时刻，再从授权找频率范围、调制档位和层数。配置还告诉它要不要开启<a href="../lesson-11/">第 11 课</a>的变换预编码。</p>
+        <p>看图 1 最后一行。基站在收到波形之前，已经能推算手机会发多大一块数据。那它还有什么必须等波形到达才能测量？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>终端怎样得出一次发送条件</strong><span>动态授权示例</span></div>
           <ol class="signal-timeline course-flow">
@@ -95,8 +109,8 @@
           </ol>
           <figcaption><span>图 1</span> 授权与之前下发的配置共同定义本次 PUSCH。终端和基站对同一组条件作一致解释。</figcaption>
         </figure>
-
-        <p>设基站用 CRC 由 C-RNTI 加扰的 DCI 0_1 作动态授权。天线端口字段取 0，对应 DMRS 端口 0 和一个无数据的 CDM 组。单层，变换预编码关闭，选用 TS 38.214 表 5.1.3.1-1 的 <strong>MCS 4（QPSK，R = 308/1,024）</strong>。分配 24 个连续 PRB，从符号 0 开始，占用普通 CP 时隙的全部 14 个符号。用映射类型 A、配置类型 1 的单符号 DMRS，首个 DMRS 在符号 2、无附加位置（pos0）。假设无跳频、PT-RS、UCI 或其他占用，且未配置 xOverhead，按 0 计。</p>
+        <p>分配和编码规则双方都知道，实际无线信道却要测。先按单层、关闭变换预编码、表 1 的 MCS 4、14 个符号、24 个连续 PRB 计算，不加控制信息。</p>
+        <p>图 2 只画一个 PRB。沿符号 2 找上行 DMRS，数一数剩下几格还能放数据。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一个 PRB 在符号 2 的频域截面</strong><span>展示前四个子载波</span></div>
           <div class="pdsch-grid-body">
@@ -110,12 +124,15 @@
           </div>
           <figcaption><span>图 2</span> 端口 0 的 Type 1 DMRS 使用偶数相对位置。这四格的梳状图形重复三次，合计每 PRB 六个 DMRS RE。</figcaption>
         </figure>
-
-        <p>每 PRB 有 12 × 14 − 6 = <strong>162</strong> 个实际数据 RE。24 个 PRB 共 <strong>3,888</strong> 个，单层 QPSK 可发送 <strong>7,776</strong> 个比特。计算 TBS 时，按<a href="../lesson-14/">第 14 课</a>的规则对每 PRB 使用 156 的上限，得到 <strong>3,744</strong> 个估算 RE。中间量为 3,744 × 2 × 308 / 1,024 = <strong>2,252.25</strong>，向下量化到 2,240，再查表得到 <strong>TBS = 2,280 比特</strong>。</p>
+        <p>每块留下 168 − 6 = 162 格，24 块共 3,888 个数据位置。QPSK 让实际容量达到 7,776 位。算 TBS 时每块仍只计 156 格，得到 2,280 位。这里和下行数字相同，是因为特意对齐了两组条件。</p>
+        <details class="derive"><summary>复核授权、端口和参考信号配置</summary>
+        <p>设基站用 CRC 由 C-RNTI 加扰的 DCI 0_1 作动态授权。天线端口字段取 0，对应 DMRS 端口 0 和一个无数据的 CDM 组。单层，变换预编码关闭，选用 TS 38.214 表 5.1.3.1-1 的 <strong>MCS 4（QPSK，R = 308/1,024）</strong>。分配 24 个连续 PRB，从符号 0 开始，占用普通 CP 时隙的全部 14 个符号。用映射类型 A、配置类型 1 的单符号 DMRS，首个 DMRS 在符号 2、无附加位置（pos0）。假设无跳频、PT-RS、UCI 或其他占用，且未配置 xOverhead，按 0 计。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>从 UL-SCH 传输块到上行波形</h2>
-        <p>2,280 比特加 16 位 TB CRC 后为 <strong>2,296</strong> 比特。按初传 A 与目标编码率，本例走 <strong>BG2</strong>，一个码块，无 CB CRC。提升尺寸 Z<sub>c</sub> = 240，因此输入 2,400 个位置，其中 104 个为填充。固定打孔后 LDPC 输出 <strong>12,000</strong> 个位置。假设 LBRM 参考上限不截短缓冲区，RV0 从头选位、跳过 NULL，再交织得到本次要发的 <strong>7,776</strong> 比特。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">上行编码后，多出来哪一步？<small>UL-SCH 编码与变换预编码</small></b></h2>
+        <p>先沿图中的数字检查。2,280 位加 16 位校验，再补 104 位，得到 2,400 个输入位置。BG2 编码并固定打孔后交出 12,000 个位置。速率匹配只取这轮要发的 7,776 位。</p>
+        <p>加扰、QPSK 调制后，手机有 3,888 个点。找图中的层映射，再往后看，哪一步会改变送进子载波的数值？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>本例的发送链</strong><span>单层 QPSK，无 UCI</span></div>
           <ol class="signal-timeline course-flow">
@@ -126,12 +143,16 @@
           </ol>
           <figcaption><span>图 3</span> DMRS 由约定参数单独生成，在资源映射处和数据汇合。CRC 和填充影响编码长度，资源分配决定本次发送长度。</figcaption>
         </figure>
-
-        <p>PUSCH 在层映射后可以加入<strong>变换预编码（Transform Precoding）</strong>，用单层发送，并使数据按 OFDM 符号分块先经 DFT 展开，再做空间预编码和资源映射。关闭时使用 CP-OFDM，启用时走 DFT-s-OFDM。两条路径仍有后续 OFDM 波形生成。DFT 展开通常有助于降低峰均功率比，使终端功放在某些场景能用较小的回退。约束和接收逆变换见<a href="../lesson-11/">第 11 课</a>。比较两条路径时还要重新核对可用层数、频域分配和 DMRS 规则，不能照搬上面的 RE 数。</p>
+        <p>当前关闭变换预编码，星座点直接进入后续映射。另设一笔满足条件、启用该功能的单层授权，每个适用数据符号内先做 DFT，再映射到分配频点。两种路径最后都用 IFFT 和循环前缀生成波形。</p>
+        <p>不能照搬本例的参考信号占用去算另一种波形。切换配置时要重新核对 DMRS、适用的 MCS 表和实际资源，再决定选多少位。</p>
+        <details class="derive"><summary>为什么功率受限时会考虑另一条路径？</summary>
+        <p><a href="../lesson-11/">第 11 课</a>的算例里，同一组输入在两条路径上出现了不同峰值。较低的典型峰均比有机会减小功放回退，但具体收益还要看数据、分配和功放要求。手机按配置执行。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>同一条 PUSCH 怎样复用上行控制</h2>
-        <p><strong>上行控制信息（Uplink Control Information，UCI）</strong>可以包含对先前下行传输的 HARQ-ACK，或信道状态信息 CSI。在符合配置和时序规则时，控制信息可以与 UL-SCH 同送。发端对相应 UCI 采用规定的编码与速率匹配，然后与 UL-SCH 编码输出按指定位置复用，再对复用结果进行 PUSCH 加扰与调制。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">两位确认只挤掉两位数据吗？<small>上行控制信息复用与短 ACK 覆盖</small></b></h2>
+        <p>假设手机既要发文件，又要告诉基站上一笔下行有没有收对。这种确认叫 HARQ-ACK，属于上行控制信息（UCI）。现在假设规则允许它与本次数据一起走 PUSCH。</p>
+        <p>控制信息也需要保护。图中两路比特汇合前，先分清原始确认有几位，编码后要用几个调制位置。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两路比特汇入 PUSCH</strong><span>逻辑顺序从左到右</span></div>
           <ul class="channel-routes">
@@ -140,15 +161,21 @@
           </ul>
           <figcaption><span>图 4</span> 复用发生在物理层比特处理中。接收端根据配置和本次条件分别恢复控制与数据。</figcaption>
         </figure>
-
-        <p>控制位占用无线容量，但数据预算与控制长度并非简单按原始位数相减。用本课普通动态授权比较同优先级的 HARQ-ACK，先排除 CSI 和配置授权控制信息（CG-UCI）。只有 1～2 位 HARQ-ACK 时，数据仍按原预算速率匹配，随后 ACK 使用预留位置覆盖对应的 UL-SCH 编码位。ACK 超过 2 位时，先扣除其编码占用，再给 UL-SCH 做速率匹配。若改为复用 CSI，还要按相应控制路径重新计算预算。此分支的 UCI 不使用带 DMRS 的 OFDM 符号，即使该符号上部分 RE 仍可供 UL-SCH 使用。用 <strong>β 偏移</strong>等参数计算分给 UCI 的调制符号数时还要受可用资源和规范上限约束。若资源与其它配置固定、且尚未触及上限，提高适用的 β 偏移可能给控制分配更多观测。短 ACK 的覆盖和其它按预算缩减的数据选位也需要区分。</p>
+        <p>固定资源、同优先级、只复用 ACK，取本例的偏移和缩放系数为 1。两位 ACK 要占 4 个 QPSK 点，也就是 8 个比特位置。三位 ACK 要占 5 个点，也就是 10 个位置。</p>
+        <p><strong>两位时先选再覆盖。</strong>数据仍选 7,776 位，其中 8 个位置让给 ACK，真正发出的数据剩 7,768 位。基站知道被覆盖的位置，不能把控制观测当作数据证据。</p>
+        <p><strong>三位时先扣再选。</strong>这时先给控制留下 10 位，数据只选 7,766 位。若接收机仍按 7,776 位恢复，连数据索引也会错。</p>
+        <details class="derive"><summary>4 个点和 5 个点怎样得到？</summary>
         <p>沿用基线资源，令这个单独 ACK 的 β 偏移和资源缩放系数 α 都为 1。排除 DMRS 所在符号后，计算 UCI 预算用 13 × 24 × 12 = 3,744 个 RE。2 位与 3 位 ACK 都不加 CRC。按 2,400 个码块输入位置归一后向上取整，分别是 ⌈2 × 3,744 / 2,400⌉ = <strong>4</strong> 和 ⌈3 × 3,744 / 2,400⌉ = <strong>5</strong> 个调制符号，都低于首个 DMRS 后的资源上限。</p>
-        <p>在 QPSK 下，这两种 ACK 分别占 8、10 个复用比特位置。2 位 ACK 情况下，数据仍先选 7,776 位，其中 8 位被覆盖，基站在这些数据位置没有本次观测。3 位 ACK 情况下，数据直接按 <strong>7,766</strong> 位做速率匹配。两次总调制容量仍是 7,776 位。区分两个问题，先看速率匹配选了多少数据位，再看其中多少位真正发出。前者分别为 7,776 和 7,766，后者分别为 7,768 和 7,766。这个对照说明控制原始长度、控制实际占用和数据的速率匹配输出要分别计算。</p>
+        </details>
+        <details class="derive"><summary>还有 CSI 或相位跟踪信号时能直接照用吗？</summary>
+        <p>控制位占用无线容量，但数据预算与控制长度并非简单按原始位数相减。用本课普通动态授权比较同优先级的 HARQ-ACK，先排除 CSI 和配置授权控制信息（CG-UCI）。只有 1～2 位 HARQ-ACK 时，数据仍按原预算速率匹配，随后 ACK 使用预留位置覆盖对应的 UL-SCH 编码位。ACK 超过 2 位时，先扣除其编码占用，再给 UL-SCH 做速率匹配。若改为复用 CSI，还要按相应控制路径重新计算预算。此分支的 UCI 不使用带 DMRS 的 OFDM 符号，即使该符号上部分 RE 仍可供 UL-SCH 使用。用 <strong>β 偏移</strong>等参数计算分给 UCI 的调制符号数时还要受可用资源和规范上限约束。若资源与其它配置固定、且尚未触及上限，提高适用的 β 偏移可能给控制分配更多观测。短 ACK 的覆盖和其它按预算缩减的数据选位也需要区分。</p>
         <p>DMRS 独立提供信道估计所需的已知参考。适用时，<strong>相位跟踪参考信号（Phase-Tracking Reference Signal，PT-RS）</strong>帮助接收端跟踪相位变化，其占用也要计入可用资源。启用变换预编码时，适用的 PT-RS 样本在 DFT 前插入。反馈的意义和承载选择在<a href="../lesson-22/">第 22 课</a>展开。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>基站借助授权与参考信号恢复上行</h2>
-        <p>基站执行 FFT 后根据调度和配置定位上行分配，用 DMRS 得到有效信道的估计，再均衡数据 RE。变换预编码开启时，接收端还要执行相应的逆 DFT，才能得到面向软解调的符号。UE 的发端空间处理与基站的信道估计、均衡共同决定软判决质量。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">基站如何把两路信息拆开？<small>上行均衡与数据译码</small></b></h2>
+        <p>基站先利用授权定位资源，再从 DMRS 估计信道并均衡。若发送前做过 DFT，就先解扩回调制符号。软解调后，按对应的复用规则把控制观测和数据观测分开。</p>
+        <p>沿接收图分别找到控制结果和传输块。哪条路径要回到 2,280 位并检查 TB CRC？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>基站接收路径</strong><span>以普通动态授权为例</span></div>
           <ol class="signal-timeline course-flow">
@@ -159,8 +186,11 @@
           </ol>
           <figcaption><span>图 5</span> 按由上至下的顺序恢复。HARQ 合并在确定编码位置后进行，UCI 和 UL-SCH 分别恢复，并按各自的编码规则检查。</figcaption>
         </figure>
-
+        <p>数据路径要先按正确预算恢复各码块的观测，再译码检查。ACK 走自己的恢复路径。判断下行是否收到和判断当前上行数据是否正确，是两次不同的判断。</p>
+        <details class="derive"><summary>只多放一个 DMRS 位置，预算会少多少？</summary>
         <p>做一个资源对照。保持 DCI 授权字段不变，调度另一笔采用 pos1 的传输。此时同一端口在符号 2 和 11 各有一次单符号 DMRS。每 PRB 的实际数据 RE 变为 <strong>156</strong>，本次总调制位数从 <strong>7,776</strong> 变为 <strong>7,488</strong>，减少 288。两次 TBS 计算都使用每 PRB 156，因此这两笔可独立调度的传输仍可得到同样的 <strong>2,280</strong> 比特 TBS。新增参考信号带来更多时域信道观测，同时缩短本次编码位输出。</p>
+        </details>
+        <p>两课里我们一直假设手机已经拿到授权。<a href="../lesson-20/">第 20 课</a>把时间拨回授权到达之前，看看手机尚未读懂控制信息时，怎么知道该去哪里找它。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
