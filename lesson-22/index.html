@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="从第 21 课的一位反馈出发，算清何时上报、怎样选择 PUCCH，以及什么时候在 PUSCH 上复用。">
+  <meta name="description" content="时隙 15，手机要回一位确认。把“报什么”“何时报”“用哪段资源报”分开，再加入一份信道状态报告。">
   <title>第 22 课 · PUCCH 与 UCI：HARQ-ACK、CSI、SR</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">控制信道与协议过程</p>
         <h1 class="compact-title">PUCCH 与 UCI<br class="narrow-break">HARQ-ACK、CSI、SR</h1>
-        <p class="dek">从<a href="../lesson-21/">第 21 课</a>的一位反馈出发，算清何时上报、怎样选择 PUCCH，以及什么时候在 PUSCH 上复用。</p>
+        <p class="dek">时隙 15，手机要回一位确认。把“报什么”“何时报”“用哪段资源报”分开，再加入一份信道状态报告。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,18 +85,19 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>三类信息</a>
-        <a href="#first-path"><span>2</span>查反馈资源</a>
-        <a href="#second-path"><span>3</span>算格式容量</a>
-        <a href="#example"><span>4</span>处理重叠</a>
+        <a href="#context"><span>1</span>三类 UCI</a>
+        <a href="#first-path"><span>2</span>PUCCH 资源</a>
+        <a href="#second-path"><span>3</span>格式与容量</a>
+        <a href="#example"><span>4</span>控制复用</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-21/">第 21 课</a>里，终端在时隙 11 收到 PDSCH，到了时隙 15 要回一个 ACK 或 NACK。同一时隙也可能到了一次信道状态上报或上行请求的时机。终端怎样决定上行发什么、发在哪个资源上？</p>
-<p><strong>UCI（Uplink Control Information，上行控制信息）</strong>是上报的控制内容。<strong>PUCCH（Physical Uplink Control Channel，物理上行控制信道）</strong>是承载这些内容的物理信道之一。某些 UCI 也可和 UL-SCH 一起放到 PUSCH。本课先辨认三类信息，再算 PUCCH 的反馈时机、资源选择和实际容量。</p>
+        <p><a href="../lesson-21/">第 21 课</a>里手机在时隙 11 收到下行数据，时隙 13 又发出一份上行数据。到了 15，即使没有新的用户数据，基站仍然要知道上一笔下行是否成功。</p>
+        <p>这种要告诉基站的控制内容统称上行控制信息（UCI）。可以专门走物理上行控制信道（PUCCH），满足条件时也可以和数据共用 PUSCH。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>三类 UCI 分别解决什么问题</h2>
+        <h2 id="context-heading"><span>1</span><b class="topic">手机有哪三件事要告诉基站？<small>HARQ-ACK、CSI 与 SR</small></b></h2>
+        <p>假设你在基站侧，要决定三件事。刚才那一块要不要重发？下次能否用更密的星座？哪部手机正在等上行资源？图 1 每一行只回答其中一类问题。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>三类 UCI 面向三件事</strong><span>内容决定后续处理</span></div>
           <ul class="channel-routes">
@@ -93,14 +107,18 @@
           </ul>
           <figcaption><span>图 1</span> 图中从信息来源读到基站的典型用途；发送时机与物理资源还由配置和调度决定。</figcaption>
         </figure>
-
-        <p><strong>HARQ-ACK</strong> 是混合自动重传请求中的确认信息。普通单传输块的例子中，成功译码对应 ACK，未通过对应 NACK。若多个下行分配汇入同一个反馈时机，终端按配置构造 HARQ-ACK 码本，规范规定比特对应关系。基站观察到完全没有可检出的反馈，也需与可靠收到的 NACK 区分。</p>
-        <p><strong>CSI（Channel State Information，信道状态信息）</strong>描述测得的下行信道。内容由报告配置决定，可以包含 CQI（信道质量指示）、RI（秩指示）、PMI（预编码矩阵指示）等。报告类型决定它按周期、激活规则或动态触发工作。测量用的参考信号给出观测，CSI 则是终端按报告规则生成的上报内容。</p>
+        <p><strong>HARQ-ACK 回答上一笔。</strong>本例只看一份下行 TB。译码校验通过回 ACK，失败回 NACK。一个 ACK 不能说明信道还好到可以再升一档。</p>
+        <p><strong>CSI 帮助安排后面的传输。</strong>手机按配置测量下行，报告在一定假设下建议的质量、层数或预编码。<a href="../lesson-28/">第 28 课</a>会解释为什么报告不能直接当作授权。</p>
+        <p><strong>SR 请求一次上行机会。</strong>手机有数据排队，却缺少合适的上行资源，满足触发条件后可以发送正调度请求。它让基站知道有需求，待发字节数还要通过其他机制报告。</p>
+        <details class="derive"><summary>SR 有自己的时机吗？</summary>
         <p><strong>SR（Scheduling Request，调度请求）</strong>由 MAC 在需要适用上行授权时触发。独立发送的正 SR 表示请求资源。缓冲区状态报告 BSR 描述有多少数据待发，通常是随后用上行资源携带的 MAC 控制单元。仅有 SR 时，没有正请求通常不在该 PUCCH 资源上发送；与其它 UCI 同时发送时，正负 SR 按各格式的规则表示。</p>
+        <p>单独发送 SR 时要看自己的机会。例如每 5 个时隙、偏移 1，机会出现在 1、6、11、16……若需求在时隙 12 才产生，且请求持续有效，下一次机会是 16。它和时隙 15 的确认是两笔安排。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>用时序与配置找到反馈资源</h2>
-        <p>延续<a href="../lesson-21/">第 21 课</a>的普通动态调度。上下行 SCS 都为 30 kHz、无 PUCCH 子时隙配置，终端在时隙 11 接收 PDSCH，K₁ = 4，反馈时隙为 <strong>15</strong>。假设当前反馈时机只需报告 <strong>1 位 HARQ-ACK</strong>，没有重叠 UCI 或 PUSCH，且使用 UE 专用 PUCCH 配置。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">指示值 3 为什么查到资源 17？<small>反馈时序、PUCCH 资源集合与 PRI</small></b></h2>
+        <p>沿用单独一位确认，当前没有重叠发送。时隙 11 加 K₁ = 4 得 15。时间定了，频率和符号仍需另查。</p>
+        <p>先按控制信息量选集合。本例集合 0 装了八个可用条目。图 2 先找列表中的位置，再看这个位置保存的资源编号。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从下行调度找到 PUCCH</strong><span>只有一位 HARQ-ACK</span></div>
           <ol class="signal-timeline course-flow">
@@ -111,13 +129,15 @@
           </ol>
           <figcaption><span>图 2</span> 反馈时隙与反馈资源分别求。PRI 是适用集合中的选择，资源条目的编号和实际 PRB 可以是不同的值。</figcaption>
         </figure>
-
+        <p>PRI 从 0 数起，3 选第四项。假设该项存着 resourceId 17。再查资源 17 的定义，才看到 Format 0、上行 PRB 6、符号 12～13。3 是列表索引，17 是资源标识，6 才是这一例要发的块号。</p>
+        <details class="derive"><summary>换一份资源列表，还能用同一个算法吗？</summary>
         <p><strong>PRI（PUCCH Resource Indicator，PUCCH 资源指示）</strong>来自该下行 DCI。这个例子里资源集合有 8 项，可以直接用 3 位 PRI 作列表索引。资源集合、PRI、resourceId 与时频坐标各有不同含义。初始接入用的公共资源、更多条目的资源集合以及多份 DCI 贡献同一反馈的场景，遵循专门的选择规则。</p>
-        <p>若单独配置了 SR 资源，每 5 个时隙出现一次、偏移为 0，时隙 15 是一个 SR 机会。它是否实际发送取决于是否有正 SR 以及与其他传输的重叠处理。周期 CSI 也根据报告和资源配置确定机会，不能直接把刚才的 PRI 当成独立 SR 或 CSI 的资源指示。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>看 Format 0 怎样表示短反馈，Format 2 怎样装更多位</h2>
-        <p>普通 FR1 非交织资源中的 PUCCH 有 <strong>Format 0～4</strong>。Format 0/1 常用于最多 2 位 HARQ-ACK，也可表达 SR。Format 2/3/4 可承载更大的 UCI，例如 CSI 或组合后的反馈。资源格式决定符号数、映射方式和接收方法。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">一位确认和九位报告怎么发？<small>PUCCH 格式与编码容量</small></b></h2>
+        <p>很短的消息只需要区分少数状态。比如一位确认，双方可以约定两种序列变化，让基站判断收到的是哪一种。信息变多以后，需要给编码后的比特安排足够的位置。</p>
+        <p>图 3 先比较 Format 0 和 2。两者都能只用一两个符号。要区分它们，还得看信息是怎样装进信号的。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>五种普通 PUCCH 格式</strong><span>重点比较时长和波形组织</span></div>
           <div class="pdsch-grid-body">
@@ -134,9 +154,12 @@
           </div>
           <figcaption><span>图 3</span> 时间长度以 OFDM 符号计。具体可用的 PRB 数、跳频与正交配置还取决于资源和适用场景。</figcaption>
         </figure>
-
+        <p>本例 Format 0 只有一位确认且无正 SR。这一位的两个取值 0 和 1 对应的信息循环移位项为 0 和 6。它们还要叠加初始移位和随时间变化的部分。</p>
+        <details class="derive"><summary>正 SR 和这一位确认恰好一起出现呢？</summary>
         <p>上面的 Format 0 资源用序列传 1 位 HARQ-ACK。在没有正 SR 时，比特 0/1 对应的<strong>信息移位项</strong>分别是 <strong>0/6</strong>。发送的总循环移位还含资源配置的初始移位和随时隙、符号变化的移位。如果有一项满足同优先级重叠复用条件的正 SR，且 SR 与 HARQ-ACK 两个资源都用 Format 0，信息移位项改为 <strong>3/9</strong>，仍使用 HARQ-ACK 所选资源。基站按同一配置区分序列假设。这个分支展示了很短的反馈怎样用一条序列同时表达两个结果。</p>
-        <p>再看一个独立容量算例。假设当前有 <strong>1 位 HARQ-ACK 和 8 位宽带 CSI</strong>，没有 SR；配置已开启 simultaneousHARQ-ACK-CSI，满足同送时序，并已选到一个<strong>最多 2 个 PRB、2 个符号、QPSK、最大编码率 0.25</strong> 的 Format 2 资源。以下计算从已经选中的资源出发。本例共 9 位 UCI，采用短块编码，不附加 CRC。这里的 8 位是给定的 CSI 净荷长度，不能据此推断所有宽带 CSI 都占 8 位。</p>
+        </details>
+        <p>另取允许合报的例子，1 位确认加 8 位 CSI，用 Format 2 发两个符号，每块每个符号留 8 个数据 RE。QPSK 让一块能放 2 × 8 × 2 = 32 个编码比特。</p>
+        <p>图 4 要比较的是最大编码率 0.25 下能保护多少净荷，先把 32 乘以 0.25 再和 9 比。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>Format 2 需要几个 PRB</strong><span>净荷 9 位，最大编码率 0.25</span></div>
           <div class="pdsch-grid-body">
@@ -152,12 +175,16 @@
           </div>
           <figcaption><span>图 4</span> 每 PRB、每个 UCI 符号有 12 个 RE，其中 4 个为 DMRS、8 个为数据。编码率预算按可用调制位数乘最大编码率。</figcaption>
         </figure>
-
+        <p>一个 PRB 只够 8 位净荷，差一位。两块提供 64 个编码位置，按这个上限可支持 16 位，本例 9 位就能放下。这里按整块分配，不能只把缺少的一个比特单独补上。</p>
+        <details class="derive"><summary>9 位净荷用什么编码？缩到一个符号还能放下吗？</summary>
+        <p>再看一个独立容量算例。假设当前有 <strong>1 位 HARQ-ACK 和 8 位宽带 CSI</strong>，没有 SR；配置已开启 simultaneousHARQ-ACK-CSI，满足同送时序，并已选到一个<strong>最多 2 个 PRB、2 个符号、QPSK、最大编码率 0.25</strong> 的 Format 2 资源。以下计算从已经选中的资源出发。本例共 9 位 UCI，采用短块编码，不附加 CRC。这里的 8 位是给定的 CSI 净荷长度，不能据此推断所有宽带 CSI 都占 8 位。</p>
         <p>只发 1 个 PRB 时预算为 8 位，装不下。使用 2 个 PRB 时可发送 <strong>64 个编码比特</strong>，9/64 约为 <strong>0.141</strong>，在配置限制内。若把相同资源缩为 1 个符号，即使仍用 2 个 PRB，预算也会降到 8 位。更短的发送有时需要更多频域资源，或按规范的优先级规则调整报告。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>与 PUSCH 重叠时先判断是否允许复用</h2>
-        <p>同一时隙有 PUSCH，先检查实际符号是否重叠。重叠时，还需看配置、优先级、处理时序及 UCI 类型。满足适用条件时，HARQ-ACK 或 CSI 可按规则移到 PUSCH。若该 PUSCH 也载有 UL-SCH，再按规则与 UL-SCH 复用。若条件不成立，发送、保留或省略哪个报告，要按具体冲突规则处理。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">有上行数据就能顺便反馈吗？<small>PUCCH 与 PUSCH 重叠处理</small></b></h2>
+        <p><a href="../lesson-21/">第 21 课</a>原来的 PUSCH 在时隙 13，反馈在 15，当然可以分开发。现在假设时隙 15 也有一笔 PUSCH，先看它实际占了哪些符号。</p>
+        <p>若它结束于符号 10，与 12～13 没有时间重叠。若持续到符号 13，就得沿图 5 继续判断处理时间、优先级和复用条件。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>终端如何决定反馈承载</strong><span>按实际发送机会和重叠条件判断</span></div>
           <ol class="signal-timeline course-flow">
@@ -168,8 +195,8 @@
           </ol>
           <figcaption><span>图 5</span> 这张图描述判定顺序。实际的选择、编码率和优先级条件应按 UCI 类型与配置分别核对。</figcaption>
         </figure>
-
-        <p><a href="../lesson-19/">第 19 课</a>已经算过 PUSCH 上短 ACK 覆盖预留位置、较长 ACK 改变数据速率匹配输出的例子。对基站来说，解码前需要知道这次 UCI 的承载路径。单独 Format 0 主要检测序列假设；编码的 PUCCH 或 PUSCH UCI 则按对应资源位置恢复软信息并译码。HARQ 进程如何使用反馈，将在<a href="../lesson-23/">第 23 课</a>继续。</p>
+        <p>还要把 SR 单独看待。请求的作用是争取上行资源，有了可用授权后，要结合请求状态和冲突规则判断是否还需发送。不能把 SR 也当成一段 ACK 随手塞入 PUSCH。</p>
+        <p>允许复用时再回到<a href="../lesson-19/">第 19 课</a>，按短确认覆盖或提前扣除等规则恢复数据。若这次反馈是 NACK，下一步要解决的是手机该保留哪些证据，留给<a href="../lesson-23/">第 23 课</a>继续。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
