@@ -4,9 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="同一次 PDSCH 怎样承载一到两个码字？把 MAC 交付、信道编码、空间流和空口承载逐一对齐。">
+  <meta name="description" content="读一条下行记录，遇到 2,280 比特、7,776 比特和 3,888 个符号。用一次发送把三个数字对上，再看六层传输为什么只需检查两份传输块。">
   <title>第 13 课 · Transport Block、Codeword、Layer 与 Physical Channel</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +32,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1 class="compact-title">传输块、码字、空间层<br class="narrow-break">与物理信道</h1>
-        <p class="dek">同一次 PDSCH 怎样承载一到两个码字？把 MAC 交付、信道编码、空间流和空口承载逐一对齐。</p>
+        <p class="dek">读一条下行记录，遇到 2,280 比特、7,776 比特和 3,888 个符号。用一次发送把三个数字对上，再看六层传输为什么只需检查两份传输块。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,21 +82,23 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>四个对象</a>
-        <a href="#first-path"><span>2</span>单码字</a>
-        <a href="#second-path"><span>3</span>双码字</a>
-        <a href="#example"><span>4</span>接收与验证</a>
+        <a href="#context"><span>1</span>四个处理位置</a>
+        <a href="#first-path"><span>2</span>单码字长度</a>
+        <a href="#second-path"><span>3</span>双码字分层</a>
+        <a href="#example"><span>4</span>层解映射与校验</a>
       </nav>
       <div class="pdsch-intro">
-        <p>基站送出一份 MAC 数据，物理层为什么会先说「传输块」，随后说「码字」，最后又说「几层 PDSCH」？每个名称对应一处数据边界。看清这些边界，才能沿着接收处理回到正确的传输块。</p>
-<p>本课承接<a href="../lesson-02/">第 02 课</a>的共享信道收发、<a href="../lesson-03/">第 03 课</a>的信道分类和<a href="../lesson-12/">第 12 课</a>的层映射。先复用<a href="../lesson-18/">第 18 课</a>的单码字实例，再假定设备和配置支持六层 PDSCH，观察两份传输块怎样共享同一次物理传输。</p>
+        <p><a href="../lesson-12/">上一课</a>从码字里取了八个比特，最后得到四个星座点，分到两层。现在把观察范围从八个比特扩大到一次完整的下行发送。</p>
+        <p>假设日志里写着「1 个传输块，1 个码字，2 层，1 次 PDSCH」。这四个数能同时成立吗？要解开它，先把计数的位置标出来。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>四个术语分别属于哪个处理边界</h2>
-        <p><strong>传输块（Transport Block，TB）</strong>是本课共享传输信道在媒体接入控制（Medium Access Control，MAC）与物理层（Physical Layer，PHY）之间交付的数据单位。<strong>传输块大小（Transport Block Size，TBS）</strong>以比特计，指附加传输块校验位前的长度。</p>
-        <p><strong>码字（Codeword）</strong>在本课的 PDSCH 发送链里指送入加扰的编码比特序列。一份下行共享信道（Downlink Shared Channel，DL-SCH）的传输块先加 TB 级循环冗余校验（Cyclic Redundancy Check，CRC）。然后按条件分段为一个或多个码块，分别编码并速率匹配，最后把属于这份 TB 的输出依序级联，形成一个码字。</p>
-        <p><strong>空间层（Layer）</strong>是一条调制符号流。物理下行共享信道（Physical Downlink Shared Channel，PDSCH）是<strong>物理信道（Physical Channel）</strong>，规定如何在指定的物理资源和端口上传送这些符号。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">同一份数据为何有几个名字？<small>传输块、码字、层与物理信道</small></b></h2>
+        <p>先站在基站的 MAC 层。它把需要发送的一份数据交给物理层（PHY）。在下行共享信道（DL-SCH）上，这一次交付的数据单位叫<strong>传输块（Transport Block，TB）</strong>。此时数出多少比特，就是传输块大小（TBS）。</p>
+        <p>走到编码器。接收方需要检查整份数据有没有出错，发送方就先给 TB 附上一段校验位，叫循环冗余校验（CRC）。为了让接收方有机会纠正错误，发送方还会通过信道编码加入冗余。</p>
+        <p>这次分到的资源能放的比特数有限。编码后要按需要选取或重复部分编码比特，把长度调整到能放进这次资源的数量，这一步叫速率匹配。把属于同一份 TB 的输出依次接起来，送到加扰器的这一串就叫<strong>码字（Codeword）</strong>。</p>
+        <p>再往后就到了熟悉的地方。加扰、调制得到星座点，把点分成并行发送的序列，数的是<strong>空间层（Layer）</strong>。负责把这些符号放到指定端口和时频资源上传送的物理信道，本例叫物理下行共享信道（PDSCH）。</p>
+        <p>读图 1 时，试着找出数据在哪一步从比特变成了复数。过了这一步，数空间层时，数的就是并行的符号流了。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从 MAC 交付一路走到空口</strong><span>看每步使用的单位</span></div>
           <ol class="signal-timeline course-flow">
@@ -97,13 +109,21 @@
           </ol>
           <figcaption><span>图 1</span> 箭头方向为发送端。一个码字可以跨多个空间层，多个层属于同一次 PDSCH 的物理传输。</figcaption>
         </figure>
-
-        <p>码块（Code Block，CB）和码字在不同位置计数。有码块分段时，同一 TB 可能产生多个 CB，分别有自己的编码和速率匹配输出。若第 r 个码块匹配后输出 Eᵣ 比特，则该 TB 对应码字的总长为 <strong>G = Σ Eᵣ</strong>。分段规则决定一份 TB 会产生几个码块，本次启用的传输块数决定送出的码字数。</p>
+        <p>回头看开头的记录。一份 TB 形成一个码字，码字对应的星座点可以分成两条流，两条流又可以共用一次 PDSCH 的时频分配。所以四个数完全可以同时成立。</p>
+        <details class="derive"><summary>码块和码字只差一个字，为什么数量不同？</summary>
+        <p>如果加完 TB 校验位的数据太长，编码器需要先把它分成若干段。每一段叫一个码块（Code Block，CB），分别编码、分别做速率匹配。分成多个码块时还会有各自的码块校验。</p>
+        <p>假设同一份 TB 拆成两段，两段匹配后分别输出 3,200 和 4,800 比特。送去加扰时要把它们按顺序接起来，得到一个 8,000 比特的码字。</p>
+        <p>把第 r 段的输出长度记作 Eᵣ，码字总长就是 G = Σ Eᵣ。分几段取决于编码处理，接成几串则要看这次有几份启用的 TB。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>单码字实例：同一次传输里的三个不同长度</h2>
-        <p><a href="../lesson-18/">第 18 课</a>中的下行分配交付 <strong>2,280 比特</strong>的 TB。加上 <strong>16 比特</strong> TB CRC 得到 <strong>2,296 比特</strong>，编码一侧在本例只需一个码块。速率匹配输出 <strong>7,776 比特</strong>，作为码字 0 送去加扰。</p>
-        <p>这条码字使用正交相移键控（Quadrature Phase Shift Keying，QPSK），每两个编码比特形成一个调制符号，因此得到 <strong>3,888 个复数调制符号</strong>。本例只使用一层，这些符号逐个放入该层，映射到为数据留出的 3,888 个资源元素（Resource Element，RE）上。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">三个长度为什么对不上？<small>TBS、码字长度与符号数</small></b></h2>
+        <p>回到<a href="../lesson-08/">第 08 课</a>的整时隙分配。24 个资源块，每块 12 条子载波，一共用 14 个 OFDM 符号。先把整片区域数一遍，得到 24 × 12 × 14 = 4,032 个资源元素（RE）。</p>
+        <p>在本例中，每个资源块有 6 个格子留给解调参考信号（DMRS），没有其他占用。扣掉 24 × 6 = 144 个格子，还剩<strong>3,888 个数据位置</strong>。</p>
+        <p>现在只发一层，每个数据位置放一个 QPSK 点，一个点对应两个编码比特。倒推回加扰器入口，这次要准备多长的码字？</p>
+        <div class="steps">3,888 个位置 × 1 层 = 3,888 个点<br>3,888 个点 × 2 位 = 7,776 个编码比特</div>
+        <p>再看 MAC 交付的一端。假设本次按调度参数确定的 TBS 为 2,280 比特。先附加 16 位 TB 校验，变成 2,296 比特。本例只用一个码块，经过编码和速率匹配，正好给出资源要求的 7,776 比特。</p>
+        <p>图 2 可以从两头读。左边从 MAC 出发，回答有多少信息要送。右边从空口位置往回数，回答有多少编码比特可以发。两边在速率匹配这一步接上。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>第 18 课的单码字、单层 PDSCH</strong><span>三处数字各有各的单位</span></div>
           <ul class="channel-routes">
@@ -112,13 +132,17 @@
           </ul>
           <figcaption><span>图 2</span> TB、码字、调制符号是同一次传输在三个处理位置的表示。DMRS 和其他开销在得到实际数据 RE 数时已扣除。</figcaption>
         </figure>
-
-        <p>因此读到「2,280」时，应该在问 MAC 交了多少数据。读到「7,776」时，应该在问这次物理分配能放多少个编码比特。读到「3,888」时，应该在问调制符号数或本例单层的数据位置数。无论它们的数值是否碰巧相等，都应按各自的数据表示和单位核对。</p>
-        <p>若一次传输有两层且只用一个码字，该码字的调制符号会按层映射规则拆成两路。<a href="../lesson-12/">第 12 课</a>中的四个复数符号正是这样分到层 0 和层 1。增加层数不会自动复制一份传输块。</p>
+        <p><strong>为什么不能把 7,776 减去 2,280，直接说新增了这么多校验位？</strong>速率匹配可能跳过一部分编码比特，也可能重复选取某些比特。这个差值无法告诉你其中有多少个独立的校验位。</p>
+        <p>你也许还想追问，既然位置够放 7,776 比特，为什么起初只交付 2,280 比特？这还需要目标编码率和协议规定的块长选择规则。<a href="../lesson-14/">第 14 课</a>会专门计算 TBS，<a href="../lesson-18/">第 18 课</a>再把这个实例完整走一遍。</p>
+        <details class="derive"><summary>只把一串符号分成两层，会发生什么？</summary>
+        <p>把同样的 3,888 个点按上一课的方式交替分到两层，每层就有 1,944 个点。这里固定的是原来这串符号的长度。</p>
+        <p>反过来，若固定每层仍有 3,888 个数据位置，两层都填满，就能放 7,776 个点。此时要重新算编码比特数。看到层数变化，先确认题目固定的是数据量还是时频资源。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>双码字实例：六层怎样分成两组</h2>
-        <p>对本课讨论的 PDSCH 空间复用，TS 38.211 表 7.3.1.3-1 规定了码字到空间层的映射。使用 1～4 层时，一个码字占全部选用层。使用 5～8 层的双码字配置时，码字 0 和码字 1 各使用自己的一组层。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">六层要准备六个码字吗？<small>双码字与空间层分配</small></b></h2>
+        <p>先在图 3 里找「1～4 层」这一列。上一课的两层就落在这个范围里，一个码字的星座点分给所有选用的层。这个范围里，多一层只会多一条并行的符号流。</p>
+        <p>再把手指移到 5 层这一列。现在有两行数字需要相加，看看哪一个码字分到的层更多。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>不同层数下，两个码字各用几层</strong><span>PDSCH 空间复用</span></div>
           <div class="pdsch-grid-body">
@@ -132,9 +156,16 @@
           </div>
           <figcaption><span>图 3</span> 各列对应一次 PDSCH 的总层数。5～8 层的双码字映射中，前一组层给码字 0，后一组层给码字 1。</figcaption>
         </figure>
-
-        <p>以六层为例，假定两份 TB 都由当次调度启用。每份 TB 经过独立的 TB CRC、编码与速率匹配处理，各形成一个码字。码字 <strong>0</strong> 的符号映射到层 <strong>0～2</strong>，码字 <strong>1</strong> 的符号映射到层 <strong>3～5</strong>。每组内部按层号轮流分配该组码字的调制符号。</p>
-        <p>为计算各自的码字长度，假设分配 2 PRB、14 个符号，采用配置类型 2 的单符号 DMRS，只占一个符号位置，使用端口 1000～1005，预留三个无数据码分复用（CDM）组且无其他开销。每个 PRB 扣除 3 × 4 = 12 个 RE，因此 2 × (14 × 12 − 12) = 312，即<strong>每一层有 312 个实际数据 RE</strong>，各层共用这些时频坐标，但作为可分离的空间流承载各自的符号。令码字 0 使用 QPSK，码字 1 使用 16QAM。对每个码字，先用层数乘以 312 算调制符号数，再乘本码字的调制阶数 Q<sub>m</sub>。</p>
+        <p>在本课的 PDSCH 空间复用映射中，5 层分成 2 + 3，6 层分成 3 + 3，7 层分成 3 + 4，8 层分成 4 + 4。这里按协议规定的次序分组。</p>
+        <p>以六层为例，假设基站和手机支持这种传输，这次启用了两份 TB。每份各自加校验、编码、做速率匹配，分别形成码字 0 和码字 1。</p>
+        <div class="steps">码字 0 的点 → 层 0、1、2<br>码字 1 的点 → 层 3、4、5</div>
+        <p>在同一个时频位置上，先从码字 0 的调制序列取前三个点，依次放进层 0～2。再从码字 1 的序列取前三个点，放进层 3～5。到下一个位置，两组各自接着取三个。</p>
+        <p><strong>各占三层，两个码字就一样长吗？</strong>另取一块小分配，假设每层有 312 个数据位置。两组都能放 312 × 3 = 936 个点。现在让第一组用 QPSK，第二组用 16QAM。先算每组能放多少位，再看图 4 最后一行。</p>
+        <details class="derive"><summary>每层的 312 个数据位置怎么算？</summary>
+        <p>分配 2 个 PRB、14 个 OFDM 符号。每个 PRB 原有 14 × 12 = 168 个格子。这里假设一个符号位置上预留了全部 12 个格子给参考信号，没有其他开销。</p>
+        <p>每层可用 2 × (168 − 12) = 312 个位置。六层共用这些时频坐标，每个坐标能并行承载六个层符号。</p>
+        <p>要按协议复算，可取配置类型 2 的单符号 DMRS，无附加位置，端口 1000～1005，三个不承载数据的码分复用组各占 4 个 RE。<a href="../lesson-25/">第 25 课</a>会展开这些参考信号怎样排列。</p>
+        </details>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>六层、双码字的编码比特预算</strong><span>每层 312 个数据 RE</span></div>
           <div class="pdsch-grid-body">
@@ -150,12 +181,14 @@
           </div>
           <figcaption><span>图 4</span> 两组层各有 936 个调制符号。因为每组调制阶数不同，码字 1 的比特预算是码字 0 的两倍。</figcaption>
         </figure>
-
-        <p>由此可得，<strong>G₀ = 312 × 3 × 2 = 1,872 比特</strong>，<strong>G₁ = 312 × 3 × 4 = 3,744 比特</strong>。两份 TB 的 TBS 还需分别根据适用的调制编码、资源条件和块长规则确定。<a href="../lesson-14/">第 14 课</a>会从这里继续计算。码字长度的差异在这个例子里来自每个调制符号携带的编码比特不同。</p>
+        <div class="steps">码字 0　936 × 2 = 1,872 比特<br>码字 1　936 × 4 = 3,744 比特</div>
+        <p>两个码字分到同样多的点，第二组每个点却能表示两倍的比特。这里能确定的是编码比特数，至于第二份 TB 能否交付两倍的信息量，还要分别看两组的编码率和块长选择。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>接收端先分空间流，再按码字和 TB 还原</h2>
-        <p>终端根据配置和调度找到 PDSCH 的时频位置，估计信道并做空间检测和均衡，得到各层的符号观测。然后按发送端的层映射规则逆向归集成各自码字的调制符号序列，再软解调、解扰、速率恢复、译码，按原来的 TB 边界进行校验。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">手机该把哪几层拼回一起？<small>层解映射与传输块 CRC 校验</small></b></h2>
+        <p>假如手机已经分离出六层信号。有人建议按层 0、1、2、3、4、5 的顺序把六个点全部拼入同一串，再统一做 QPSK 解调。这样从哪一个点开始就会出错？</p>
+        <p>从层 3 的点开始。它属于另一个码字，使用 16QAM，应该给出四个比特的软信息。如果用 QPSK 只读出两个，即使信道很好，后面交给译码器的比特数量和次序也会错。</p>
+        <p>沿图 5 的上面一条路径走一遍，只看层 0～2。再看下面一条，留意两条路径在哪一步分别检查整份数据。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一次六层 PDSCH 的两条恢复路径</strong><span>每条路径各自校验 TB</span></div>
           <ul class="channel-routes">
@@ -164,9 +197,13 @@
           </ul>
           <figcaption><span>图 5</span> 两组层同属一次物理传输。TB 的 CRC 检查回到各自的传输块边界。</figcaption>
         </figure>
-
-        <p>例如，在配置支持两个码字的 DCI 1_1 场景中，调制与编码方案（Modulation and Coding Scheme，MCS）、新数据指示（New Data Indicator，NDI）和冗余版本（Redundancy Version，RV）有分别对应两个 TB 的字段。配置支持两个码字时，一次调度也可只启用一份 TB。核对这些字段时先确认启用了哪些 TB，再核对层数与端口。混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）的过程在<a href="../lesson-23/">第 23 课</a>继续说明。</p>
-        <p>从六层配置换成四层配置时，PDSCH 的码字到层映射回到一个码字占四层的那一行。不能在旧分配上简单减掉两层就沿用同一组 G₀、G₁。在实际新传输中，应按新调度重新核对数据 RE 数、码字、调制和传输块大小。</p>
+        <p>手机先估计信道、分离空间流并均衡，再把每组三层按原来的次序读回。这叫<strong>层解映射</strong>。接着各自软解调、解扰、恢复编码比特的位置并译码，最后对每份 TB 单独做 CRC 校验。</p>
+        <p>如果第一份通过、第二份没通过，手机就知道哪份数据出了问题。它不会给六个空间层各做一次 TB 校验。具体怎样反馈和重传，留到<a href="../lesson-23/">第 23 课</a>再看。</p>
+        <details class="derive"><summary>日志里写支持两个码字，这次一定用了两个吗？</summary>
+        <p>以支持双码字的 DCI 1_1 为例，调制与编码方案（MCS）、新数据指示（NDI）和冗余版本（RV）都有对应两份 TB 的字段。还得看这一次实际启用了哪几份 TB，调度可以只启用一份。</p>
+        <p>若新传输改成四层，回到图 3 的第一列，按一个码字使用四层来算。原来六层时的两组长度不再适用。需要重新检查数据位置、层数、调制和 TBS。</p>
+        </details>
+        <p>下次读调度记录，先找到数字的单位。看到层数，问并行了几条符号流。看到编码比特数，问空口能放多少。看到 TBS，问 MAC 交付了多少。下一课就从一次资源分配出发，把最后两个问题分别算清楚。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
