@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="NR 物理层第 18 课。沿一次单码字、单层下行调度追踪 PDSCH 的传输块、速率匹配、资源栅格和终端译码。">
+  <meta name="description" content="基站交给物理层 2,280 位，手机却要先处理 7,776 个比特的观测。沿同一次下行，把每次长度变化和接收端的逆操作对起来。">
   <title>第 18 课 · PDSCH 完整数据处理流程</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -21,7 +34,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1>PDSCH<br class="narrow-break">完整数据处理流程</h1>
-        <p class="dek">同一块下行资源，为什么会算出 2,280 和 7,776 两个不同的比特数？沿一次调度，追踪基站怎样发送、终端怎样恢复。</p>
+        <p class="dek">基站交给物理层 2,280 位，手机却要先处理 7,776 个比特的观测。沿同一次下行，把每次长度变化和接收端的逆操作对起来。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -80,30 +93,31 @@
         <a href="#review">理解检查</a>
       </nav>
       <div class="pdsch-intro">
-        <p>基站在一片下行时频资源上发送数据，终端在同一片资源上恢复数据。接收前，终端需要知道数据实际占用哪些位置和传输块有多大。接收后，还要判断所收到的调制符号对应编码序列中的哪些比特。这三个问题分别关系到资源映射、传输块大小和速率匹配。</p>
-<p>本课沿用<a href="../">第 01 课</a>的分配，跟踪一次新传输。可以从<a href="../lesson-08/">第 08 课</a>核对时频分配，从<a href="../lesson-14/">第 14 课</a>复算 TBS，再对照<a href="../lesson-15/">第 15 课</a>的分段、<a href="../lesson-16/">第 16 课</a>的编码和<a href="../lesson-17/">第 17 课</a>的选位，把各步接到一次传输上。</p>
+        <p>想象在基站和手机两端各有一份日志。基站说交付了 2,280 位，手机说收到了 3,888 个调制符号。只看这两个数，你能判断数据发对了吗？</p>
+        <p>我们把<a href="../lesson-08/">第 08 课</a>的调度、<a href="../lesson-14/">第 14 课</a>的资源计算和第 15～17 课的编码处理接起来。每到一个处理位置，先看清记录的是信息比特、编码位置，还是星座点。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="inputs" aria-labelledby="inputs-heading">
-        <h2 id="inputs-heading"><span>1</span>一次下行传输的输入</h2>
-        <p><strong>PDSCH（Physical Downlink Shared Channel，物理下行共享信道）</strong>承载下行共享传输信道（Downlink Shared Channel，DL-SCH）的数据。本例中，媒体接入控制（Medium Access Control，MAC）按本次调度的长度组织传输块（Transport Block，TB），交给物理层（Physical Layer，PHY）。到了接收端，PHY 恢复传输块，再把它交给 MAC。</p>
-<p><strong>PDCCH（Physical Downlink Control Channel，物理下行控制信道）</strong>传送本例的下行控制信息（Downlink Control Information，DCI）。终端解出 DCI 后，结合已有的无线资源控制（Radio Resource Control，RRC）配置，确定本次 PDSCH 的时频位置、调制编码和解调用到的参数。控制信息让终端知道如何接收，PDSCH 负责承载数据。</p>
-<p>设基站在时隙 <span class="inline-math">n</span> 用 DCI 格式 1_1 发送下行指派，在时隙 <span class="inline-math">n+1</span> 发送 PDSCH。以下条件贯穿本课。</p>
-<dl class="layer-explanations pdsch-inputs"><div><dt>带宽部分</dt><dd>激活的下行带宽部分（Bandwidth Part，BWP）包含 48 个物理资源块（Physical Resource Block，PRB），子载波间隔为 30 kHz，使用普通循环前缀（Normal Cyclic Prefix）。</dd><dd class="input-purpose">确定频域编号和时隙的符号组织。</dd></div>
+        <h2 id="inputs-heading"><span>1</span><b class="topic">手机还没收数据，先知道什么？<small>PDSCH 调度与接收配置</small></b></h2>
+        <p>物理下行共享信道（PDSCH）承载这份数据。手机要先找对时间和频率，再知道如何解释这些位置上的信号。只有一张资源分配图，仍然不知道一个星座点该读成几位。</p>
+        <p><strong>PDCCH（Physical Downlink Control Channel，物理下行控制信道）</strong>传送本例的下行控制信息（Downlink Control Information，DCI）。终端解出 DCI 后，结合已有的无线资源控制（Radio Resource Control，RRC）配置，确定本次 PDSCH 的时频位置、调制编码和解调用到的参数。控制信息让终端知道如何接收，PDSCH 负责承载数据。</p>
+        <p>设控制在时隙 n 到达，数据在 n+1。先从配置里找三项。PRB 8～31 决定频率宽度，符号 0～13 决定时长，表 1 的 MCS 4 让双方约定按 QPSK 和目标编码率 308/1,024 处理。</p>
+        <div class="steps">一次下行新传输<br>24 个 PRB × 14 个符号，单层<br>每 PRB 仅留 6 个位置给 DMRS</div>
+        <details class="derive"><summary>查看贯穿算例的完整配置表</summary>
+        <dl class="layer-explanations pdsch-inputs"><div><dt>带宽部分</dt><dd>激活的下行带宽部分（Bandwidth Part，BWP）包含 48 个物理资源块（Physical Resource Block，PRB），子载波间隔为 30 kHz，使用普通循环前缀（Normal Cyclic Prefix）。</dd><dd class="input-purpose">确定频域编号和时隙的符号组织。</dd></div>
 <div><dt>时频分配</dt><dd>第 <span class="inline-math">n+1</span> 时隙的符号 0～13，BWP 内 PRB 8～31。虚拟资源块（Virtual Resource Block，VRB）采用非交织映射。</dd><dd class="input-purpose">确定分配到的 14 个符号和 24 个 PRB，虚拟资源块按相同编号映射到实际资源块。</dd></div>
 <div><dt>调制与编码方案</dt><dd>调制与编码方案（Modulation and Coding Scheme，MCS）采用下行 MCS 表 1 的索引 4，对应正交相移键控（Quadrature Phase Shift Keying，QPSK），每个调制符号携带 2 比特，目标编码率为 <span class="inline-math">308/1,024</span>。</dd><dd class="input-purpose">目标编码率参与传输块大小计算。每符号比特数也决定实际数据资源可以容纳多少编码比特。</dd></div>
 <div><dt>空间传输</dt><dd>一个码字（Codeword）、一层（Layer），使用解调参考信号端口 1000。</dd><dd class="input-purpose">一个传输块产生一个待加扰的编码比特序列，即码字。调制符号沿一条空间层传送。</dd></div>
 <div><dt>参考信号</dt><dd>解调参考信号（Demodulation Reference Signal，DMRS）采用 PDSCH 映射类型 A、DMRS 配置类型 1，首个位置为时隙符号 2，附加位置配置为 pos0，采用单符号 DMRS。该位置每个 PRB 有 6 个资源元素留给 DMRS。</dd><dd class="input-purpose">DMRS 使终端可以估计有效信道，并占用一部分分配到的时频资源。</dd></div>
 <div><dt>其他开销</dt><dd>传输块计算中的额外开销取 0，分配范围内也没有其他需要避让的资源。</dd><dd class="input-purpose">例子只保留 DMRS 对资源计数的影响。</dd></div></dl>
-<p>这里有两种「符号」。<strong>正交频分复用符号</strong>（Orthogonal Frequency Division Multiplexing symbol，OFDM 符号）在时域上占用一段时间。<strong>调制符号</strong>是从比特映射出的一个复数星座点，放在某个子载波与某个 OFDM 符号的交点上。资源栅格（Resource Grid）上的一个交点称为资源元素（Resource Element，RE）。对本例的一层传输，一个可用的数据 RE 承载一个 QPSK 调制符号。</p>
+        </details>
+        <p>先别把两个「符号」混在一起。14 个 OFDM 符号说的是时间列数，每列的不同子载波上又能各放一个复数调制符号。下一步就来数这些点。</p>
       </section>
 
       <section class="reading-section pdsch-section" id="resources" aria-labelledby="resources-heading">
-        <h2 id="resources-heading"><span>2</span>先数资源，再确定两个长度</h2>
-        <p>发送端需要两个长度。<strong>传输块大小（Transport Block Size，TBS）</strong>规定 MAC 向物理层交付多少比特。<strong>编码比特预算 <span class="inline-math">G</span></strong> 规定速率匹配后有多少比特送去调制。TBS 依赖资源估算、目标编码率和允许的块大小。<span class="inline-math">G</span> 由实际占用的数据资源、调制阶数和层数决定。</p>
-<h3>2.1 实际可以映射多少个符号</h3>
-<p>每个 PRB 有 12 个子载波。分配跨越 14 个 OFDM 符号，因此单个 PRB 的时频矩形有 <span class="inline-math">12 × 14 = 168</span> 个 RE。DMRS 端口 1000 在符号 2 使用 PRB 内偶数编号的 6 个子载波。这个例子仅保留一个不承载数据的码分复用组（Code Division Multiplexing group，CDM 组），因此该符号剩余 6 个 RE 可以映射数据。</p>
-<figure class="figure shaded" id="pdsch-grid">
+        <h2 id="resources-heading"><span>2</span><b class="topic">同一块资源对应几个长度？<small>数据 RE、码字容量与 TBS</small></b></h2>
+        <p>把手机要接收的矩形放大到一个 PRB。先沿频率数 12 行，再沿时间数 14 列。图中找出编号 2 那一列。参考信号是占满了整列，还是隔一个位置出现一次？</p>
+        <figure class="figure shaded" id="pdsch-grid">
   <div class="diagram-heading"><strong>单个 PRB 的 12 × 14 资源栅格</strong></div>
   <div class="pdsch-grid-body">
     <p class="grid-axis">纵轴 k 为子载波 · 横轴 l 为 OFDM 符号</p>
@@ -128,25 +142,16 @@
   </div>
   <figcaption><span>图 1</span> 端口 1000 在符号 2 使用偶数子载波。24 个已分配 PRB 使用相同布局。</figcaption>
 </figure>
-
-<p>令 <span class="inline-math">N<sub>RE,data</sub></span> 表示实际用于数据映射的 RE 数，<span class="inline-math">Q<sub>m</sub></span> 表示每个调制符号的比特数，<span class="inline-math">ν</span> 表示传输层数。由于本例有 24 个 PRB、QPSK 和一层，速率匹配要交付的比特数为</p>
-<div class="equation">
-<span><i>N</i><sub>RE,data</sub> = 24 × (12 × 14 − 6) = <b>3,888 RE</b></span><span><i>G</i> = 3,888 × 2 × 1 = <b>7,776 比特</b></span>
-</div>
-
-<p>3,888 个 RE 可以承载 3,888 个 QPSK 数据符号。计算 <span class="inline-math">G</span> 时已经排除了 DMRS，终端也会把这些参考信号位置与数据位置分开处理。</p>
-<h3>2.2 这一块装多少 MAC 数据</h3>
-<p>TBS 计算对每个 PRB 折算后使用的 RE 数设有 156 的上限。虽然本例每个 PRB 实际有 162 个数据 RE，但在 TBS 计算中每个 PRB 计 156 个。令 <span class="inline-math">N<sub>RE,TBS</sub></span> 表示用于确定 TBS 的资源计数，<span class="inline-math">R</span> 表示所选 MCS 给出的目标编码率，<span class="inline-math">N<sub>info</sub></span> 表示量化前的信息比特数估算。</p>
-<div class="equation">
-<span><i>N</i><sub>RE,TBS</sub> = 24 × min(156, 12 × 14 − 6)</span><span>= <b>3,744 RE</b></span><span><i>N</i><sub>info</sub> = 3,744 × (308 / 1,024) × 2 × 1</span><span>= <b>2,252.25</b></span>
-</div>
-
-<p>这里 <span class="inline-math">N<sub>info</sub></span> 小于 3,824，按小块流程计算。量化步长由中间量的二进制量级决定，本例为 <span class="inline-math">2<sup>5</sup> = 32</span> 比特。将 2,252.25 向下量化到 2,240，再选取大于或等于 2,240 的最小允许块长。本例相邻可用块长是 2,216 和 2,280，因此 <strong>TBS 为 2,280 比特</strong>，即 285 字节。这 285 字节包含 MAC 数据单元的各组成部分，例如子头、数据以及需要时的填充。</p>
-<p>此时两个长度都已经确定。MAC 交付 2,280 比特，速率匹配输出 7,776 比特。TBS 计算中的 156 上限只作用于传输块大小的计算，实际资源映射仍按图 1 使用每个 PRB 的 162 个数据 RE。以 TBS 除以 <span class="inline-math">G</span>，得到传输块比特数约占本次实际编码比特数的 29.3%。这个比例与 MCS 表给出的约 30.1% 目标编码率对应不同的计算口径。</p>
+        <p>本例只占其中 6 格，另外 6 格仍可放数据。单块有 168 − 6 = 162 格。把 24 块合起来，先算实际要发多少位。</p>
+        <div class="steps">数据 RE　24 × 162 = 3,888<br>单层 QPSK　3,888 × 2 = 7,776 位</div>
+        <p>这是空口给的输出要求。要让 MAC 准备数据，还得按<a href="../lesson-14/">第 14 课</a>折算一次。每块最多计 156 格，乘上每点两位和目标编码率。</p>
+        <div class="steps">估算资源　24 × 156 = 3,744<br>估算信息量　3,744 × 2 × 308/1,024 = 2,252.25<br>量化到 2,240，查表取 2,280 位</div>
+        <p>现在有了两个共同约定。基站要把 2,280 位保护起来，最终生成 7,776 位。手机要从后一个长度反推出前一个。手机无需先收到数据，便能算出接收机要准备多大的缓冲和怎样的译码结构。</p>
       </section>
 
       <section class="reading-section pdsch-section" id="transmit" aria-labelledby="transmit-heading">
-        <h2 id="transmit-heading"><span>3</span>基站如何从 2,280 比特生成波形</h2>
+        <h2 id="transmit-heading"><span>3</span><b class="topic">基站怎样把比特送上天线？<small>DL-SCH 编码、PDSCH 映射与 OFDM</small></b></h2>
+        <p>先看发送链，找到长度最大的那一站。它在调制之前还是之后？找到了就从那里往前看为什么会变长，往后看为什么又缩短。</p>
         <figure class="figure shaded">
   <div class="diagram-heading"><strong>基站发送链</strong><span>从上往下</span></div>
   <ol class="signal-timeline">
@@ -160,31 +165,27 @@
   </ol>
   <figcaption><span>图 2</span> 每一步使用上一步的输出。实际数据位置数同时约束速率匹配的输出长度和数据符号的映射。</figcaption>
 </figure>
-
-<h3>3.1 加入校验，准备码块</h3>
-<p>物理层先附加循环冗余校验（Cyclic Redundancy Check，CRC），使终端可以对恢复出的完整传输块做一致性检查。本例的传输块为 2,280 比特，按这一长度附加 16 比特的传输块 CRC，得到 2,296 比特。</p>
-<p>低密度奇偶校验码（Low-Density Parity-Check Code，LDPC）的基图规定编码所用的校验结构。基站依据初传的传输块大小和目标编码率选择基图。本例的传输块不超过 3,824 比特，目标编码率 <span class="inline-math">308/1,024</span> 不超过 0.67，因此选基图 2。</p>
-<p>2,296 比特未超过基图 2 的单码块上限 3,840，所以构成一个码块（Code Block），本例的码块级校验开销为 0。需要分成多个码块时，各码块还会有自己的 CRC。</p>
-<p>编码结构需要适配一组离散的长度。基图 2 在本例用 10 乘以提升尺寸（Lifting Size）。允许取值中，最小能覆盖 2,296 比特的是 240，前一档 224 只能容纳 2,240 比特。这一选择对应 2,400 个编码输入位置，故码块含 104 个填充位，供编码对齐长度。填充位的位置为收发端所知，速率匹配会跳过对应位置。</p>
-<h3>3.2 编码，再适配本次传输的容量</h3>
-<p>LDPC 编码把码块变为含冗余的序列。本例在编码过程规定的打孔后，交给速率匹配的序列长度为 12,000。速率匹配（Rate Matching）按可用的循环缓冲区组织这些编码位置。本例假定有限缓冲区速率匹配（LBRM）的参考上限不低于 12,000，因而使用全长缓冲区。实际计算要看适用的最大配置带宽、层数和调制等条件，不能只看这一次分配的 24 PRB。</p>
-<p>接着选择冗余版本（Redundancy Version，RV）0，从缓冲区起点读取，跳过填充位对应的位置，选出 7,776 比特。之后重排比特，以便按规定顺序组成调制符号。若有多个码块，逐块速率匹配，再将各输出序列级联成码字。本例只有一个码块，其速率匹配结果就是码字。</p>
-<p>速率匹配解决的是同一套编码结构如何适应不同的实际传输容量。一次重传也可以采用不同的 RV，使接收端得到另一组编码位置上的观测。<a href="../lesson-17/">第 17 课</a>解释循环缓冲区、选位和交织，<a href="../lesson-23/">第 23 课</a>进一步解释接收端如何合并多次观测。</p>
-<h3>3.3 把编码比特变成物理资源上的符号</h3>
-<ol>
+        <p><strong>先给数据加上可检查的关系。</strong>原始 2,280 位加 16 位 CRC，得到 2,296 位。BG2 能一次装下，省去分段和局部校验。选提升尺寸 240，输入需 2,400 个位置，于是填入 104 个已知占位。</p>
+        <p>LDPC 完整结构有 52 × 240 = 12,480 个位置。固定打孔去掉输出开头的 480 个，剩下 12,000 个位置，仍含 104 个填充标记。</p>
+        <p><strong>再按资源取出真正要发的部分。</strong>采用<a href="../lesson-17/">第 17 课</a>的完整缓冲区和 RV0，从 0 读起，跳过 1,816～1,919。读到 7,879 时正好收齐 7,776 位。交织改变顺序，接着加扰，长度都保持不变。</p>
+        <p><strong>最后把位换成波形。</strong>每两位映成一个 QPSK 点。3,888 个点进一层，按规则放到数据格。其余指定位置由 DMRS 占用。每一列子载波一起做 IFFT，再加 CP，基站就能按时间顺序发送。</p>
+        <details class="derive"><summary>从加扰到端口和时频映射，各步处理什么？</summary>
+        <ol>
 <li><strong>加扰（Scrambling）。</strong> 基站按本次传输的标识和配置生成扰码，对码字转换比特取值。终端能生成相同序列进行解扰。</li>
 <li><strong>QPSK 调制。</strong> 将每两个已加扰比特映射成一个复数星座点，7,776 比特恰好产生 3,888 个调制符号。</li>
 <li><strong>层与端口映射。</strong> 所有调制符号进入同一空间层，并映射到一个天线端口（Antenna Port）。接收端可借助对应端口上的参考信号推断数据的有效信道。实际发送时，基站可通过预编码（Precoding）给多根物理天线施加不同权重，共同承载同一端口的信号。</li>
 <li><strong>资源映射。</strong> 符号按规定顺序放入可用的数据位置。本例先按 VRB 组织，再按非交织映射落到对应的 PRB，且避开图 1 中的 DMRS 位置。DMRS 单独生成并占据预定位置。</li>
 <li><strong>生成 OFDM 波形。</strong> 对每个 OFDM 符号，用快速傅里叶逆变换（Inverse Fast Fourier Transform，IFFT）把频域栅格上的值转换成时域波形，再加上循环前缀（Cyclic Prefix，CP）。</li>
 </ol>
-<p>数据与 DMRS 经过对应的空间传输，使终端从参考信号估计到的有效信道能够用于同一端口的数据解调。这个关系在多层传输中尤其重要，<a href="../lesson-25/">第 25 课</a>解释信道估计，<a href="../lesson-27/">第 27 课</a>解释多天线传输。</p>
+        <p>数据与 DMRS 经过对应的空间传输，使终端从参考信号估计到的有效信道能够用于同一端口的数据解调。这个关系在多层传输中尤其重要，<a href="../lesson-25/">第 25 课</a>解释信道估计，<a href="../lesson-27/">第 27 课</a>解释多天线传输。</p>
+        </details>
       </section>
 
       <section class="reading-section pdsch-section" id="receive" aria-labelledby="receive-heading">
-        <h2 id="receive-heading"><span>4</span>终端如何恢复传输块</h2>
-        <p>接收机需要同时解决两类不确定性。第一类是<strong>哪里有数据、该怎样解读</strong>，由 DCI 与既有配置约定。第二类是<strong>这些符号实际经历了什么信道</strong>，需要从收到的 DMRS 估计。前者给出处理位置和规则，后者给出均衡时需要的信道信息。</p>
-<figure class="figure shaded" id="receive-diagram">
+        <h2 id="receive-heading"><span>4</span><b class="topic">手机怎样确认收回了原数据？<small>信道均衡、软译码与 TB 校验</small></b></h2>
+        <p>如果手机已经读对调度，但 DMRS 受严重干扰，它仍然知道哪里有数据。困难在于不知道每根星座箭头经过无线信道后转过多少、缩短多少。这是找位置和认星座点的区别。</p>
+        <p>顺着接收图从上往下，先找用参考信号的地方，再找用冗余版本的地方。这两步分别消除哪一种不确定性？</p>
+        <figure class="figure shaded" id="receive-diagram">
   <div class="diagram-heading"><strong>终端接收链</strong><span>从上往下</span></div>
   <div class="stack-diagram">
     <div class="stack-lanes">
@@ -209,18 +210,13 @@
   </div>
   <figcaption><span>图 3</span> 均衡同时依赖收到的数据符号和从 DMRS 估计的有效信道。软解调为译码保留每个比特的置信信息。</figcaption>
 </figure>
-
-<ol>
-<li><strong>在栅格上找出参考信号和数据。</strong> 终端在同步基础上去除循环前缀，用快速傅里叶变换（Fast Fourier Transform，FFT）恢复频域栅格，再按已知的资源分配和 DMRS 配置提取信号。本例中，符号 2 的偶数编号子载波用于信道估计，其余分配到的数据位置保留给后续解调。</li>
-<li><strong>估计有效信道并均衡。</strong> 终端知道这些位置原本应该发送的 DMRS 符号。比较已知符号与收到的值，可以推断这些位置的幅度和相位变化，再为数据位置得到适用的信道估计。均衡（Equalization）利用这一估计补偿信道对数据符号的影响。</li>
-<li><strong>生成比特软信息。</strong> 软解调根据均衡后的星座观测和噪声等条件，为每个比特生成取 0 或取 1 的相对可信程度。常用表示是对数似然比（Log-Likelihood Ratio，LLR）。本次得到对应 7,776 个编码比特位置的软信息，再按相同扰码进行解扰。</li>
-<li><strong>把软信息放回对应的编码位置。</strong> 接收端逆转交织，依据 RV 与选位规则将收到的软信息放回译码器要处理的码块中。未被传输的位置缺少本次观测，已知填充位可提供先验信息。适用时，同一传输块前次接收的软信息也可按编码位置合并。</li>
-<li><strong>译码与检查。</strong> LDPC 译码器利用校验关系和软信息恢复码块。分段时，接收端还要检查码块 CRC 并按原序组装。物理层检查重组后的传输块 CRC，校验通过则向 MAC 交付本例的 2,280 比特。本例的下行传输也可按配置与调度安排反馈接收结果。混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）的确认和重传过程在<a href="../lesson-22/">第 22 课</a>和<a href="../lesson-23/">第 23 课</a>展开。</li>
-</ol>
-<h3>用参数变化检验这条链</h3>
-<p>保持同样的 24 个 PRB、14 个符号、MCS 和层数，将单符号 DMRS 的附加位置由 pos0 调为 pos1，使 DMRS 出现在符号 2 和 11，各占每 PRB 的 6 个 RE（采用本例的常规映射条件）。每个 PRB 的数据位置从 162 个减到 156 个，接收端多了一个可以观测信道的时刻。</p>
-<p>TBS 计算仍按每 PRB 的 156 个 RE 进行，因此新传输的 TBS 仍为 2,280 比特。实际数据位置减少，速率匹配的输出要随之缩短为 <span class="inline-math">24 × 156 × 2 = 7,488</span> 比特。</p>
-<p>若把起始频域位置改到另一段同样大小的资源，且参考信号及其他开销条件相同，实际映射坐标会变，<span class="inline-math">G</span> 和 TBS 则都可保持原值。阅读一次调度时，先判断改动的是<strong>坐标</strong>、<strong>可用位置数量</strong>，还是<strong>用于计算块长的参数</strong>，再判断处理链的哪个环节需要改变。</p>
+        <p>先去 CP、做 FFT，取出分配范围。用已知 DMRS 估计有效信道，补偿幅度和相位。对 3,888 个 QPSK 观测各给出两个带置信度的判断，合计 7,776 个软值。</p>
+        <p>解扰、逆交织后，按本次 RV 放回原编码位置。没有观测的位置留作未知，填充位置按已知值处理。LDPC 译码器用校验关系恢复信息，去掉填充，再查 2,296 位里的 TB CRC。通过后才向 MAC 交付 2,280 位。</p>
+        <p><strong>把 DMRS 从一处增加到两处会怎样？</strong>每块剩 156 格，实际容量变为 7,488 位，少 288 位。块长估算之前就只计了 156 格，所以这笔新传输仍能选 2,280 位。变化发生在速率匹配要取多少位。</p>
+        <details class="derive"><summary>如果只移动频率位置，哪些量保持不变？</summary>
+        <p>若把起始频域位置改到另一段同样大小的资源，且参考信号及其他开销条件相同，实际映射坐标会变，<span class="inline-math">G</span> 和 TBS 则都可保持原值。阅读一次调度时，先判断改动的是<strong>坐标</strong>、<strong>可用位置数量</strong>，还是<strong>用于计算块长的参数</strong>，再判断处理链的哪个环节需要改变。</p>
+        </details>
+        <p><a href="../lesson-19/">第 19 课</a>把发射机换成手机。先保持资源和调制相同，再让同一条上行带一份确认信息，观察数据位在哪里让出位置。</p>
       </section>
 
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
