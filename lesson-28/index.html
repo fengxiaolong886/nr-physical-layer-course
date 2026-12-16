@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="终端报告 CQI 9、RI 2，基站为什么可能选择 MCS 13？从测量时刻追到实际下发的传输块。">
+  <meta name="description" content="手机建议两层，报告 CQI 9，基站却选 MCS 13。先翻译这份建议，再算基站为什么可能主动少发 416 字节。">
   <title>第 28 课 · CSI 反馈、CQI、PMI、RI 与 Link Adaptation</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
         <h1 class="long-title">CSI 反馈、CQI、PMI、<br>RI 与 Link Adaptation</h1>
-        <p class="dek">终端报告 CQI 9、RI 2，基站为什么可能选择 MCS 13？从测量时刻追到实际下发的传输块。</p>
+        <p class="dek">手机建议两层，报告 CQI 9，基站却选 MCS 13。先翻译这份建议，再算基站为什么可能主动少发 416 字节。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,21 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>测量条件</a>
-        <a href="#first-path"><span>2</span>读懂报告</a>
-        <a href="#second-path"><span>3</span>调度算例</a>
-        <a href="#example"><span>4</span>反馈时延</a>
+        <a href="#context"><span>1</span>测量与干扰</a>
+        <a href="#first-path"><span>2</span>RI、PMI、CQI</a>
+        <a href="#second-path"><span>3</span>链路自适应</a>
+        <a href="#example"><span>4</span>报告时效</a>
       </nav>
       <div class="pdsch-intro">
-        <p>在一份终端记录里，测量报告给出 CQI 9、RI 2。稍后的下行指派选择了 MCS 13，实际也发了两层。为什么有一个数字对上了，另一个却差了 4？如果第二次调度改为单层，能否仅凭这份报告判断基站调错了？</p>
-<p>这一课沿用<a href="../lesson-27/">第 27 课</a>的双层例子，追踪测量、上报、调度和实际解码。<strong>链路自适应（Link Adaptation）</strong>要在信道变化和资源约束下选择发送参数，让成功交付的数据量和可靠性满足当前目标。</p>
+        <p><a href="../lesson-27/">第 27 课</a>里，只改一个信道系数，第二层就变得难以恢复。基站需要知道手机在接收端实际看到了什么，才能选择层数、发射权重和每个点承载的信息。</p>
+        <p>手机把测量结果按配置整理成信道状态信息（CSI）。报告描述的是特定时间、资源和传输假设下的判断。我们跟着它从测量一直走到真正发数据的时刻。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>先确认终端测了什么</h2>
-        <p><strong>信道状态信息（Channel State Information，CSI）</strong>是按配置形成的一组测量和建议。读一条报告前，先从报告配置找到关联的测量资源。只有知道被测对象、干扰条件、允许的码本和报告内容，才能解释后面的数字。</p>
-        <p>取一个单用户下行场景，配置两项候选非零功率 CSI-RS 资源 A、B，每项有两个端口，终端有两条接收支路。与<a href="../lesson-26/">第 26 课</a>比较单端口接收功率的例子相比，这次还要区分两个空间方向，评估哪种传输更合适。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">信号更强，就该选它吗？<small>CSI-RS、干扰测量与 CRI</small></b></h2>
+        <p><a href="../lesson-26/">第 26 课</a>只按接收功率比较过波束。现在另取两个候选资源 A、B，给出相同单位下的线性功率。把有用信号功率除以干扰与噪声功率之和，就得到信干噪比（SINR）。A 的有用信号为 10，干扰加噪声为 1。B 的有用信号为 20，干扰加噪声为 5。</p>
+        <div class="steps">A 的信干噪比　10 ÷ 1 = 10<br>B 的信干噪比　20 ÷ 5 = 4</div>
+        <p>B 的信号强一倍，干扰加噪声却变成五倍。若只比较这个比值，A 更好。图 1 分开找测有用信号的资源和测干扰的资源，看看手机为什么需要两类观测。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从配置找到一次报告的依据</strong><span>基站配置，终端测量</span></div>
           <ol class="signal-timeline course-flow">
@@ -96,13 +110,15 @@
           </ol>
           <figcaption><span>图 1</span> 按依赖关系阅读。测量资源确定观测来源，报告配置确定终端要反馈哪些结论。</figcaption>
         </figure>
-
-        <p><strong>CSI 干扰测量（CSI Interference Measurement，CSI-IM）</strong>提供观察干扰的资源位置。强信号方向也可能同时有强干扰。举例说，若 A、B 的有用功率分别为 10、20，干扰加噪声功率分别为 1、5，用相同线性单位计算，信号与干扰加噪声比（Signal-to-Interference-plus-Noise Ratio，SINR）分别为 10 和 4，约为 10 dB 和 6 dB。</p>
-        <p>B 的有用功率更强，A 的比值却更好。这一笔只用标量解释干扰的作用。双层接收还要看分离两层后的质量，单个宽带 SINR 不足以唯一推出一份 CSI 报告。下面假设终端综合比较后选择 A。</p>
+        <p>本例用 CSI-RS 估计下行响应，用相应的 CSI-IM 资源估计干扰影响。假设进一步比较各层接收效果后选择 A，手机用资源指示 CRI 告诉基站报告对应哪项资源。仅有上面两个比值，还推不出适合发几层。</p>
+        <details class="derive"><summary>这份报告允许手机选择哪些参数？</summary>
+        <p>取一个单用户下行场景，配置两项候选非零功率 CSI-RS 资源 A、B，每项有两个端口，终端有两条接收支路。与<a href="../lesson-26/">第 26 课</a>比较单端口接收功率的例子相比，这次还要区分两个空间方向，评估哪种传输更合适。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>把 RI、PMI、CQI 放在一起读</h2>
-        <p><strong>CSI-RS 资源指示（CSI-RS Resource Indicator，CRI）</strong>先把报告关联到选中的资源。接下来的三项围绕这个资源描述一种候选传输。它们有条件依赖，图中的先后顺序用于解释含义，终端实现可以联合搜索。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">三个指示为什么要一起读？<small>RI、PMI 与 CQI 的传输假设</small></b></h2>
+        <p>先问手机建议同时发几条流。秩指示 RI = 2 表示建议两层。再问这两层如何加权。双方有一份预先约定的候选矩阵列表，叫码本。手机用预编码矩阵指示 PMI 告诉基站建议哪一项。</p>
+        <p>沿图 2 往下读。若把 RI 改成 1，原先给两层用的权重还能原样使用吗？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>三项建议怎样互相约束</strong><span>选中资源 A</span></div>
           <ul class="channel-routes">
@@ -112,9 +128,7 @@
           </ul>
           <figcaption><span>图 2</span> 箭头表示解释一个字段所需的上下文。更换资源或层数后，要重新检查后续建议是否适用。</figcaption>
         </figure>
-
-        <p><strong>秩指示（Rank Indicator，RI）</strong>表示终端建议采用的层数。即使两个空间方向都能测到，第二层上的噪声放大或功率分摊仍可能使单层更合适。若配置只允许一层，终端也不能自由报告两层。</p>
-        <p><strong>预编码矩阵指示（Precoding Matrix Indicator，PMI）</strong>在适用码本内标识建议的预编码。以双端口 Type I 单面板码本为例，索引 0 在一层时对应同相权重列 (1, 1) / √2。在两层时，索引 0 对应下图的两列。看见同一个 PMI 数字，先查层数和码本。</p>
+        <p>不能。一层只需要一列权重，两层需要两列。本例用两端口 Type I 单面板码本。索引 0 在一层时可取同相列 (1, 1)/√2。现在看图 3 的两层索引 0，第二列的符号有什么变化？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两端口、两层的码本索引 0</strong><span>按列读空间权重</span></div>
           <div class="pdsch-grid-body">
@@ -128,9 +142,9 @@
           </div>
           <figcaption><span>图 3</span> 取 TS 38.214 表 5.2.2.2.1-1。两列分别给出同相和反相组合，权重已含归一化系数。</figcaption>
         </figure>
-
-        <p>这与上一课的加减法相同，但这里的坐标是 CSI-RS 端口 3000、3001。基站怎样把这些端口实现到阵列上，终端不必知道。接收实际 PDSCH 时，终端仍依靠对应 DMRS 估计本次有效信道。本例的下行指派无需把终端报告的 PMI 原样发回。</p>
-        <p><strong>信道质量指示（Channel Quality Indicator，CQI）</strong>回答的是在规定的 CSI 参考资源和传输假设下，终端估计能满足目标传输块错误概率的最高 CQI 等级。本例选 CQI 表 1，目标上限为 0.1。表 3 对应的是 0.00001。这个条件约束参考传输，不能保证接下来每十次实际发送恰好错一次。</p>
+        <p>第一列同相，第二列一正一负。和<a href="../lesson-27/">第 27 课</a>的加减法类似，但图中的行相对测量端口定义。手机给出的索引没有直接规定基站每根物理天线上的信号。</p>
+        <p>最后看信道质量指示 CQI。手机在既定参考资源和传输假设下，评估哪个最高等级仍能满足目标误块概率。本例用 CQI 表 1，目标上限为 10%。这是对参考传输的估计，实际发十次并不保证只错一次。</p>
+        <p>图 4 请横着找同一组调制和目标编码率。CQI 9 对应的 16QAM、616/1,024，在本例 MCS 表 1 的哪一行？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一个编号要查哪张表</strong><span>TS 38.214</span></div>
           <div class="pdsch-grid-body">
@@ -146,13 +160,15 @@
           </div>
           <figcaption><span>图 4</span> 上两行来自 CQI 表 1，下两行来自 MCS 表 1。效率按调制阶数乘目标编码率计算，按每层每个数据 RE 表示。</figcaption>
         </figure>
-
-        <p>由图 4 可见，CQI 9 与 MCS 15 在这两张表中的调制和目标编码率相同。两个编号属于不同的表，不能相减来表示调度余量。若基站选择 MCS 13，相比 MCS 15，调制仍是 16QAM，但目标编码率降至 490/1,024。实际少送多少数据还要按分配计算。</p>
+        <p>索引是 15。CQI 表描述终端的建议，MCS 表描述调度采用的档位。两个编号各自查表，数值无需相同，基站也可以选择更保守的档位。</p>
+        <details class="derive"><summary>换 CQI 表时，可靠性目标会变吗？</summary>
+        <p><strong>信道质量指示（Channel Quality Indicator，CQI）</strong>回答的是在规定的 CSI 参考资源和传输假设下，终端估计能满足目标传输块错误概率的最高 CQI 等级。本例选 CQI 表 1，目标上限为 0.1。表 3 对应的是 0.00001。这个条件约束参考传输，不能保证接下来每十次实际发送恰好错一次。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>从一个 CQI 算到两种调度结果</h2>
-        <p>沿用上一课的 24 PRB、12 个符号、单符号类型 1 DMRS、一个无数据 CDM 组、端口 1000 和 1001。此次数据与测量机会分开，没有 PTRS、其它预留或额外开销。两层映射到一个码字，两种候选调度都用于初传。</p>
-        <p>每层的数据位置有 24 × (144 − 6) = 3,312 个。每个位置每层放一个 16QAM 符号，所以不论选择 MCS 15 还是 13，编码位预算都是 <strong>G = 3,312 × 2 × 4 = 26,496 位</strong>。由于本例每 PRB 只有 138 个数据位置，未触发 TBS 计算的 156 上限，可以用 G 乘目标编码率求信息量。若改用<a href="../lesson-26/">第 26 课</a>含 PTRS 的分配，还要核对估算 RE 与实际数据 RE 是否相同。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">少发 416 字节值得吗？<small>链路自适应与初传交付量</small></b></h2>
+        <p>沿用 3,312 个数据位置，两层、一个码字，比较两次独立的新传输。两种选择都是 16QAM，所以 G 都是 3,312 × 2 × 4 = 26,496 位。</p>
+        <p>图 5 从上向下找两列第一次不同的数字。MCS 15 取 616/1,024，MCS 13 取 490/1,024。目标编码率降低，留给纠错的余地增加。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>比较两种调度的传输块</strong><span>同一时频分配</span></div>
           <div class="pdsch-grid-body">
@@ -171,15 +187,20 @@
           </div>
           <figcaption><span>图 5</span> 右列以更低的目标编码率承载更小的传输块。两列是独立的新传方案，单位除编码率和 C 外均为位。</figcaption>
         </figure>
-
+        <p>按<a href="../lesson-14/">第 14 课</a>的大块规则，两份 TBS 分别为 15,880 和 12,552 位。差 3,328 位，也就是 416 字节。现在只比较相同资源下，这一次就成功交付的期望比特数。</p>
+        <p>假设信道已经恶化，预测两档的初传失败率分别为 30% 和 5%。这两个数是演算假设，不能由 CQI 9 直接推出。</p>
+        <div class="steps">MCS 15　15,880 × 0.70 = 11,116 位<br>MCS 13　12,552 × 0.95 = 11,924.4 位</div>
+        <p>后者平均交付更多。若高档失败率降到 10%，期望值就变成 14,292 位，选择会反转。真实调度还要考虑重传资源、时延和其他用户。这种随条件调整传输参数的过程叫链路自适应。</p>
+        <details class="derive"><summary>从 G 到 TBS 的量化与对齐怎样复算？</summary>
+        <p>沿用上一课的 24 PRB、12 个符号、单符号类型 1 DMRS、一个无数据 CDM 组、端口 1000 和 1001。此次数据与测量机会分开，没有 PTRS、其它预留或额外开销。两层映射到一个码字，两种候选调度都用于初传。</p>
+        <p>每层的数据位置有 24 × (144 − 6) = 3,312 个。每个位置每层放一个 16QAM 符号，所以不论选择 MCS 15 还是 13，编码位预算都是 <strong>G = 3,312 × 2 × 4 = 26,496 位</strong>。由于本例每 PRB 只有 138 个数据位置，未触发 TBS 计算的 156 上限，可以用 G 乘目标编码率求信息量。若改用<a href="../lesson-26/">第 26 课</a>含 PTRS 的分配，还要核对估算 RE 与实际数据 RE 是否相同。</p>
         <p>以 MCS 13 为例，按<a href="../lesson-14/">第 14 课</a>的大块分支，先从 12,678.75 减去 24，除以 256 得到约 49.43，取最近整数 49，再乘回 256 得 <strong>12,544</strong>。两列的目标编码率都大于 1/4，量化结果都大于 8,424，按本例范围计算 C = ⌈(12,544 + 24) / 8,424⌉ = 2。</p>
         <p>最后按 8C 对齐，得到 16 × ⌈(12,544 + 24) / 16⌉ − 24 = <strong>12,552 位</strong>。另一列同理得到 15,880 位。差额 3,328 位，也就是 <strong>416 字节</strong>。这些字节属于传输块容量，应用净荷还要扣掉协议开销。</p>
-        <p>基站为什么愿意少送这 416 字节？假设对当前信道的预测显示，较高编码率方案的初传误块率为 30%，较低编码率方案为 5%。只比较同等资源下一次初传成功交付的期望比特数，前者是 15,880 × 0.70 = 11,116 位，后者是 12,552 × 0.95 = 11,924.4 位，低编码率方案反而占优。</p>
-        <p>若前者的误块率改善到 10%，期望值就升至 14,292 位，排序翻转。这里的概率是为了比较决策而假设的预测值，无法由 CQI 9 直接读出。若要评价长期吞吐，还应计算<a href="../lesson-23/">第 23 课</a>的重传资源、合并收益和等待时间。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>一份刚到达的报告可能有多旧</h2>
-        <p>在 30 kHz、普通 CP、上下行同一时间基准的 FDD 场景中，每时隙 0.5 ms。假设本例只用最近一次符合条件的测量，处理时间和报告机会均满足配置。下面按时隙起点计时，时隙编号连续递增。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">刚收到的报告有多旧？<small>CSI 时延与 HARQ 反馈</small></b></h2>
+        <p>图 6 有两个可能的起点，时隙 100 发生测量，110 才发报告。基站在 115 下指令，116 用这份建议发数据。判断信道可能变化了多少，该从哪一个起点算？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一份报告从测量到使用</strong><span>示例时序，非固定间隔</span></div>
           <ol class="signal-timeline course-flow">
@@ -190,9 +211,8 @@
           </ol>
           <figcaption><span>图 6</span> 时隙 100 是本次实际采用的测量机会。时隙 110 是终端上报时刻，基站再经接收、处理和调度使用这份报告。</figcaption>
         </figure>
-
-        <p>若只从上报时隙算起，容易把这份观测当成只有 3 ms。实际从测量到数据传输相隔 <strong>8 ms</strong>。在此期间，移动可能改变空间方向，附近小区的调度也可能改变干扰。即使反馈比特完全正确，原来的预编码和编码率也可能不再合适。</p>
-        <p>再把周期测量设为每 20 个时隙一次，即时隙 100、120、140。即便增加时隙 115 的上报机会，期间也没有新的这项信道观测。更快的报告有机会减少等待，但要得到更新的信道信息，还需协调测量周期、报告偏移和处理能力。</p>
+        <p>30 kHz 时一个时隙 0.5 ms。从上报算是 3 ms，从测量算已有 8 ms。若每 20 个时隙测一次，下一次到 120 才有新观测，赶不上 115 已下发的决定。</p>
+        <p>图 7 比较三种报告机会。留意哪一种需要先激活，哪一种由本次 DCI 触发。报告越及时，调度越有可能跟得上变化，同时也要付出测量和上报资源。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>选择怎样的报告机会</strong><span>只列常见承载</span></div>
           <ul class="channel-routes">
@@ -202,9 +222,7 @@
           </ul>
           <figcaption><span>图 7</span> 周期和半持续报告可按配置持续提供信息，非周期报告适合按需触发。实际复用和冲突按上行控制规则处理。</figcaption>
         </figure>
-
-        <p>最后把 CSI 和 HARQ-ACK 放回同一条链路。前者给出参考条件下的传输建议，后者反映已经发送的传输块有没有解码成功。基站实现可用外环链路自适应（Outer Loop Link Adaptation，OLLA）积累初传结果。若近期初传失败偏多，可增加保守余量，连续成功时再逐步减小。具体步长和策略由实现选择。</p>
-        <p>回看开头的记录，先按报告配置和码本还原 CQI 9、RI 2 的条件，再按<a href="../lesson-24/">第 24 课</a>的方式解读本次授权。若实际改成单层，需要重新评估单层条件下的效率。直接沿用两层建议的 CQI 或把两层 TBS 除以 2，都忽略了有效信道与功率分配的变化。</p>
+        <p>CSI 是对可支持传输方式的预测，HARQ-ACK 是实际发过一块以后的结果。若持续出现失败，基站可以结合实测结果修正以后的选择。至于这套测量和报告配置最早是怎样建立的，<a href="../lesson-29/">第 29 课</a>从手机刚开机开始。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
