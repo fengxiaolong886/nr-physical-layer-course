@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？">
+  <meta name="description" content="两部手机在同一个上行时隙发数据，怎样让基站既听得清，又能在正确的窗口里接收？分别检查方向、功率和到达时间。">
   <title>第 30 课 · TDD/FDD、上行功率控制与 Timing Advance</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
         <h1 class="long-title">TDD/FDD、上行功率控制<br>与 Timing Advance</h1>
-        <p class="dek">两部终端离基站远近不同。即使分到了同一个上行时隙，怎样让它们按合适的功率、在正确的时刻到达？</p>
+        <p class="dek">两部手机在同一个上行时隙发数据，怎样让基站既听得清，又能在正确的窗口里接收？分别检查方向、功率和到达时间。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,19 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>上下行方向</a>
-        <a href="#first-path"><span>2</span>功率预算</a>
-        <a href="#second-path"><span>3</span>定时提前</a>
-        <a href="#example"><span>4</span>联合检查</a>
+        <a href="#context"><span>1</span>双工与方向</a>
+        <a href="#first-path"><span>2</span>上行功率控制</a>
+        <a href="#second-path"><span>3</span>定时提前量</a>
+        <a href="#example"><span>4</span>上行联合核对</a>
       </nav>
       <div class="pdsch-intro">
-        <p>两部终端拿到了同一个上行时隙里互不重叠的 PRB。甲离基站很近，乙在小区边缘。如果它们都照着各自收到的下行时钟发射，并且都用同样的功率，基站就能同时解出两份 PUSCH 吗？</p>
-<p><a href="../lesson-29/">第 29 课</a>里，基站在随机接入响应中给出了上行授权和定时提前命令。现在继续沿着这次接入往后走，看看基站要怎样安排传输方向、控制接收功率差异，并让两份波形落进合适的接收时间窗。</p>
+        <p><a href="../lesson-29/">第 29 课</a>里，手机拿到了第一次上行授权和定时提前命令。把时间往后推，假设甲、乙都已接入，基站给它们在同一个时隙分配了不同的频率资源。甲离得近，乙离得远。</p>
+        <p>频率分开还不够。手机要在基站准备接收时发送，远端信号要有足够功率，两份波形还要落在适合做 FFT 的时间窗口里。这三件事分别由不同的机制处理。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>先确认上行能用哪些符号</h2>
-        <p><strong>频分双工（Frequency Division Duplex，FDD）</strong>用配对频段承载上下行。支持全双工的终端可在下行频率接收的同时，在上行频率发射。半双工终端还受收发切换约束。即使存在持续可用的上行频段，发送数据仍需要相应的资源授权或配置。</p>
-        <p><strong>时分双工（Time Division Duplex，TDD）</strong>在同一载频上用不同时间资源安排上下行。基站从发射切到接收，终端也要改变收发状态。远端终端接收完最后一段下行还需要时间，又要提前发送上行，方向切换附近的时间预算尤其紧张。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">拿到时隙就能随时发吗？<small>FDD、TDD 与符号方向</small></b></h2>
+        <p>频分双工（FDD）把上下行分在不同频段。时分双工（TDD）在同一载频上把发送和接收错开。图 1 以基站为观察点，先看「发」和「收」各在哪条频率上，再看何时需要切换方向。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两种安排怎样分隔收发</strong><span>以基站为观察点</span></div>
           <ul class="channel-routes">
@@ -95,9 +107,8 @@
           </ul>
           <figcaption><span>图 1</span> FDD 两行可在时间上重叠。TDD 一行沿时间从左向右读，切换区示意本例留出的空隙。</figcaption>
         </figure>
-
-        <p>把<a href="../lesson-05/">第 05 课</a>的时间结构代进来。设参考子载波间隔和实际 BWP 子载波间隔均为 30 kHz，普通 CP，每时隙 0.5 ms，14 个符号。仅配置一个 5 ms 公共图样，每周期包含 10 个时隙，从 0 开始编号。</p>
-        <p>公共配置给出 7 个完整下行时隙，再给 6 个下行符号。周期末尾是 2 个完整上行时隙，它们之前还有 4 个上行符号。两头排完，中间剩下的符号标成灵活方向。</p>
+        <p>取 30 kHz、普通 CP。<a href="../lesson-05/">第 05 课</a>算过每时隙 0.5 ms，所以 5 ms 的 TDD 周期有 10 个时隙，共 140 个符号。假设前七个时隙下行，最后两个时隙上行。</p>
+        <p>图 2 重点看夹在中间的时隙 7。前六个符号下行，最后四个上行。剩下四个标为 F，能直接算给手机发数据吗？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>5 ms 内的方向分布</strong><span>每行按时隙内编号</span></div>
           <div class="pdsch-grid-body">
@@ -114,17 +125,13 @@
           </div>
           <figcaption><span>图 2</span> D 为下行，U 为上行，F 为灵活。时隙 7 的三行合计 14 个符号。其余两行分别合并相同方向的完整时隙。</figcaption>
         </figure>
-
-        <p>一个周期共 140 个符号，其中下行 <strong>104</strong> 个、上行 <strong>32</strong> 个、灵活 4 个。假设本例把这 4 个灵活符号留空，供传播和收发切换使用。F 只表示公共配置尚未固定方向，实际用途还要结合专用配置、适用的时隙格式指示和调度规则判断。</p>
-        <p>例如时隙 5 收到上行授权，在相同子载波间隔下取 K₂ = 2，目标为时隙 7。假设采用允许该分配的 PUSCH 映射类型 B，若分配从符号 10 开始、长度 4，正好落在 U 区。若起点改成 8、长度仍为 4，就与本例留空的两个灵活符号重叠。只算目标时隙还不够，还要按<a href="../lesson-08/">第 08 课</a>检查起点与长度、映射类型和处理时间。</p>
+        <p>不能仅凭灵活符号的标记决定。要结合后续配置和调度。本例把符号 6～9 留空用于切换，最终有 104 个下行、32 个上行、4 个灵活符号。</p>
+        <p>设时隙 5 收到授权，K₂ = 2，目标时隙就是 7。若映射类型 B 和处理时间等条件允许，从 10 开始发四个符号正好合适。从 8 开始就会占用两个本例留空的位置。核对方向要细到符号。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>多分一些 PRB，终端要多发多少功率</h2>
-        <p><strong>上行功率控制（Uplink Power Control）</strong>要在接收质量、终端功率能力和对其它小区的干扰之间取舍。远端终端通常需要补偿更多传播损耗，近端终端若一直顶着最大功率发送，往往只会增加不必要的干扰和能耗。</p>
-        <p>先区分接入和普通调度。发送 PRACH 前导时，终端根据目标接收功率和路径损耗估计发射需求，再受最大允许功率限制。满足功率爬升条件的重试可以提高目标。Msg3 的 PUSCH 有与随机接入相关的参数。下面单独计算接入成功后的普通动态调度 PUSCH。</p>
-        <p>取单载波、仅一个激活的上行 BWP、无同时发送其它信道的情况。把服务小区、发送时机和功控状态等下标省去，先算未限幅的总功率，再取上限。所有加法都在对数域进行。</p>
-        <p><strong>P需求 = P₀ + 10 log₁₀(2<sup>μ</sup> × M) + α × PL + ΔTF + f</strong></p>
-        <p><strong>P发射 = min(P上限，P需求)</strong></p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">分到两倍带宽，功率也翻倍吗？<small>PUSCH 开环补偿、闭环修正与限功率</small></b></h2>
+        <p>远端乙的信号衰减更多。终端先借指定下行参考信号估计路径损耗 PL，按配置补偿其中一部分，这是开环控制。基站再根据接收情况发功率调整指令，让手机修正误差，这是闭环控制。</p>
+        <p>只算单载波、单个激活上行 BWP、无其他同时发送的普通 PUSCH。先看图 3 的前两行。基准 −88 dBm，加上 0.8 × 110 = 88 dB 的损耗补偿，这两项恰好抵消。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>逐项建立一笔功率预算</strong><span>最终结果用 dBm</span></div>
           <ol class="signal-timeline course-flow">
@@ -135,9 +142,17 @@
           </ol>
           <figcaption><span>图 3</span> 前两步体现开环基准和路径损耗，后两步加入资源规模、传输格式与闭环调整。图中采用下文的 20 PRB 例子。</figcaption>
         </figure>
-
-        <p>路径损耗多 10 dB，若 α = 0.8，发射需求只增加 8 dB。尚未限幅且其它条件相同时，基站收到的总功率仍下降约 2 dB。这种部分补偿给边缘用户留下了一部分损耗，也可减轻对邻区的干扰。</p>
+        <p>分配覆盖的频率越宽，要维持近似相同的功率谱密度，总功率就要增加。30 kHz 对应 μ = 1，20 块的带宽项是 10 log₁₀(2 × 20) ≈ 16.02 dB。本例格式修正取零，闭环状态再加 2 dB，合计需要 18.02 dBm。</p>
+        <details class="derive"><summary>完整简化公式里哪些量会随历史变化？</summary>
+        <p>取单载波、仅一个激活的上行 BWP、无同时发送其它信道的情况。把服务小区、发送时机和功控状态等下标省去，先算未限幅的总功率，再取上限。所有加法都在对数域进行。</p>
+        <p><strong>P需求 = P₀ + 10 log₁₀(2<sup>μ</sup> × M) + α × PL + ΔTF + f</strong></p>
+        <p><strong>P发射 = min(P上限，P需求)</strong></p>
         <p>闭环部分由基站依据接收情况发出发射功率控制（Transmit Power Control，TPC）命令。终端按配置更新调整状态 f。在累积模式下，当前 f 可能来自多次命令，读一条 DCI 的字段无法独立还原历史状态。</p>
+        </details>
+        <details class="derive"><summary>接入前导也直接套这条 PUSCH 公式吗？</summary>
+        <p>先区分接入和普通调度。发送 PRACH 前导时，终端根据目标接收功率和路径损耗估计发射需求，再受最大允许功率限制。满足功率爬升条件的重试可以提高目标。Msg3 的 PUSCH 有与随机接入相关的参数。下面单独计算接入成功后的普通动态调度 PUSCH。</p>
+        </details>
+        <p>把 20 块改成 40 块，带宽翻倍，需求增加约 3.01 dB。图 4 再往下看，为什么扩到 80 块时最后两列第一次不同了？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>把分配从 20 PRB 扩到 80 PRB</strong><span>本次上限 23 dBm</span></div>
           <div class="pdsch-grid-body">
@@ -152,14 +167,14 @@
           </div>
           <figcaption><span>图 4</span> 带宽项单位为 dB，后两列为 dBm。除带宽项外各项保持不变，先用未舍入值计算再保留两位小数。</figcaption>
         </figure>
-
-        <p>从 20 增到 40 PRB，总功率增加约 3.01 dB，若均匀分配，每 PRB 功率基本保持不变。增到 80 PRB，需求超过上限约 <strong>1.04 dB</strong>，平均每 PRB 功率也比期望低约 1.04 dB。23 dBm 是本例给定的可用上限，具体上限受终端能力和实际发射配置影响。</p>
-        <p>这解释了<a href="../lesson-28/">第 28 课</a>里调度器还要考虑的一个条件。继续增加带宽可能迫使上行降低 MCS。收窄分配可以改善每 PRB 的可用功率，但同时减少可映射的数据位置，是否划算仍要比较成功传输的数据量。</p>
+        <div class="steps">20 块　需要 18.02，实际 18.02 dBm<br>40 块　需要 21.03，实际 21.03 dBm<br>80 块　需要 24.04，实际 23.00 dBm</div>
+        <p>终端达到这次允许的功率上限。从 40 到 80，总功率只增加约 1.97 dB，平摊到每块的功率反而下降约 1.04 dB。边缘用户拿到更多资源，未必能在每块上保持原先的接收质量。</p>
+        <p>再只改距离。若路径损耗增加 5 dB，未触顶且其他项不变时，补偿增加 4 dB，接收功率仍会下降约 1 dB。这就是部分补偿。</p>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>上行为什么要提前近两倍单程时延</h2>
-        <p><strong>定时提前量（Timing Advance，TA）</strong>改变的是终端相对下行接收定时的上行发送时刻。基站希望不同终端的上行信号到达时刻足够接近，以便在合适的 FFT 窗口内分离它们占用的不同子载波。</p>
-        <p>先用传播模型看方向。假设上下行单程传播时延都是 τ，暂时去掉固定定时偏置、设备延迟等共同项。基站的一个下行边界传到终端时，终端的本地参考已经比基站晚了 τ。若直接按这个参考发送，信号回程还需要 τ。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">为什么要补偿两个单程时延？<small>定时提前量（Timing Advance）</small></b></h2>
+        <p>先忽略固定偏置，把基站希望信号到达的某个边界标为零。手机的时钟参考来自以前接收到的下行信号。单程传播要 5 μs，手机按这个参考推算出的对应边界本来就比基站晚了 5 μs。</p>
+        <p>若手机等自己的边界才发，上行再走 5 μs，基站会在 +10 μs 才收到。图 5 对照两种发法，注意「提前」是相对手机本地参考说的。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一个目标边界的两种结果</strong><span>取单程时延 5 μs</span></div>
           <ul class="channel-routes">
@@ -169,11 +184,9 @@
           </ul>
           <figcaption><span>图 5</span> 所有时刻相对于基站期望的上行到达边界。终端根据之前已同步的时钟预测未来边界，负值表示提前。</figcaption>
         </figure>
-
-        <p>因此要补偿的传播部分接近 <strong>2τ</strong>。若近端甲的单程时延为 1 μs，远端乙为 5 μs，未补偿时分别晚到 2 μs 和 10 μs。尽管两人占用不同的 PRB，8 μs 的相对偏差仍可能破坏<a href="../lesson-09/">第 09 课</a>里 FFT 窗口所需要的正交条件。</p>
-        <p>普通 CP 在 30 kHz 下多数符号约为 2.34 μs，还要为多径时延扩展等留出余量。把残余误差和信道时延扩展一起考虑，才能判断是否适合共用接收窗。TA 可以移动整组到达路径，不能把信道本身的多径展宽消掉。</p>
-        <h3>初始命令和增量命令怎样换算</h3>
-        <p>NR 的基本时间单位 T<sub>c</sub> = 1 / (480,000 × 4,096) 秒，约为 0.509 ns。对本例单载波、同一上行子载波间隔的地面系统，TA 命令每步对应 <strong>16 × 64 / 2<sup>μ</sup></strong> 个 T<sub>c</sub>。取 μ = 1，步长为 512 T<sub>c</sub>，约 0.260417 μs。</p>
+        <p>手机相对本地提前 10 μs，就在基站时间 −5 μs 发出，到达时正好是零。上下行单程时延相近时，传播部分约为 2τ。手机可以按已经建立的时间基准预测未来边界，无需等这次边界的信号到达再发。</p>
+        <p>调高功率不会令波形早到。<a href="../lesson-09/">第 09 课</a>的 CP 能给多径和残余定时误差留一定余量，但不能代替对不同手机传播时延的补偿。</p>
+        <p>再看图 6。刚才的 5 μs 用于说明传播关系，下面独立演算协议命令。初始命令 40 和后续命令 33，哪一个表示总步数？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从随机接入到后续微调</strong><span>上行 30 kHz</span></div>
           <div class="pdsch-grid-body">
@@ -188,14 +201,17 @@
           </div>
           <figcaption><span>图 6</span> 第三列给出本行的步数计算，最后一行给出新的总步数。时间只计算命令对应的可调部分，按未舍入值换算。</figcaption>
         </figure>
-
-        <p>在<a href="../lesson-29/">第 29 课</a>的 RAR 里，命令值 40 给出初始的 40 步。后续普通 6 位 TA 命令采用相对调整，<strong>31 表示不变</strong>。收到 33 后增加两步，按规定生效时刻把发送再提前约 0.521 μs。若收到 29 则减少两步，发送时刻向后移。不能把普通调整值 33 当成新的总步数。</p>
+        <p>在本例 30 kHz 上行，每步约 0.260417 μs。随机接入响应里的 40 给出初始可调部分，约 10.417 μs。之后普通调整命令以 31 为不变点，33 表示再提前两步。</p>
+        <div class="steps">40 + (33 − 31) = 42 步<br>42 步约为 10.938 μs<br>若再收到 29，回到 40 步，发送向后移约 0.521 μs。</div>
+        <details class="derive"><summary>步长怎样换算？为什么日志里的总提前量还可能不同？</summary>
+        <p>NR 的基本时间单位 T<sub>c</sub> = 1 / (480,000 × 4,096) 秒，约为 0.509 ns。对本例单载波、同一上行子载波间隔的地面系统，TA 命令每步对应 <strong>16 × 64 / 2<sup>μ</sup></strong> 个 T<sub>c</sub>。取 μ = 1，步长为 512 T<sub>c</sub>，约 0.260417 μs。</p>
         <p>更完整的发射定时还要考虑规定的固定偏置 N<sub>TA,offset</sub>。在本例地面场景下，总提前时间按 (N<sub>TA</sub> + N<sub>TA,offset</sub>) × T<sub>c</sub> 理解。图 6 只比较 N<sub>TA</sub> 这一项。用 TA 估距离时还要区分偏置、量化和实际传播环境。</p>
         <p>如果同样的初始字段 40 改用 15 kHz，μ 变为 0，一步是 1,024 T<sub>c</sub>，40 步就约为 <strong>20.833 μs</strong>。同一位置的传播时延不会因子载波间隔改变而翻倍，改变的是字段值到时间的换算尺度。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>用一条上行记录检查三个约束</h2>
-        <p>现在让终端在图 2 的时隙 8 使用 40 PRB 发送 PUSCH。假设已有有效授权，定时调整已经生效，其余功控参数保持图 4 的设定。基站看到这次译码失败，下一步该核对什么？</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">怎样判断上行卡在哪一步？<small>授权、功率与接收窗口联合核对</small></b></h2>
+        <p>现在让乙在时隙 8 使用 40 个 PRB，定时调整已生效。沿图 7 逐项核对，每一步都先说出它能排除哪类问题。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从授权走到接收窗口</strong><span>每一步核对一组量</span></div>
           <ol class="signal-timeline course-flow">
@@ -206,11 +222,11 @@
           </ol>
           <figcaption><span>图 7</span> 按配置、发射与接收顺序排查。下列结果都是本例的预期值，具体失败原因还需结合观测判断。</figcaption>
         </figure>
-
-        <p>若资源方向和定时都正确，但每次扩到 80 PRB 时质量变差，图 4 给出了一个可验证的假设。先找发射功率是否受限，再对比不同带宽下的每 PRB 接收质量。此时多发几条要求升功率的 TPC 命令，也无法越过实际上限。</p>
-        <p>若接收功率足够，终端移动后却持续晚到，则要看基站的定时估计、命令方向和生效时间。增加 TA 可以把到达时刻往前移。若终端已失去有效的上行时间对齐，还要按 MAC 规则恢复同步，不能一直依赖旧的定时状态。</p>
-        <p>至此可以从两个方向复盘整套课程。沿发送链路，从<a href="../lesson-06/">资源栅格</a>和<a href="../lesson-24/">调度配置</a>确定传输位置，再从<a href="../lesson-18/">编码与映射</a>走到<a href="../lesson-19/">上行发送</a>。沿接收链路，从同步、功率和参考信号出发，检查<a href="../lesson-25/">信道估计</a>、<a href="../lesson-27/">多层分离</a>和<a href="../lesson-28/">反馈决策</a>。</p>
-        <p>把开头的两部终端再放回同一个时隙。调度把它们分到不同的频率位置，功控让各自的接收质量达到可用水平，定时提前把波形移进合适的接收窗。到这里，资源栅格上两块互不重叠的分配，才具备在真实空口里被分别解出的条件。</p>
+        <p><strong>先看方向。</strong>时隙 8 全部可用于上行。若换成时隙 7，就要回到符号级重查起点和长度，不能只看 K₂。</p>
+        <p><strong>再看功率。</strong>40 块需要 21.03 dBm，距 23 dBm 上限还有约 1.97 dB。如果总在扩到 80 块后表现变差，先比较需求与实际功率，再查每块的接收质量。</p>
+        <p><strong>最后看时间。</strong>42 步只是已执行的可调部分。若基站测到乙持续晚到，先核对调整命令生效时间、固定偏置和残余误差。若这些都正常，再利用 DMRS 看有效信道与干扰。</p>
+        <p>回到甲乙两部手机。调度把它们放在不同频率上，功控减小远近带来的接收差异，定时提前让两路信号尽量落在合适的观察窗口。三项配合，接收机才有条件把资源栅格上的信号分开。</p>
+        <p><strong>回顾三十课</strong>可以任选一份传输块，沿<a href="../lesson-14/">第 14 课</a>的块长、<a href="../lesson-17/">第 17 课</a>的选位、<a href="../lesson-19/">第 19 课</a>的上行发送一路追到基站。再倒过来，从一次校验失败，分别检查<a href="../lesson-25/">第 25 课</a>的信道估计、<a href="../lesson-23/">第 23 课</a>的软合并和本课的到达条件。能沿两个方向解释同一次传输，就把这三十课连起来了。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
