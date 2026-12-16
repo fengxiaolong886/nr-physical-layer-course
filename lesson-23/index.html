@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。">
+  <meta name="description" content="手机发出 NACK 后，第一次没读对的信号还有用吗？沿进程 3 的两次下行，找出哪些证据应该保留、哪些必须丢开。">
   <title>第 23 课 · HARQ：反馈、重传与软合并</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">控制信道与协议过程</p>
         <h1>HARQ<br class="narrow-break">反馈、重传与软合并</h1>
-        <p class="dek">一次下行译码失败后，终端该保存什么？用两轮发送的真实索引，算出哪些观测能相加。</p>
+        <p class="dek">手机发出 NACK 后，第一次没读对的信号还有用吗？沿进程 3 的两次下行，找出哪些证据应该保留、哪些必须丢开。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,21 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>辨认进程</a>
-        <a href="#first-path"><span>2</span>追踪重传</a>
+        <a href="#context"><span>1</span>进程与 NDI</a>
+        <a href="#first-path"><span>2</span>重传时序</a>
         <a href="#second-path"><span>3</span>软合并</a>
-        <a href="#example"><span>4</span>上行授权</a>
+        <a href="#example"><span>4</span>上行重传</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-21/">第 21 课</a>里，终端在时隙 11 收到一份 2,024 位的下行传输块。现在假设 CRC 检查失败。时隙 15 的一位 NACK 发出后，终端该保留什么？下一份调度到来时，它又凭什么知道两次接收能放在一起译码？</p>
-<p><strong>混合自动重传请求（Hybrid Automatic Repeat Request，HARQ）</strong>把信道编码、错误检测和重传结合起来。首次译码失败，某些编码位置仍有很可靠的观测。保存这些观测，下一次就能利用两次传输的信息。本课只讨论单小区、单码字、按整份 TB 处理的普通 C-RNTI 动态调度，反馈已启用。</p>
+        <p><a href="../lesson-22/">第 22 课</a>把确认送到了时隙 15。现在设结果是 NACK。整份传输块没通过校验，不代表每个位置都看不清。第一次读得很准的部分，也许正好能补上第二次的缺口。</p>
+        <p>把纠错、反馈和再次发送配合起来，就得到混合自动重传请求（HARQ）。第一件事是确认两次传输确实属于同一份数据。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>用进程号找到状态，用 NDI 判断是否换了数据</h2>
-        <p>若每发送一个 TB 就一直等到反馈返回，等待期间会错过其他可用资源。因此收发双方维护多个 HARQ 进程。进程 3 等待结果时，进程 4 可以处理另一份数据。每个方向分别管理自己的状态，编号相同的上行和下行进程可以同时工作。</p>
-        <p>把进程想成一份可以反复使用的记录。发送端保存可供重传的原始传输块，接收端保留尚未译对的软信息。调度到来后，先找对服务小区、方向和进程，再核对这一次的<strong>新数据指示（New Data Indicator，NDI）</strong>与该进程上一次的值。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">进程号相同就是重传吗？<small>HARQ 进程、NDI 与 RV</small></b></h2>
+        <p>如果基站每发一块都停下来等答复，等待期间本可用来发送其他数据的机会就浪费了。解决办法是同时保留多份独立的传输状态，每份状态用进程号查找。</p>
+        <p>接收端给未成功的传输保留软信息。再次使用同一进程时，可能是来补上次的，也可能已经开始新一块。普通动态调度下，要把新数据指示 NDI 与<strong>同一方向、同一进程、对应 TB</strong>上次的值比较。</p>
+        <p>看图 1，只读进程 3 那几行，暂时跳过进程 4。第一次和最后一次都用 3，为什么不能把它们的软信息合起来？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>进程 3 中先后出现的两份数据</strong><span>按时间向下读</span></div>
           <div class="pdsch-grid-body">
@@ -101,13 +115,13 @@
           </div>
           <figcaption><span>图 1</span> 假设此前已有有效状态，进程 3 的上次 NDI 为 0。进程 4 的调度不会改变进程 3 的比较基准。</figcaption>
         </figure>
-
-        <p>在这里，NDI 从 0 到 1 和从 1 到 0 都能指示新数据。对于同一进程，若上次块未译对、这次 NDI 保持且仍是该块的重传，接收端可以使用缓存。若 NDI 切换，旧块的观测必须与新块隔离。首次使用进程时没有可比较的历史，按首次传输规则处理。</p>
-        <p><strong>冗余版本（Redundancy Version，RV）</strong>负责选择编码位置。重传可换 RV，也可能重复使用相同 RV。单看 RV0 无法判定这份 TB 是否首次发送。</p>
+        <p>中间那次 NDI 没变，仍然处理 A。后来它从 1 翻到 0，开始 B，就不能再用 A 的证据。0 翻到 1 也表示切换。没有历史记录时要先按初次接收规则建立状态。</p>
+        <p>冗余版本 RV 只告诉接收机从哪些编码位置取证。即使两次 RV 都是 0，也可能是对同一块的重复发送。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>从一次 NACK 追到下一份授权</h2>
-        <p>沿用<a href="../lesson-22/">第 22 课</a>的时序。上下行都用 30 kHz 子载波间隔，采用 FDD，K₁ 按时隙计，两次 PDSCH 的起始符号相同，每轮 HARQ-ACK 码本只有一位。设两次下行分配均取 K₀ = 1、K₁ = 4，接收和处理时间均满足要求。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">发了 NACK，何时能再收到？<small>下行反馈与重传调度</small></b></h2>
+        <p>时隙 10 收到指令，11 收数据，15 发 NACK。手机已经保存软信息，但它还不知道下一轮用多少资源。NACK 告诉基站上一轮的结果，没有直接指定重发时刻。</p>
+        <p>沿图 2 找到时隙 18 那份新的控制信息。先查进程和 NDI，再读这轮的 RV 与时间偏移。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>进程 3 的一次失败与恢复</strong><span>时隙编号连续计数</span></div>
           <ol class="signal-timeline course-flow">
@@ -120,15 +134,17 @@
           </ol>
           <figcaption><span>图 2</span> 重传调度选在时隙 18 是本例的基站决定。K₁ 只给出本轮反馈时机，后续调度仍由基站安排。</figcaption>
         </figure>
-
-        <p>两个 PDSCH 的起点相隔 8 个时隙。30 kHz 下每时隙 0.5 ms，所以本例两次接收的起点相隔 <strong>4 ms</strong>。其中有终端等待反馈机会的时间，也有基站获得反馈后再调度的时间。若基站晚两个时隙调度，且 K₀、K₁ 都不变，第二次接收和确认都顺延 1 ms。</p>
+        <p>本例下一份 DCI 仍指向进程 3 的 A，改用 RV2。K₀ = 1，因此时隙 19 再收一次。K₁ = 4，若这次校验通过，时隙 23 回 ACK。</p>
+        <p>两次数据起点相隔 19 − 11 = 8 个时隙，30 kHz 下是 4 ms。若基站晚两个时隙才发重传指令，两个偏移都不变，则改在 21 接收、25 确认。这 4 ms 取决于本例调度。</p>
+        <details class="derive"><summary>基站漏听了已经发出的 ACK 会怎样？</summary>
         <p>还要考虑接收结果与反馈检测结果可能不一致。假设终端已成功交付 A，但基站未可靠收到 ACK，基站可能再次调度 A。终端利用该进程已经成功解码的状态避免把同一份数据重复交付，并按适用规则再次反馈。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>把两次观测放回同一个编码坐标</h2>
-        <p>沿用 24 个 PRB、12 个符号、每 PRB 扣 6 个 DMRS RE、单层 QPSK 的下行分配。每轮选出 <strong>24 × (12 × 12 − 6) × 2 = 6,624</strong> 个编码比特。假设重传保持相同的资源数量与调制配置，循环缓冲区采用全长。</p>
-        <p>按<a href="../lesson-15/">第 15 课</a>的分段规则，A 的 2,024 位附加 CRC16 得到 <strong>2,040</strong> 位。MCS 4 的目标编码率为 308/1,024，选 BG2，单码块。提升尺寸 192 只能容纳 1,920 位，下一档 208 可容纳 2,080 位，因此有 <strong>40 个填充位</strong>。</p>
-        <p>完整编码结构的前 416 个系统位置固定打孔，传给速率匹配的序列 d 有 50 × 208 = <strong>10,400</strong> 个位置。填充区从输入索引 2,040～2,079 平移到 d 的 <strong>1,624～1,663</strong>。按<a href="../lesson-17/">第 17 课</a>的规则，RV2 从 25 × 208 = 5,200 读起。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">第二次到底多看到了多少位？<small>编码位置对齐与 LLR 软合并</small></b></h2>
+        <p><a href="../lesson-17/">第 17 课</a>也用 RV0 和 RV2，但这里的下行只有 12 个符号。照搬那一课的索引会合错位置。先从<a href="../lesson-21/">第 21 课</a>重算，两轮都用 24 块、单层 QPSK，每块有 12 × 12 − 6 = 138 格。</p>
+        <div class="steps">每轮发送　24 × 138 × 2 = 6,624 位<br>TB 加校验　2,024 + 16 = 2,040 位<br>BG2 输入　2,080 位，其中填充 40 位</div>
+        <p>提升尺寸 208，固定打孔后有 50 × 208 = 10,400 个位置。完整缓冲区里 RV2 从 25 × 208 = 5,200 起读。图 3 先看 RV2 绕回开头后读到哪里，再找它与第一轮相交的两段。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>每轮 6,624 位来自哪里</strong><span>两端均包含</span></div>
           <div class="pdsch-grid-body">
@@ -145,8 +161,8 @@
           </div>
           <figcaption><span>图 3</span> RV0 在中间跳过 40 个 NULL，RV2 读到末尾后回绕。表里使用逆交织后的选位顺序。</figcaption>
         </figure>
-
-        <p>两轮都观测到 0～1,423 和 5,200～6,663，共 <strong>1,424 + 1,464 = 2,888</strong> 个位置。第二轮新增加 <strong>3,736</strong> 个位置，两轮合计覆盖 10,360 个不同的非空位置。若改为重复 RV0 并保持相同预算，则 6,624 个位置全部重复，可积累这些位置的可靠度。这里可以用 10,400 − 40 = 10,360 反查并集。<a href="../lesson-17/">第 17 课</a>的并集是 11,896，那里使用的是 2,280 位 TB 和另一组提升尺寸、发送预算。两课都用 RV0 与 RV2，但不能套用相同的重叠数。</p>
+        <p>重叠部分是 0～1,423 和 5,200～6,663。合计 1,424 + 1,464 = 2,888 位。第二轮带来 6,624 − 2,888 = 3,736 个新位置。其余重复的部分也有用，可以让原来的判断更可靠。</p>
+        <p>图 4 用正数表示偏向 0，负数偏向 1。比较 d₀ 和 d₆₀₀₀，哪一个只是更有把握，哪一个连方向都变了？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>按位置合并对数似然比 LLR</strong><span>正值倾向比特 0</span></div>
           <div class="pdsch-grid-body">
@@ -162,12 +178,17 @@
           </div>
           <figcaption><span>图 4</span> 假设观测条件独立且度量标度一致。空白观测用“无”表示。数字为接收机示例。</figcaption>
         </figure>
-
-        <p>看 d₆₀₀₀，第二次观测更支持 1，累加后符号翻转。接收端保留软信息正是为了利用这种可靠度差异。对未观测的未知位置，零 LLR 表示没有偏向。填充比特已知为 0，在本例符号约定下可以用很大的正 LLR 表达。合并完还要重新进行 LDPC 译码和 CRC 检查，覆盖所有可选位置也不能保证成功。</p>
+        <p>d₀ 的两次证据相同，+0.7 加 +1.1 得 +1.8。d₆₀₀₀ 的第二次证据更强，+0.5 加 −1.2 得 −0.7。在观测条件独立、软值尺度一致的简化模型中，对齐后把对数似然比相加，就能综合两次证据。</p>
+        <p>只有一轮看到的位置保留那次的值。合并以后还要重新译码并检查 TB CRC，不能按两次硬判决简单投票。</p>
+        <details class="derive"><summary>为什么跳过 1,624～1,663？重复 RV0 又会怎样？</summary>
+        <p>完整编码结构的前 416 个系统位置固定打孔，传给速率匹配的序列 d 有 50 × 208 = <strong>10,400</strong> 个位置。填充区从输入索引 2,040～2,079 平移到 d 的 <strong>1,624～1,663</strong>。按<a href="../lesson-17/">第 17 课</a>的规则，RV2 从 25 × 208 = 5,200 读起。</p>
+        <p>两轮都观测到 0～1,423 和 5,200～6,663，共 <strong>1,424 + 1,464 = 2,888</strong> 个位置。第二轮新增加 <strong>3,736</strong> 个位置，两轮合计覆盖 10,360 个不同的非空位置。若改为重复 RV0 并保持相同预算，则 6,624 个位置全部重复，可积累这些位置的可靠度。这里可以用 10,400 − 40 = 10,360 反查并集。<a href="../lesson-17/">第 17 课</a>的并集是 11,896，那里使用的是 2,280 位 TB 和另一组提升尺寸、发送预算。两课都用 RV0 与 RV2，但不能套用相同的重叠数。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>上行重传由哪一端决定</h2>
-        <p>下行由终端译码，基站需要从上行反馈获知结果。上行由基站直接译码，普通动态调度下，基站可以直接用下一份上行授权指示终端重传。终端保留的是待发的 TB，负责合并的是基站接收机。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">手机发上行时，谁保留软信息？<small>上行 HARQ 与动态授权</small></b></h2>
+        <p>把问题换成「谁在做译码」。下行时是手机，上行时变成基站。基站自己已经知道 PUSCH 有没有译对，因此上行重传的控制路径也会改变。</p>
+        <p>看图 5，沿数据方向找到缓存，再逆着方向找下一条调度指令。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>沿数据方向找软缓存</strong><span>按普通动态授权举例</span></div>
           <ul class="channel-routes">
@@ -176,8 +197,8 @@
           </ul>
           <figcaption><span>图 5</span> 每一行从初传读到重传控制。下行反馈走 PUCCH 或按规则复用到 PUSCH。</figcaption>
         </figure>
-
         <p>设终端在时隙 13 发出进程 5 的 PUSCH，NDI = 0。若基站在时隙 18 给出同一上行进程、NDI 仍为 0 的重传授权，K₂ = 3，终端在<strong>时隙 21</strong> 重新发送这份 TB。此处的 K₂ 从新授权起算。若基站改指示新数据，则需要结合进程状态取新的 MAC PDU。不能仅凭一段时间没收到授权推断前一次已经成功。</p>
+        <p>只要把这三件事分清，就能读懂一轮重传。进程号找记录，NDI 判断能否沿用记录，RV 帮你把观测送回正确位置。<a href="../lesson-24/">第 24 课</a>再追问，哪些决定来自配置，哪些由本次调度临时选出？</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
