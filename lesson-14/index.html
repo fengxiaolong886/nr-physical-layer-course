@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="同一片时频资源怎样算出编码容量和传输块大小？用两个 MCS 档位把小块和大块各算一遍。">
+  <meta name="description" content="同一片资源，基站为什么有时交付 2,280 比特，有时却能交付 8,968 比特？先把调制和编码率分开改变，再合起来看。">
   <title>第 14 课 · MCS 与 TBS：调制阶数、编码率和传输块大小</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1>MCS 与 TBS<br class="narrow-break">传输块大小怎么算</h1>
-        <p class="dek">同一片时频资源怎样算出编码容量和传输块大小？用两个 MCS 档位把小块和大块各算一遍。</p>
+        <p class="dek">同一片资源，基站为什么有时交付 2,280 比特，有时却能交付 8,968 比特？先把调制和编码率分开改变，再合起来看。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,21 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>查 MCS 表</a>
-        <a href="#first-path"><span>2</span>数两种资源</a>
-        <a href="#second-path"><span>3</span>小块与大块</a>
+        <a href="#context"><span>1</span>MCS 查表</a>
+        <a href="#first-path"><span>2</span>两种资源计数</a>
+        <a href="#second-path"><span>3</span>TBS 量化</a>
         <a href="#example"><span>4</span>参数变化</a>
       </nav>
       <div class="pdsch-intro">
-        <p>同样是 24 个 PRB、14 个符号，为什么这次能传 2,280 比特，下次却能传 8,968 比特？本课从查 MCS 表开始，把实际可发送的编码比特数与 MAC 要交付的传输块大小分别算出来。</p>
-<p>沿用<a href="../lesson-06/">第 06 课</a>的资源计数、<a href="../lesson-08/">第 08 课</a>的时频分配、<a href="../lesson-10/">第 10 课</a>的调制和<a href="../lesson-13/">第 13 课</a>的传输块与码字。本课只讨论一个码字、一个空间层的动态 PDSCH 新传输。选用同一张 MCS 表和同一片资源，分别计算小块与大块示例。</p>
+        <p><a href="../lesson-13/">第 13 课</a>留下一个问题。单层 QPSK 能映射 7,776 个编码比特，为什么 MAC 只交来 2,280 比特？试想直接交来 7,776 位，所有位置都装上原始信息，还能给纠错留下多少空间？</p>
+        <p>这一课只看一个码字、一个空间层的下行新传输。先从基站选择的档位读出两件事，再分别算资源能发多少位、允许交付多大的传输块。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>查 MCS 要同时知道索引和表</h2>
-        <p><strong>调制与编码方案（Modulation and Coding Scheme，MCS）</strong>说明这次发送采用的调制阶数与目标编码率。这里讨论新传输且索引给出了目标编码率的情况。同一传输块重传时必须保留原块长，表中标为保留的目标编码率不能按零处理。终端结合配置和调度确定适用的 MCS 表，再用下行控制信息（Downlink Control Information，DCI）给出的索引查表。</p>
-        <p>调制阶数 <strong>Q<sub>m</sub></strong> 表示一个调制符号携带的编码比特数。<strong>目标编码率 R</strong> 是用于估算传输块大小的参数。下表的 R × 1,024 是规范中的表列数值，代入公式时要先除以 1,024。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">一个档位决定哪两件事？<small>调制与编码方案（MCS）</small></b></h2>
+        <p><a href="../lesson-10/">第 10 课</a>里，一个 QPSK 点代表两位，一个 16QAM 点代表四位。每点能装多少个编码比特，由调制阶数 Q<sub>m</sub> 决定。</p>
+        <p>还有第二个选择。假设只有 100 个编码比特的位置，用来保护约 30 位信息和保护约 60 位信息，留给纠错的余地显然不同。目标编码率 R 描述的就是这种取舍，R 越大，计划承载的信息比例越高。</p>
+        <p>基站用一个 MCS 索引同时指向这两个参数。先看图 1 的 4 和 5 两列，遮住最下面一行，你能看出区别吗？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>PDSCH MCS 表 1 的三个示例</strong><span>先选表，再查索引</span></div>
           <div class="pdsch-grid-body">
@@ -100,13 +114,17 @@
           </div>
           <figcaption><span>图 1</span> 索引 4 和 5 的调制相同，目标编码率不同。索引 15 同时改变调制阶数和目标编码率。</figcaption>
         </figure>
-
+        <p>两列都是 QPSK，真正变的是最后一行。表头写着 R × 1,024，所以 308 要除以 1,024 才是目标编码率。再看 15，调制和编码率一起提高了。</p>
+        <details class="derive"><summary>只记录索引 4，能否还原档位？</summary>
         <p>同一个索引在不同表里可能对应不同参数。比如 PDSCH MCS 表 3 的索引 4 对应 QPSK 与 78/1,024，与上表的索引 4 不同。知道适用表，才能从索引推导后面的量。本课的示例使用正常的新传输表项，重传时应结合原传输块及规范规定处理。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>在同一片资源上数出两个不同的量</h2>
-        <p>取<a href="../lesson-18/">第 18 课</a>的 <strong>24 个物理资源块（Physical Resource Block，PRB）</strong>和 <strong>14 个正交频分复用符号</strong>。每 PRB 的分配矩形有 12 × 14 = 168 个资源元素（Resource Element，RE）。本例采用 PDSCH 映射类型 A、配置类型 1 的单符号解调参考信号（Demodulation Reference Signal，DMRS）。其端口为 1000，首个 DMRS 在符号 2，附加位置先取 pos0。配置只用一个不承载数据的码分复用（Code Division Multiplexing，CDM）组，每 PRB 为此保留 <strong>6 个 RE</strong>。其他位置无需避让。</p>
-        <p>做<strong>实际数据映射</strong>时，每 PRB 有 168 − 6 = <strong>162 个数据 RE</strong>，24 个 PRB 共 <strong>3,888 个数据 RE</strong>。单层 QPSK 每 RE 承载 2 个编码比特，故速率匹配需输出 <strong>G = 3,888 × 2 = 7,776 比特</strong>。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">为什么同一片资源要数两遍？<small>实际映射容量 G 与 TBS 资源估算</small></b></h2>
+        <p>沿用<a href="../lesson-08/">第 08 课</a>的 24 个 PRB。每块有 12 条子载波，跨 14 个符号，共 168 格。每块留给解调参考信号（DMRS）6 格，其他开销为零，还能放 162 个数据点。</p>
+        <p><strong>第一遍看发射机实际要填多少格。</strong>24 × 162 = 3,888 个数据 RE。单层 QPSK 每格两位，所以速率匹配必须交出 G = 7,776 个编码比特。</p>
+        <p><strong>第二遍给收发双方确定传输块大小（TBS）。</strong>双方按同一套协议规则估算资源，本例每块最多计 156 格。因此只按 24 × 156 = 3,744 格参与块长计算。</p>
+        <p>图 2 从同一处出发。沿两行分别找第一次出现不同数字的位置，看看哪条路径用了 156 这个上限。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一分配，分两条线计算</strong><span>14 个符号、24 PRB</span></div>
           <ul class="channel-routes">
@@ -115,14 +133,17 @@
           </ul>
           <figcaption><span>图 2</span> 上面一行得到实际调制容量，下面一行给 TBS 算法的资源计数。156 的上限只用于 TBS 计算。</figcaption>
         </figure>
-
-        <p>做 <strong>传输块大小（Transport Block Size，TBS）</strong>计算时，先从每 PRB 的符号总量中扣除按规范计入的 DMRS 位置及配置的额外开销。然后对每 PRB 的结果应用 <strong>156 RE 上限</strong>，再乘 PRB 数。本例额外开销参数为 0，所以用于 TBS 的计数是 <strong>24 × min(156, 168 − 6) = 3,744 RE</strong>。</p>
-        <p>令 TBS 用的 RE 数为 <strong>N<sub>RE</sub></strong>，此码字使用的层数为 <strong>ν</strong>。先算量化前的信息量估算值 <strong>N<sub>info</sub> = N<sub>RE</sub> × R × Q<sub>m</sub> × ν</strong>。它还需要按规范量化并选择允许的块长。算出的实际编码容量 G 则由本次真正能映射的数据位置、调制阶数和层数决定。</p>
+        <p>那 144 个相差的格子去哪了？它们照常用于映射。156 只限制计算块长时给每个 PRB 计多少资源。若拿它去指挥发射机填格子，就会漏掉 288 个 QPSK 编码比特。</p>
+        <div class="steps">估算信息量 N<sub>info</sub> = 估算 RE 数 × 每点比特数 × 层数 × R<br>本例为 3,744 × 2 × 1 × 308/1,024 = 2,252.25</div>
+        <details class="derive"><summary>这 6 个参考信号位置按什么配置计算？</summary>
+        <p>取<a href="../lesson-18/">第 18 课</a>的 <strong>24 个物理资源块（Physical Resource Block，PRB）</strong>和 <strong>14 个正交频分复用符号</strong>。每 PRB 的分配矩形有 12 × 14 = 168 个资源元素（Resource Element，RE）。本例采用 PDSCH 映射类型 A、配置类型 1 的单符号解调参考信号（Demodulation Reference Signal，DMRS）。其端口为 1000，首个 DMRS 在符号 2，附加位置先取 pos0。配置只用一个不承载数据的码分复用（Code Division Multiplexing，CDM）组，每 PRB 为此保留 <strong>6 个 RE</strong>。其他位置无需避让。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>小块与大块如何选出允许的 TBS</h2>
-        <p>先用 MCS <strong>4</strong>。代入 Q<sub>m</sub> = 2、R = 308/1,024、ν = 1，可得 <strong>N<sub>info</sub> = 3,744 × 2 × 308 / 1,024 = 2,252.25</strong>。它不超过 3,824，进入小块分支。</p>
-        <p>小块分支的步长为 <strong>2ⁿ</strong>，其中 n = max(3, ⌊log₂(N<sub>info</sub>)⌋ − 6)。本例 n = 5、步长 32。把 N<sub>info</sub> 向下对齐到 <strong>2,240</strong>，并应用最低值 24，再从小块表选<strong>不小于该结果的最小 TBS</strong>。相邻候选是 2,216 和 2,280，所以得到 <strong>TBS = 2,280 比特</strong>。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">算出小数，双方怎样选块长？<small>信息量量化与 TBS 大小块分支</small></b></h2>
+        <p>不可能交付四分之一位。即使四舍五入为整数，双方也还要按协议选出允许的块长。先看 N<sub>info</sub> 是否超过 3,824。</p>
+        <p>本例 2,252.25 走小块分支。按规则取步长 32，向下取整到 70 个步长，得到 2,240。小块表里相邻的两项是 2,216 和 2,280。要取不小于 2,240 的最小一项，所以选<strong>2,280 比特</strong>。</p>
+        <p>把图 3 的两列从上往下读。先找到量化值，再看它和最终块长之间差了多少。右边为什么没有用同一张小块表？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>相同资源下的两组 TBS 结果</strong><span>依照 TS 38.214 小块与大块分支</span></div>
           <div class="pdsch-grid-body">
@@ -139,18 +160,24 @@
           </div>
           <figcaption><span>图 3</span> 每一列都是同一份 24 PRB 时频分配的独立新传输。TBS 是 MAC 交给物理层的块长，在附加 TB CRC 之前计数。</figcaption>
         </figure>
-
+        <p>换成表 1 的 MCS 15，每点四位，目标编码率变成 616/1,024。估算值变成 9,009，超过分界。大块分支先量化到 8,960，再考虑校验和分段对齐，得 8,968 比特。实际映射仍有 3,888 个点，此时 G = 15,552 位。</p>
+        <details class="derive"><summary>小块的步长 32 怎么来？</summary>
+        <p>小块分支的步长为 <strong>2ⁿ</strong>，其中 n = max(3, ⌊log₂(N<sub>info</sub>)⌋ − 6)。本例 n = 5、步长 32。把 N<sub>info</sub> 向下对齐到 <strong>2,240</strong>，并应用最低值 24，再从小块表选<strong>不小于该结果的最小 TBS</strong>。相邻候选是 2,216 和 2,280，所以得到 <strong>TBS = 2,280 比特</strong>。</p>
+        </details>
+        <details class="derive"><summary>大块怎样从 9,009 算到 8,968？</summary>
         <p>再把 MCS 换成 <strong>15</strong>。此时 Q<sub>m</sub> = 4、R = 616/1,024，得到 <strong>N<sub>info</sub> = 3,744 × 4 × 616 / 1,024 = 9,009</strong>，进入大块分支。按大块公式：</p>
         <ol>
-        <li>n = ⌊log₂(N<sub>info</sub> − 24)⌋ − 5 = 8，步长 <strong>256</strong>。将 (9,009 − 24) / 256 按最近整数取整得 35，故 N′<sub>info</sub> = max(3,840, 35 × 256) = <strong>8,960</strong>。</li>
-        <li>R 大于 1/4，且 N′<sub>info</sub> 大于 8,424。按这一分支得到 <strong>C = ⌈(8,960 + 24) / 8,424⌉ = 2</strong>。</li>
-        <li><strong>TBS = 8C × ⌈(N′<sub>info</sub> + 24) / (8C)⌉ − 24</strong>，代入为 16 × 562 − 24 = <strong>8,968 比特</strong>。此时 16QAM 的实际 G 为 <strong>3,888 × 4 = 15,552 比特</strong>。</li>
-        </ol>
+<li>n = ⌊log₂(N<sub>info</sub> − 24)⌋ − 5 = 8，步长 <strong>256</strong>。将 (9,009 − 24) / 256 按最近整数取整得 35，故 N′<sub>info</sub> = max(3,840, 35 × 256) = <strong>8,960</strong>。</li>
+<li>R 大于 1/4，且 N′<sub>info</sub> 大于 8,424。按这一分支得到 <strong>C = ⌈(8,960 + 24) / 8,424⌉ = 2</strong>。</li>
+<li><strong>TBS = 8C × ⌈(N′<sub>info</sub> + 24) / (8C)⌉ − 24</strong>，代入为 16 × 562 − 24 = <strong>8,968 比特</strong>。此时 16QAM 的实际 G 为 <strong>3,888 × 4 = 15,552 比特</strong>。</li>
+</ol>
         <p>这里 C 用于这一步的 TBS 对齐。真正的 LDPC 码块划分还要根据确定后的 TBS、CRC 和编码规则执行。大块分支在 R ≤ 1/4 或量化后信息量较小时使用不同的对齐条件，不宜把本例的 8,424 当成适用于所有配置的常数。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>改一个参数，检查受影响的那条链</h2>
-        <p>继续看 MCS 4。如果保持时频分配、调制、编码和层数，只把单符号 DMRS 的附加位置从 pos0 调为 pos1，本例的常规类型 A 映射增加符号 11 处的参考信号位置。每 PRB 多保留 6 个 RE，实际数据 RE 从 162 降到 <strong>156</strong>。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">多放参考信号，块长一定变吗？<small>目标编码率与实际资源开销</small></b></h2>
+        <p>把档位调回 4。假设每个 PRB 再留 6 格给 DMRS，先别重算整条链。原本实际有 162 格，估算只计 156 格。现在实际恰好剩 156 格。哪一条链会察觉到变化？</p>
+        <p>在图 4 里先找「加 DMRS」，然后与只改 R 的一行比较。两次分别保持了哪个结果？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>区分三个常见参数变化</strong><span>其余条件按各例保持相同</span></div>
           <ol class="signal-timeline course-flow">
@@ -160,9 +187,13 @@
           </ol>
           <figcaption><span>图 4</span> 先判断参数改变的是实际数据容量、TBS 估算，还是两者都变。初传的块长需要按对应条件重算。</figcaption>
         </figure>
-
+        <p>增加 DMRS 让 G 降到 24 × 156 × 2 = 7,488，TBS 仍是 2,280。相同信息要靠更少的编码比特保护。同时参考信号更密，接收机可能更容易跟踪信道，效果取决于环境。</p>
+        <p>反过来，只将档位从 4 调到 5，资源和 QPSK 都没变，G 保持 7,776，TBS 却增到 2,792。以后看日志时，先问变的是可用位置，还是每个位置计划承载多少信息。</p>
+        <details class="derive"><summary>实际比值为什么不恰好等于表里的 R？</summary>
         <p>层数也会影响容量。如果是单一码字且每层有相同的实际数据位置，总编码容量随该码字所用层数变化。真实调度还要核对多层时的 DMRS 配置、数据 RE 和码字分组。<a href="../lesson-13/">第 13 课</a>给出了两个码字分别按各自层数计量的例子。</p>
         <p>本课的小块案例中，R = 308/1,024 约为 <strong>30.1%</strong>，TBS/G = 2,280/7,776 约为 <strong>29.3%</strong>。后者的分子只数未附加 TB CRC 的交付比特，分母数实际映射的编码比特。比较失效率或实际编码率时，先确认采用了什么分子、分母，以及是否计入 CRC。</p>
+        </details>
+        <p><a href="../lesson-15/">第 15 课</a>从这里交出的两份 TB 开始，看看为什么其中一份可以直接编码，另一份却得先切开。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
