@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="终端刚开机，还没有专用配置。它怎样找到第一条下行指派，又凭什么知道何时可以发出第一个上行信号？">
+  <meta name="description" content="刚开机的手机还没有专用配置，第一张接收时间表从哪里来？跟着一部手机从搜索同步信号走到确认接入成功。">
   <title>第 29 课 · 初始接入：SSB、PSS、SSS、PBCH 与 PRACH</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">参考信号、多天线与无线控制</p>
         <h1 class="long-title">初始接入：SSB、PSS、<br>SSS、PBCH 与 PRACH</h1>
-        <p class="dek">终端刚开机，还没有专用配置。它怎样找到第一条下行指派，又凭什么知道何时可以发出第一个上行信号？</p>
+        <p class="dek">刚开机的手机还没有专用配置，第一张接收时间表从哪里来？跟着一部手机从搜索同步信号走到确认接入成功。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,20 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>小区搜索</a>
-        <a href="#first-path"><span>2</span>读取广播</a>
-        <a href="#second-path"><span>3</span>选择前导</a>
+        <a href="#context"><span>1</span>同步与小区标识</a>
+        <a href="#first-path"><span>2</span>广播与系统信息</a>
+        <a href="#second-path"><span>3</span>随机接入前导</a>
         <a href="#example"><span>4</span>竞争解决</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-20/">第 20 课</a>里，终端已经知道去哪个控制资源集合监听 PDCCH。现在把时间倒回开机那一刻。还没收到任何专用配置，终端从哪里得到第一组监听参数？</p>
-<p>本课看一个地面 NR 独立组网小区。假设小区允许接入，所选同步块关联 SIB1，终端没有可用的专用接入资源，采用<strong>基于竞争的四步随机接入</strong>。先把小区搜索到第一次发送的依赖关系走通，再看两部终端选中同一前导时会发生什么。</p>
+        <p><a href="../lesson-20/">第 20 课</a>说手机要按搜索空间找控制消息。可手机刚开机，连时隙边界都不知道，也还没收到基站为它准备的配置。第一步只好从所有手机都能事先知道的信号开始。</p>
+        <p>我们看一个提供 SIB1 的小区，采用普通四步竞争随机接入。先让手机听懂下行，再看它怎样第一次开口。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>还不知道帧边界，怎样找到小区</h2>
-        <p>终端先在支持频段的同步栅格上搜索候选频率，尝试该频段适用的子载波间隔和接收方向。它能预先生成有限组已知序列，在不同时间偏移和频偏假设下做相关。某处出现稳定的相关峰，就有了进一步检查的候选位置。</p>
-        <p><strong>同步信号与物理广播信道块（SS/PBCH Block，SSB）</strong>把搜索、识别和读取广播所需的信号放在固定的相对位置。它在自身的子载波间隔下横跨 240 条子载波，持续 4 个 OFDM 符号。图中编号都从块内的 0 开始。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">没有时间表，先找什么？<small>SSB、主辅同步信号与 PCI</small></b></h2>
+        <p>手机可以预先生成少量已知序列。把候选序列沿接收样本前后移动，比较每个位置有多像。对齐时匹配程度显著升高，就出现相关峰。实际搜索还要在支持频段的同步栅格上尝试频率、子载波间隔和接收方向。</p>
+        <p>同步信号与物理广播信道块简称 SSB，横跨 4 个 OFDM 符号和 240 条子载波。图 1 的时间编号只在块内使用。先从中间 127 条子载波上找 PSS，再往右移两列找 SSS。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>展开一个 SSB</strong><span>时间向右，频率向上</span></div>
           <div class="pdsch-grid-body">
@@ -102,9 +115,9 @@
           </div>
           <figcaption><span>图 1</span> 首列是块内子载波 k 的范围，列头是块内符号编号。B 表示 PBCH 和它的 DMRS 所在区域，0 表示置零。各行按功能分段，宽度不等比例。</figcaption>
         </figure>
-
-        <p>先看中央 127 条子载波。<strong>主同步信号（Primary Synchronization Signal，PSS）</strong>位于符号 0，提供粗定时和三种序列之一的索引 N₂。终端利用这个结果，在符号 2 的相同频率范围内寻找<strong>辅同步信号（Secondary Synchronization Signal，SSS）</strong>，得到组索引 N₁。</p>
-        <p>物理小区标识（Physical Cell Identity，PCI）按 <strong>3 × N₁ + N₂</strong> 计算。N₁ 取 0～335，N₂ 取 0～2，共有 336 × 3 = <strong>1,008</strong> 种组合。例子中 N₁ = 137、N₂ = 2，得到 PCI = <strong>413</strong>。相距足够远的小区可以复用 PCI，单靠它不能唯一识别全网小区。</p>
+        <p>主同步信号（PSS）帮助确定块内相对时间，给出三个候选之一的 N₂。知道块内结构以后，就能到约定位置寻找辅同步信号（SSS），得到 N₁。</p>
+        <div class="steps">本次 N₂ = 2，N₁ = 137<br>物理小区标识 PCI = 3 × 137 + 2 = 413</div>
+        <p>N₁ 有 336 种，N₂ 有 3 种，共 1,008 种组合。图 2 中找到 413 后还要继续往下看。为什么不能直接宣布已经知道完整帧号？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从相关峰到可解调的广播</strong><span>终端接收方向</span></div>
           <ol class="signal-timeline course-flow">
@@ -115,12 +128,12 @@
           </ol>
           <figcaption><span>图 2</span> 每一步缩小下一步的候选范围。这里省略失败后换频点、换波束或重新捕获的过程。</figcaption>
         </figure>
-
-        <p>基站可以在不同候选时刻用不同波束发出多个 SSB。同一小区的不同块可以有相同 PCI。终端还要结合块的时间位置、PBCH 参考序列及适用的广播比特确定 SSB 索引和帧定时。只发现 PSS 峰，还不能把这个峰直接当成无线帧起点。</p>
+        <p>同一个小区可以在不同候选时刻沿不同波束发送多个 SSB。它们可以有同一个 PCI，却有不同的 SSB 索引。手机还要结合候选索引等信息验证参考序列、解调广播。不同地方的小区也可以复用 PCI。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>从 PBCH 找到第一份系统信息</h2>
-        <p><strong>物理广播信道（Physical Broadcast Channel，PBCH）</strong>占用图 1 中的 B 区域，但其中一部分 RE 已给解调参考信号。按<a href="../lesson-25/">第 25 课</a>的方法，先定位参考点，再估计信道。PBCH 的参考点频移 v = PCI 对 4 取余，本例为 1，因此在符号 1 上从 k = 1、5、9 等位置取样。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">第一条控制消息在哪里等？<small>PBCH、MIB 与 SIB1 获取</small></b></h2>
+        <p>回看图 1，标 B 的区域同时要放物理广播信道（PBCH）和它的参考信号。手机用 PBCH DMRS 估计信道，才能把广播数据解调出来。</p>
+        <p>图 3 最容易数错的是块内符号 2。中间有 SSS 和空位，只有两边各 48 格属于 B 区域。扣掉 24 个参考点，中间这一列还承载多少个 QPSK 点？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>B 区域究竟能放多少数据</strong><span>按块内符号统计</span></div>
           <div class="pdsch-grid-body">
@@ -136,10 +149,12 @@
           </div>
           <figcaption><span>图 3</span> 符号 2 只有两侧各 48 个位置。每四个位置中有一个参考点，最后一列只计 PBCH 调制符号。</figcaption>
         </figure>
-
+        <p>两侧共剩 72 个点，加上另外两列各 180 个，共 432 个。每点两位，对应 864 个编码比特。经过速率恢复和译码以后，手机才读到主信息块（MIB）及附加信息。</p>
+        <details class="derive"><summary>用整个 SSB 的 960 格反查一遍</summary>
         <p>432 个 QPSK 符号对应 864 个编码比特。这是信道编码和速率匹配后的长度，不能当成 864 位广播净荷。把整块再验算一次，PSS 与 SSS 共 254 个 RE，符号 0 和 2 分别置零 113 和 17 个 RE，合计 130 个，参考点 144 个，PBCH 数据 432 个，总和为 960，恰好是 240 × 4。</p>
+        </details>
         <p>PBCH 解码结果包含<strong>主信息块（Master Information Block，MIB）</strong>及附加物理层信息。系统帧号（System Frame Number，SFN）的高 6 位来自 MIB，低 4 位来自附加信息。例如高位代表 37，低位代表 9，则 SFN = 37 × 16 + 9 = <strong>601</strong>。再结合半帧指示和 SSB 位置，终端才能把局部同步结果放回<a href="../lesson-04/">第 04 课</a>的时间结构。</p>
-        <p>接下来要读<strong>系统信息块 1（System Information Block Type 1，SIB1）</strong>。MIB 中的 pdcch-ConfigSIB1 给出两组索引。对于本例，终端结合 SSB 与公共子载波间隔、频段适用的表和 SSB 位置，把索引还原成控制资源与监听时机。</p>
+        <p>接着要读系统信息块 1（SIB1）。它比这一小份广播能提供的接入信息更丰富。本例 MIB 中的 pdcch-ConfigSIB1 给了两个索引。看图 4，分别找出决定监听区域和监听时机的那一项。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>第一条下行指派从哪里来</strong><span>本例 SSB 关联 SIB1</span></div>
           <ul class="channel-routes">
@@ -149,13 +164,15 @@
           </ul>
           <figcaption><span>图 4</span> 前两行分别确定去哪里、何时监听。第三行才从控制信道走向实际承载系统信息的数据资源。</figcaption>
         </figure>
-
+        <p>controlResourceSetZero 帮手机查出 CORESET 0 的范围，searchSpaceZero 结合 SSB 索引等条件确定监听时机。手机在 Type 0 公共搜索空间按 SI-RNTI 检查 DCI 1_0，再按指派去 PDSCH 上读 SIB1。这样，第一条控制消息已经有了可查的入口。</p>
+        <details class="derive"><summary>如果搜到的 SSB 没有关联 SIB1 呢？</summary>
         <p>终端在 Type 0 公共搜索空间用系统信息标识 SI-RNTI 检查 DCI 的 CRC，再按<a href="../lesson-21/">第 21 课</a>的授权解释方法定位 PDSCH。这样，即使还没有专属的 C-RNTI，也能读取小区公共配置。若该 SSB 指示没有关联的 SIB1，相关字段另有解释，不能强行套用上图。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>第一条上行为什么可以先发前导</h2>
-        <p>SIB1 提供小区选择和接入相关信息，以及初始上行 BWP、公共随机接入配置等。终端从中获知可使用的时间、频率、前导集合和功率相关参数。此时还没有普通的上行数据授权，但小区已经为接入尝试约定了公共资源。</p>
-        <p><strong>物理随机接入信道（Physical Random Access Channel，PRACH）</strong>承载随机接入前导。前导是基站能搜索的已知序列。基站可据此检测接入尝试，并从接收定时估计上行需要怎样调整。终端的连接请求要等到后面的上行共享信道才发送。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">还没有上行授权，怎么先发？<small>PRACH 机会、前导与 RA-RNTI</small></b></h2>
+        <p>SIB1 给出初始上行与随机接入的公共配置。手机可以在规定的机会发送一条已知序列，让基站检测到接入请求并估计到达时刻。这里用的是物理随机接入信道（PRACH）。</p>
+        <p>图 5 里有三个容易混淆的编号。小区 413 里选中了 SSB 2，再按配置找到与它关联的可用机会，最后从允许的竞争前导 0～31 中随机抽到 7。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从选中一个 SSB 到发送 Msg1</strong><span>四步竞争接入</span></div>
           <ol class="signal-timeline course-flow">
@@ -166,14 +183,22 @@
           </ol>
           <figcaption><span>图 5</span> 随机接入机会同时具有时间和频率坐标。图中每个 SSB 对应一个机会，仅用于解释这组配置。</figcaption>
         </figure>
-
+        <details class="derive"><summary>基站如何从前导判断手机选了哪个方向？</summary>
         <p>SSB 与随机接入机会（RACH Occasion，RO）的关联让基站能从资源选择推断终端选择的下行参考方向。配置也可以让多个 SSB 共享一个机会，再用不同前导范围区分。<strong>SSB 索引、机会编号和前导编号是三个不同的量。</strong></p>
+        <p>所以要把机会和前导所属范围一起查。仅凭前导编号 7，无法反推出唯一的波束。</p>
+        </details>
+        <p>发完 Msg1，手机在规定的响应窗口里找 Msg2。这里还有一个标识，帮助手机从下行控制里找到与这次<strong>机会</strong>有关的响应调度。</p>
         <p>再算一个监听标识。四步接入使用随机接入无线网络临时标识（RA-RNTI）寻找响应调度。设普通上行载波编号 u = 0，本次有效机会的首符号索引 s = 0、帧内首时隙索引 t = 4、频域机会索引 f = 1。假设配置允许至少两个频域机会。</p>
+        <div class="steps">RA-RNTI = 1 + 0 + 14 × 4 + 14 × 80 × 1<br>本次结果为 1,177</div>
+        <p>把前导从 7 换成 8，机会不变，监听标识也不变。若只把频域机会从 1 改成 0，结果就变成 57。基站可以把同一机会的多个前导响应放在一起。</p>
+        <details class="derive"><summary>完整公式为什么还要看载波和帧内编号？</summary>
         <p>在本例的四步接入中，t 是无线帧内的 PRACH 机会首时隙索引，不能代入<a href="../lesson-04/">第 04 课</a>的跨帧连续时隙号。按 TS 38.321 §5.1.3，RA-RNTI = 1 + s + 14 × t + 14 × 80 × f + 14 × 80 × 8 × u。代入得到 <strong>1 + 0 + 56 + 1,120 = 1,177</strong>。式中没有前导编号 7，因此同一个机会里选择不同前导的终端也会监听相同的 RA-RNTI。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>收到响应后为何还要竞争解决</h2>
-        <p>基站可以把多个前导的响应放进同一份随机接入响应（Random Access Response，RAR）MAC PDU。终端先用 RA-RNTI 找到下行调度，再在 PDSCH 上解出的响应中找随机接入前导标识（Random Access Preamble Identifier，RAPID）。本例要找 RAPID = 7 的条目。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">前导撞了，谁能接入？<small>四步竞争接入与身份确认</small></b></h2>
+        <p>现在让甲和乙在同一机会都发前导 7。假设基站只检测到一个前导。两部手机都能按 1,177 找到随机接入响应（RAR）的调度，也都能在响应中找到前导标识 RAPID 7。</p>
+        <p>沿图 6 的四个箭头读。注意什么时候基站才有机会读到足以区分甲乙的请求内容。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>四步接入的消息和方向</strong><span>首次建立连接的例子</span></div>
           <ul class="channel-routes">
@@ -184,11 +209,9 @@
           </ul>
           <figcaption><span>图 6</span> 箭头沿空口传输方向。Msg2 和 Msg4 标出数据承载，其下行调度由 PDCCH 提供。</figcaption>
         </figure>
-
-        <p>匹配条目给出定时提前命令、上行授权和临时 C-RNTI。终端按命令调整发射时刻，按 RAR 的上行授权确定 Msg3 的资源和发送参数。接下来就能走<a href="../lesson-19/">第 19 课</a>的 PUSCH 发送流程。本例 Msg3 携带 RRCSetupRequest，使用公共控制信道 CCCH。</p>
-        <p>现在让甲、乙同时选中这个机会的前导 7。若基站只检测为一次尝试，两者都会找到 1,177 和 RAPID 7，也会按同一份授权发送 Msg3。假设基站只成功译出甲的请求，便可在 Msg4 中返回与甲的上行 CCCH 内容对应的终端竞争解决标识。</p>
-        <p>对于本例的初始 CCCH 路径，终端比对的是所发 CCCH SDU 的前 48 位。甲匹配，确认竞争成功。乙不能把同一个临时标识当成成功凭据，须按竞争解决失败或超时规则处理。若两份 Msg3 都没有被正确解出，双方都可能需要重试。</p>
-        <p>回看四步的分工，<strong>机会标识帮助找到响应，前导标识帮助找到条目，竞争解决标识才核对本次请求</strong>。两步随机接入和非竞争接入有不同的消息组织。本课只走四步竞争接入，下一课继续拆解 Msg2 给出的上行定时调整。</p>
+        <p>Msg2 的匹配条目给出初始定时提前命令、上行授权和临时 C-RNTI。甲乙都可能按同一份授权，在 PUSCH 上发 Msg3。假设基站只成功读出甲的连接请求。</p>
+        <p>基站在 Msg4 返回与甲匹配的竞争解决标识。对这里的首次接入公共控制信道（CCCH）路径，手机要拿自己发出的 CCCH 数据单元前 48 位做比对。甲匹配才确认成功，乙按失败或超时规则处理。</p>
+        <p>回头看，机会标识帮忙找响应，前导标识帮忙选条目，最后的身份比对才解决这里的竞争。<a href="../lesson-30/">第 30 课</a>接着看 Msg2 给出的定时提前命令，为什么手机明明已经对准下行时钟，上行还得提前发？</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
