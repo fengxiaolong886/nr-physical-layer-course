@@ -4,9 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="两种波形都做 IFFT 并加 CP。用同一组 4 个输入符号，找出变换预编码究竟改变了什么。">
+  <meta name="description" content="手机发射时，平均功率相同的两段信号，对功放的要求可能差很多。让同一组 QPSK 符号走两条发送路径，看看峰值是怎么变的。">
   <title>第 11 课 · CP-OFDM 与 DFT-s-OFDM</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +32,7 @@
       <header class="lesson-header">
         <p class="lesson-context">无线波形与调制</p>
         <h1>CP-OFDM 与<br class="narrow-break">DFT-s-OFDM</h1>
-        <p class="dek">两种波形都做 IFFT 并加 CP。用同一组 4 个输入符号，找出变换预编码究竟改变了什么。</p>
+        <p class="dek">手机发射时，平均功率相同的两段信号，对功放的要求可能差很多。让同一组 QPSK 符号走两条发送路径，看看峰值是怎么变的。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +82,22 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>两条发送链</a>
+        <a href="#context"><span>1</span>两种上行波形</a>
         <a href="#first-path"><span>2</span>DFT 扩展</a>
-        <a href="#second-path"><span>3</span>峰均比算例</a>
-        <a href="#example"><span>4</span>接收与选择</a>
+        <a href="#second-path"><span>3</span>峰均功率比</a>
+        <a href="#example"><span>4</span>均衡与解扩</a>
       </nav>
       <div class="pdsch-intro">
-        <p>两种 NR 上行波形都会做 IFFT，也都会加循环前缀。为什么打开变换预编码后，终端发射的时域波形可能有更低的峰值？本课让同一组调制符号走两条链，再从接收端把差别找回来。</p>
-<p>在<a href="../lesson-09/">第 09 课</a>的 OFDM 生成链上，接入<a href="../lesson-10/">第 10 课</a>得到的调制符号。本课聚焦物理上行共享信道（Physical Uplink Shared Channel，PUSCH），比较单层的数据处理。最后用一个 4 符号、8 点 IFFT 的简化算例计算峰均功率比。</p>
+        <p>假设手机的功率放大器能在线性范围内输出的瞬时功率最高是 100 mW。一段波形的最高峰是平均功率的四倍。如果把平均功率设到 50 mW，峰顶就要冲到 200 mW，功放可能把它压扁。</p>
+        <p>为了留出余量，这个简化例子里平均功率最多只能取 25 mW。小区边缘的手机本来就希望发得更远，能不能改变波形，让峰值别那么突出？</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>两条数据发送链在哪里分开</h2>
-        <p><strong>带循环前缀的正交频分复用（Cyclic Prefix Orthogonal Frequency Division Multiplexing，CP-OFDM）</strong>直接把待映射的各个复数调制符号放进各自的子载波位置，再生成 OFDM 波形。<a href="../lesson-18/">第 18 课</a>的 PDSCH 就沿用这条基本思路。</p>
-        <p><strong>离散傅里叶变换扩展的正交频分复用（Discrete Fourier Transform Spread Orthogonal Frequency Division Multiplexing，DFT-s-OFDM）</strong>在映射到子载波之前，对一组调制符号多做一次 DFT。NR 把这个步骤称为<strong>变换预编码（Transform Precoding）</strong>。随后仍按 OFDM 的办法生成波形，包括 IFFT 与循环前缀（Cyclic Prefix，CP）。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">两种上行波形在哪一步分开？<small>CP-OFDM 与 DFT-s-OFDM</small></b></h2>
+        <p>把<a href="../lesson-10/">第 10 课</a>得到的复数星座点交给<a href="../lesson-09/">第 09 课</a>的 OFDM 发射机。现在由手机向基站发数据，走物理上行共享信道（PUSCH）。为方便比较，先只用一个空间层。</p>
+        <p>最直接的办法是给每个调制符号分一个子载波位置，再用 IFFT 把各条子载波叠成时域波形，最后加循环前缀（CP）。这条路径叫<strong>CP-OFDM</strong>。</p>
+        <p>另一种办法在放进子载波之前停一下。先把一组调制符号放在一起做离散傅里叶变换（DFT），把算出的结果放到刚才那些位置。多出的这一步叫<strong>变换预编码</strong>，这条路径叫 DFT-s-OFDM。</p>
+        <p>读图 1 时从右向左找。两条路径末尾都有 IFFT 和 CP。继续往左，第一次遇到不同的地方，就是手机改变各条子载波输入值的位置。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同样的输入，两种映射方式</strong><span>在子载波映射前分开</span></div>
           <ul class="channel-routes">
@@ -94,12 +106,14 @@
           </ul>
           <figcaption><span>图 1</span> 本图只展开单层数据分支，略去扰码、参考信号及空间权重。两条路径都用 N 点 IFFT 和 CP 生成发送块。</figcaption>
         </figure>
-
-        <p>变换预编码作用于<strong>同一层上的一组调制符号</strong>，把它们线性组合后交给频域映射。空间预编码用于处理层与天线端口之间的关系。两者处理的维度不同，<a href="../lesson-12/">第 12 课</a>和<a href="../lesson-27/">第 27 课</a>会再把它们放到完整发送处理链上。</p>
+        <p>所以，即使看到波形带有 CP，也无法判定手机用的是哪一条路径。要查的是<strong>子载波映射前有没有那次 DFT</strong>。</p>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>DFT 扩展让每个频点承载一组符号的组合</h2>
-        <p>设同一个 OFDM 符号时间内有 <strong>M 个调制符号</strong>待发送，PUSCH 分到 M 个相应的数据频点。关闭变换预编码时，第一个调制符号映射到一个频点，第二个映射到下一个，依此类推。开启变换预编码时，先做 <strong>M 点 DFT</strong>，再把 M 个变换结果映射到这 M 个位置。每个变换结果都可含来自多个输入符号的贡献。映射长度相同，映射的数值不同。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">先做 DFT 再做 IFFT，会抵消吗？<small>变换预编码与 DFT 扩展</small></b></h2>
+        <p>先拿两个符号 a、b 试一下。直接映射时，一个频点放 a，另一个放 b。做两点 DFT 时，忽略共同的缩放系数，两个频点改放 a + b 和 a − b。</p>
+        <p>这样一来，只改变 a，两个频点都会变化。原来只落在一个位置上的符号，现在对多个频点都有贡献，这就是「扩展」的含义。占用的频点仍然只有两个。</p>
+        <p>如果接下来原样做两点逆变换，确实能恢复 a 和 b。把和与差再相加，得到 2a。相减，得到 2b。补上缩放就回到了起点。</p>
+        <p>但手机通常只分到整个频率栅格中的一段。图 2 给它分了 12 个连续 PRB。先算这段里有多少个位置，再看生成整段时域波形用了多少个点。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>分清 M 点 DFT 和 N 点 IFFT</strong><span>以 12 个连续 PRB 为例</span></div>
           <ol class="signal-timeline course-flow">
@@ -109,17 +123,22 @@
           </ol>
           <figcaption><span>图 2</span> 本例选择普通的连续分配，忽略参考信号和其他避让，只观察一个用于数据的 OFDM 符号。</figcaption>
         </figure>
-
-        <p>M 由分配和适用规则决定，N 对应所采用的 OFDM 采样实现。此处规范要求分配的 RB 数只含 2、3、5 这些素因子。例中的 12 = 2² × 3 满足这个条件，变换长度 M = 144。当两级变换同长度，且中间没有改变频点次序或占用范围时，它们在归一化相配的前提下互逆。一般情况是较短的 DFT 结果映射到更长的 IFFT 栅格中的一部分位置，仍保留 OFDM 的资源栅格和循环前缀。</p>
+        <p>在本例纯数据的这一列里，每个 PRB 有 12 条子载波。12 × 12 = 144，所以先把 144 个调制符号变成 144 个频域值。这个数叫 M。</p>
+        <p>生成波形时，要把这些值放到更大的栅格里。本例只合成这一部手机的信号，其余位置填零，再做 N 点 IFFT。N 取决于子载波间隔和实现所选的采样率。</p>
+        <p><strong>M 决定一起变换多少个符号，N 决定有效段有多少个采样。</strong>中间插入了频点映射和补零，后面的逆变换就不能直接抵消前面的变换。</p>
+        <details class="derive"><summary>为什么例子选 12 个 RB，能改成 11 个吗？</summary>
+        <p>本课采用的 NR 变换预编码分配要求 RB 数只能含 2、3、5 这些素因子。12 = 2² × 3，可以用。11 本身是另一个素数，这种分配不能直接套用。关闭变换预编码时要按相应的资源分配规则重新判断。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>在同样平均功率下，算一次峰值</h2>
-        <p><strong>峰均功率比（Peak-to-Average Power Ratio，PAPR）</strong>衡量一个观察区间内的最大瞬时功率与平均功率之比。平均功率一样，PAPR 较高的波形有更大的采样峰值。实际发射机需要让功率放大器留出足够的线性余量，以免峰值被压缩或削顶。</p>
-        <p>用一个 8 点复基带算例。取 M = 4，N = 8，四个输入调制符号都取同一个单位能量的 QPSK 点 <strong>a = (1 + j) / √2</strong>。映射到 IFFT 的频点 0～3，其余四点为 0。选择这些编号是为了复算，本例不表示实际 NR 的资源占用。下文只观测 <strong>去掉 CP 的 8 个离散采样点</strong>，采用酉归一化的 4 点 DFT（系数 1/√4 = 1/2）和缩放 1/8 的 8 点 IFFT。</p>
-        <ul>
-        <li><strong>CP-OFDM。</strong> IFFT 的前四个输入都是 a，在第 0 个时域采样同相叠加，得到 <strong>4a / 8 = a / 2</strong>。该点功率是 <strong>1/4</strong>，也达到这个块的采样峰值。8 点平均功率为 <strong>1/16</strong>，PAPR 等于 <strong>4</strong>，即 <strong>6.02 dB</strong>。</li>
-        <li><strong>DFT-s-OFDM。</strong> 4 点 DFT 作用于四个相同的 a。频点 0 同相相加，结果为 <strong>2a</strong>，其余三个变换频点之和各自抵消为 0。映射后再做 8 点 IFFT，每个采样都等于 <strong>a / 4</strong>。峰值和平均功率都是 <strong>1/16</strong>，PAPR 等于 <strong>1</strong>，即 <strong>0 dB</strong>。</li>
-        </ul>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">为什么多做一次变换，峰值反而可能更低？<small>峰均功率比（PAPR）与功放回退</small></b></h2>
+        <p>第 09 课里，两根箭头朝向相反时会相消。现在倒过来想，四根箭头偶然指向同一个方向，长度就会相加。功率又与合成长度的平方成正比，于是波形会冒出一个很高的峰。</p>
+        <p>用观察区间里最大的瞬时功率除以平均功率，得到<strong>峰均功率比（PAPR）</strong>。把平均功率固定下来，就能只比较两条波形的峰有多高。</p>
+        <p>做个容易手算的实验。把 M 缩到 4，N 缩到 8。四个输入全选 QPSK 的同一个点 a = (1 + j) / √2，长度为 1。两条路径都用频点 0～3，其余四点填零，只看有效段的八个采样。</p>
+        <p><strong>直接映射</strong>时，第 0 个采样处四个频点都还没开始相对旋转。把四个 a 加在一起，再按本例 IFFT 的约定除以 8，得到 a/2。长度为 1/2，功率就是 1/4。四根箭头已经同向，其他时刻不会更高。</p>
+        <p><strong>先做 DFT</strong>时，四个相同的输入在第一个变换输出上同向相加，乘上归一化系数 1/2 得到 2a。其余三个输出中，箭头转满整数圈，求和都为零。</p>
+        <p>现在 IFFT 只有频点 0 上有一个 2a。每个采样都是 2a/8 = a/4，八个采样的功率全是 1/16。</p>
+        <p>图 3 把两条波形各自的平均功率都画在刻度 1。看上面一行的最高点，再看下面一行离虚线有多远。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一输入、同一平均功率，采样峰值不同</strong><span>虚线为平均功率 1</span></div>
         <div class="power-comparison">
@@ -138,13 +157,21 @@
         </div>
           <figcaption><span>图 3</span> 两行用相同的 0～4 功率比尺度。横轴是 8 点 IFFT 的采样编号，数值为采样功率除以该块平均功率。</figcaption>
         </figure>
-
-        <p>两条路径的平均功率相同，可用 Parseval 关系复核。两组 IFFT 输入的能量和都是 4，采用 1/N 的逆变换缩放时，时域平均功率是 <strong>4 / N² = 1/16</strong>。差别来自这份能量在时域样本上的分布。</p>
-        <p>这个算例特意让输入全相同，DFT 后只剩一个非零频点。随机调制符号、导频、采样率、滤波和实际波形测量条件都会影响统计结果。<strong>6.02 dB 与 0 dB 是这个例子里的离散样本结果。</strong> DFT-s-OFDM 在许多可比较的上行配置中可以降低典型 PAPR，但其收益要在相应配置下评估。</p>
+        <div class="steps">直接映射　(1/4) ÷ (1/16) = 4<br>先做 DFT　(1/16) ÷ (1/16) = 1</div>
+        <p>换成分贝，用 10 log₁₀ 计算，分别约为 6.02 dB 和 0 dB。0 dB 在这里表示峰值恰好等于平均值，手机一直在发射。</p>
+        <details class="derive"><summary>直接映射的平均功率为什么也是 1/16？</summary>
+        <p>同一有效窗口内，不同子载波彼此正交。把八个采样的功率取平均，交叉项抵消，每条子载波的平均功率可以直接相加。</p>
+        <p>直接映射有四条，每条幅度为 1/8，合起来是 4 × (1/8)² = 1/16。先做 DFT 只剩一条，幅度为 2/8，平方也是 1/16。这也可以用 Parseval 能量关系复核。</p>
+        </details>
+        <p><strong>是不是每次都能省 6 dB？</strong>这里特意选了四个相同的点。输入换成不同的星座点，DFT 后通常会剩下多个非零值。实际波形还要考虑参考信号、滤波和采样点之间的峰值。工程上要比较大量可比波形的峰值统计。</p>
+        <p>回到开头，降低平均发射功率给峰值留余量，叫功率回退。DFT-s-OFDM 在许多上行配置下能降低典型峰均比，因此有机会减少所需回退。能减少多少还取决于功放和发射质量要求。</p>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>接收端怎样还原，系统怎样选用</h2>
-        <p>基站接收两种波形时都要做同步，选定有效窗口，做 N 点 FFT，提取本次分配的频点，并用解调参考信号（Demodulation Reference Signal，DMRS）等估计信道。在频域均衡后，关闭变换预编码的路径可直接对恢复出的调制符号做软解调。开启的路径还需要先恢复 DFT 前的调制符号。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">基站怎样还原原来的星座点？<small>频域均衡、IDFT 解扩与波形选择</small></b></h2>
+        <p>设手机用刚才的两点例子发出了 a + b 和 a − b。第一条子载波的信道增益为 1，第二条为 0.5。基站去 CP、做 FFT，取出这两个频点，拿到的就是 a + b 和 0.5 × (a − b)。</p>
+        <p>如果现在就把它们相加，结果是 1.5a + 0.5b。本来希望 b 消失，它却留下来了。原因很具体，第二项中的 −b 只剩了一半。</p>
+        <p>基站可以借助已知的解调参考信号（DMRS）估计各频点的信道。先做频域均衡，在这个无噪声例子中把第二项乘回 2。再做逆变换（IDFT），就能把 a 和 b 分开。这一步叫解扩。</p>
+        <p>看图 4，沿两条路径找到「软解调」。在判断每一位更像 0 还是 1 之前，哪条路径还得先恢复原来的星座点？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>接收端在频域均衡后分流</strong><span>单层接收示意</span></div>
           <ul class="channel-routes">
@@ -153,10 +180,13 @@
           </ul>
           <figcaption><span>图 4</span> 图中用逐子载波均衡加 IDFT 描述基本恢复过程。规范约定了发送波形，接收机可以采用不同的等效实现。</figcaption>
         </figure>
-
-        <p><strong>为什么先均衡再解扩？</strong> 每个已映射频点都经历了各自的复数信道。频域均衡先补偿这些不同的权重。IDFT 再把经过 DFT 扩展的组合还原为原调制符号；若在做基本恢复时跳过频域补偿，频率选择性带来的权重变化会在解扩后的符号之间表现出来。</p>
-        <p>在 NR 中，终端是否对一次 PUSCH 使用变换预编码，要按适用的高层配置和授权场景确定。例如在满足 §6.1.3 所列调度条件的 DCI 0_1 下，若专用 PUSCH 配置提供了 <strong><code>transformPrecoder</code></strong>，终端按该参数判断开启或关闭。在此 DCI 0_1 场景中，若专用配置未提供该字段，则按共同配置中的 Msg3 参数判断。同一条款所列的 DCI 0_0 场景也按高层参数 <code>msg3-transformPrecoder</code> 判断，随机接入与配置授权也各有适用路径。本例的 38.211 变换预编码处理采用单层。关闭该步骤后，可以按另行适用的配置和能力使用多层。</p>
-        <p>在工程上，若终端发射功率受限，较低的 PAPR 可能减小所需的功率回退。若系统计划使用多层上行或另一类频域分配，波形与资源选择还要满足对应的能力和配置约束。判读日志时，先看当次传输是否启用变换预编码，再核实资源、层数和调制编码。<a href="../lesson-19/">第 19 课</a>会把这些条件串入一次完整的 PUSCH 发送。</p>
+        <p>直接映射时，均衡后的值已经对应星座点。启用变换预编码时，还需要做 M 点 IDFT。图中给出的是一种基本接收方法。</p>
+        <p>在本课的 Release 17 PUSCH 场景中，启用变换预编码采用单层。若要同时发多条空间流，就要核对关闭变换预编码后的多层配置和终端能力。手机按配置和授权执行，不能单凭功率紧张就自行切换。</p>
+        <details class="derive"><summary>从调度日志哪里确认开关？</summary>
+        <p>在 TS 38.214 §6.1.3 规定的常规 DCI 0_1 调度场景中，先看专用 PUSCH 配置中的 transformPrecoder。该字段缺省时，再看公共配置中的 msg3-transformPrecoder。该条款对应的 DCI 0_0 场景按后一个参数判断。</p>
+        <p>随机接入和配置授权各有适用条件。<a href="../lesson-19/">第 19 课</a>会把波形选择接回完整的上行发送流程。</p>
+        </details>
+        <p>这一课把同一条流里的多个符号放在一起变换。<a href="../lesson-12/">下一课</a>换到下行，看看同一个时频位置上的两条流怎样共同使用发射支路。两种操作的名字都带「预编码」，处理的对象却不同。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
