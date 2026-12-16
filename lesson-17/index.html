@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="接着第 16 课的 BG2 算例，亲手追踪 RV0 和 RV2 各发送哪些位置，以及接收端怎样把软信息放回去。">
+  <meta name="description" content="从 12,000 个编码位置选出 7,776 位。先跟着发送端读一圈，再把两次收到的观测送回原来的位置。">
   <title>第 17 课 · Rate Matching、Interleaving 与 Redundancy Version</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">物理层数据处理</p>
         <h1>速率匹配、交织<br class="narrow-break">与冗余版本</h1>
-        <p class="dek">接着<a href="../lesson-16/">第 16 课</a>的 BG2 算例，亲手追踪 RV0 和 RV2 各发送哪些位置，以及接收端怎样把软信息放回去。</p>
+        <p class="dek">从 12,000 个编码位置选出 7,776 位。先跟着发送端读一圈，再把两次收到的观测送回原来的位置。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,19 +85,20 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>定输出长度</a>
-        <a href="#first-path"><span>2</span>选编码位置</a>
-        <a href="#second-path"><span>3</span>调制前交织</a>
-        <a href="#example"><span>4</span>恢复软信息</a>
+        <a href="#context"><span>1</span>速率匹配</a>
+        <a href="#first-path"><span>2</span>RV 与循环读取</a>
+        <a href="#second-path"><span>3</span>比特交织</a>
+        <a href="#example"><span>4</span>速率恢复</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-16/">第 16 课</a>算出一个 BG2 码块交给速率匹配 <strong>12,000</strong> 个位置，但<a href="../lesson-18/">第 18 课</a>的 PDSCH 只有 <strong>7,776</strong> 比特的实际发送容量。发送端怎么选这 7,776 比特？重传换一个冗余版本时，接收端又怎么知道哪些观测属于同一个编码位置？</p>
-<p>本课聚焦普通 DL-SCH 的 LDPC 速率匹配。沿用<a href="../lesson-14/">第 14 课</a>的单码字、单层 QPSK 配置，先定发多少，再追踪发哪一段，最后把接收到的软信息放回编码位置。</p>
+        <p><a href="../lesson-16/">第 16 课</a>得到了编码器的输出长度。现在假设手机第一次没解出来，基站想再发一次。这一次既可以让手机重看一些旧位置，也可以送来上次缺少的部分。</p>
+        <p>要做对这件事，双方得知道三个答案。要拿几位？从哪里拿？送到星座图之前有没有调整顺序？</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>每个码块的输出长度由本次资源决定</h2>
-        <p><strong>速率匹配（Rate Matching）</strong>把编码序列适配到本次传输能承载的长度。记单码字的编码比特预算为 <strong>G</strong>，第 r 个码块的输出长度为 <strong>E<sub>r</sub></strong>。实际用于 PDSCH 数据映射的 RE 数乘调制阶数 Q<sub>m</sub> 和该码字的层数 ν，得到 G。用于计算 TBS 的 RE 估算与这里的实际 RE 各有自己的计数规则，参见<a href="../lesson-14/">第 14 课</a>。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">这一次需要取出多少位？<small>速率匹配与码块输出长度 E</small></b></h2>
+        <p>先从空口往回数。<a href="../lesson-14/">第 14 课</a>的 3,888 个数据位置，每个位置发一个 QPSK 点。最后一级正好需要 7,776 个编码比特。给少了会空出位置，给多了这一轮就放不下。</p>
+        <p>速率匹配负责按这个目标从编码结果中选位。图 1 先找整个码字的预算 G，再看分配给第一个码块的 E₀。它们为什么正好相等？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从时频资源到每个码块的输出预算</strong><span>示例为单层 QPSK</span></div>
           <ol class="signal-timeline course-flow">
@@ -95,14 +109,16 @@
           </ol>
           <figcaption><span>图 1</span> 按从上到下的顺序确定预算。这里的 6 个 RE 是每 PRB 的 DMRS 开销，假设没有额外占用。</figcaption>
         </figure>
-
+        <p>因为小块只有一个码块。如果换成 16QAM 的大块，整个码字有 15,552 位，两个码块各拿 7,776 位。数字相同，分母变了。前一个 7,776 是整份，后一个却只是一半。</p>
+        <details class="derive"><summary>多个码块不能整除时怎样分？</summary>
         <p>普通的全码块发送中，把 G 先换算为 <strong>G / (νQ<sub>m</sub>)</strong> 个分配单位，再尽量均分给 C 个码块。若有余数，排在后面的码块各多一个单位。最后把每份乘回 νQ<sub>m</sub>，得到整数的 E<sub>r</sub>。这样每码块长度都与调制和层数的粒度一致。</p>
         <p>以<a href="../lesson-15/">第 15 课</a>的两个 BG1 码块为例。沿用<a href="../lesson-14/">第 14 课</a>的 MCS 15 初传配置，在 3,888 个数据 RE 上用 16QAM、单层，G = 15,552。均分后每块 E<sub>r</sub> = <strong>7,776</strong>。这两个码块各有 13,728 个 LDPC 输出位置，各自选 7,776 个比特，最后才接成一条 15,552 位的码字。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>RV 改变从循环缓冲区哪里开始读</h2>
-        <p>速率匹配输入 <strong>d</strong> 从 0 编号，已省去 LDPC 的前 2Z<sub>c</sub> 个固定打孔位置。本例的 BG2 有 Z<sub>c</sub> = 240，N = 12,000。DL-SCH 按有限缓冲区速率匹配（Limited-Buffer Rate Matching，LBRM）规则取 <strong>N<sub>cb</sub> = min(N, N<sub>ref</sub>)</strong>。本例假设参考上限 N<sub>ref</sub> 不小于 12,000，所以使用全长缓冲。若上限更小，就按缩短后的 N<sub>cb</sub> 计算起点和回绕。</p>
-        <p><strong>冗余版本（Redundancy Version，RV）</strong>给出起始索引 k₀。NR 先按基图与 RV 查系数，再以 N<sub>cb</sub> 与 N 的比值缩放。起点为 <strong>⌊系数 × N<sub>cb</sub> / N⌋ × Z<sub>c</sub></strong>。BG2 的系数为 0、13、25、43，BG1 为 0、17、33、56。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">换个版本，哪些位置会重发？<small>循环缓冲区与冗余版本（RV）</small></b></h2>
+        <p>把 12,000 个位置写成一圈，最后一个编号 11,999，再走一步就回到 0。这是本例不限制缓冲长度时的循环缓冲区。冗余版本 RV 指定起读位置，E 决定要收集多少个有效比特。</p>
+        <p>先看图 2 的 RV0 和 RV2。保持长度不变，起点从 0 移到哪里？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一个 BG2 码块的四个起点</strong><span>Ncb = N，Zc = 240</span></div>
           <div class="pdsch-grid-body">
@@ -118,9 +134,9 @@
           </div>
           <figcaption><span>图 2</span> 表内索引针对固定打孔之后的 d 序列。改变 RV 会移动读指针，本次 E 仍由资源预算决定。</figcaption>
         </figure>
-
-        <p>从 k₀ 开始顺序读。遇到 <strong>NULL</strong> 就跳过，读到末尾就回到索引 0，直到收集够 E 个比特。若 E 大于一轮内可选的非 NULL 位置数，某些位置就会被重复选中。若 E 较小，本次有些编码位置不发送。</p>
-        <p>本例中，104 个填充位在 LDPC 输入的末尾。从 c 的坐标减去固定打孔的 480 个位置，得到 d 中 <strong>1,816～1,919</strong> 为 NULL。以下区间均<strong>包含两端</strong>，假设两次传输的 E 都为 7,776。</p>
+        <p>RV2 从 6,000 起读。还有一条规则，遇到填充标记 NULL 就跳过，跳过的位置不占 7,776 的名额。</p>
+        <p><a href="../lesson-15/">第 15 课</a>留下的 104 个填充位在 2,400 位输入的尾部，原编号 2,296～2,399。<a href="../lesson-16/">第 16 课</a>固定打孔去掉前 480 个输出位置，因此现在要跳过 1,816～1,919。</p>
+        <p>图 3 两行都从左往右读。RV0 遇到了一段空位，RV2 则先遇到了缓冲区末尾。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同一个码块的两次读取</strong><span>从左到右按读取顺序</span></div>
           <div class="pdsch-grid-body">
@@ -134,13 +150,18 @@
           </div>
           <figcaption><span>图 3</span> RV0 跳过 104 个 NULL。RV2 在末尾绕回 0，收满 E 时还未到 NULL 区间。</figcaption>
         </figure>
-
-        <p>RV2 和 RV0 的交集是 <strong>0～1,775</strong> 与 <strong>6,000～7,879</strong>，合计 <strong>3,656</strong> 个位置。RV2 另给出 <strong>4,120</strong> 个新位置，两次共覆盖 <strong>11,896</strong> 个非 NULL 位置。这组覆盖来自本例的 E、基图、缓冲长度和 RV，其他资源预算下覆盖会变化。固定打孔的 480 位仍无直接信道观测。</p>
+        <div class="steps">RV0　先读 1,816 位，跳过 104 位，再读 5,960 位，到 7,879 停下。<br>RV2　先读 6,000 位，绕回开头再读 1,776 位，到 1,775 停下。</div>
+        <p>两次都包含 0～1,775 和 6,000～7,879，共 1,776 + 1,880 = 3,656 个位置。第二次真正新增 7,776 − 3,656 = 4,120 个，合起来覆盖 11,896 个位置，恰好是本例所有非 NULL 位置。</p>
+        <details class="derive"><summary>换一组资源，还会刚好覆盖全部吗？</summary>
+        <p>速率匹配输入 <strong>d</strong> 从 0 编号，已省去 LDPC 的前 2Z<sub>c</sub> 个固定打孔位置。本例的 BG2 有 Z<sub>c</sub> = 240，N = 12,000。DL-SCH 按有限缓冲区速率匹配（Limited-Buffer Rate Matching，LBRM）规则取 <strong>N<sub>cb</sub> = min(N, N<sub>ref</sub>)</strong>。本例假设参考上限 N<sub>ref</sub> 不小于 12,000，所以使用全长缓冲。若上限更小，就按缩短后的 N<sub>cb</sub> 计算起点和回绕。</p>
+        <p><strong>冗余版本（Redundancy Version，RV）</strong>给出起始索引 k₀。NR 先按基图与 RV 查系数，再以 N<sub>cb</sub> 与 N 的比值缩放。起点为 <strong>⌊系数 × N<sub>cb</sub> / N⌋ × Z<sub>c</sub></strong>。BG2 的系数为 0、13、25、43，BG1 为 0、17、33、56。</p>
         <p>在第一轮 RV0 中，如果把本例的 DMRS 从一个位置增至两个，G 和 E 都降到 <strong>7,488</strong>，而 TBS 仍为 2,280。这时 RV0 的第二段只读到 <strong>7,591</strong>。这个变化只缩短了读取范围，RV0 仍从 0 起步。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>交织重排比特，再交给调制</h2>
-        <p><strong>比特交织（Bit Interleaving）</strong>改变已选比特的顺序。把选出的序列 e 按行填入 Q<sub>m</sub> 行，每行 E/Q<sub>m</sub> 项，再按列读出 f。每一列的 Q<sub>m</sub> 个位置成为交织输出中连续的一组比特。对于 QPSK，矩阵有两行。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">选出的位按什么顺序配对？<small>比特交织与调制标签</small></b></h2>
+        <p>先把 7,776 缩到 8。按选出顺序叫 e₀ 到 e₇。如果直接两两配对，第一对会是 e₀、e₁。实际这一步先把八位分成两行，每行四位。</p>
+        <p>看图 4，用手指横着填完第一行和第二行。现在改成竖着一列一列地读。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>用 8 位演示 QPSK 交织</strong><span>Qm = 2，E = 8</span></div>
           <div class="pdsch-grid-body">
@@ -154,13 +175,16 @@
           </div>
           <figcaption><span>图 4</span> 先从左到右填完第一行，再填第二行。读出时每列先上后下，依次输出四对。</figcaption>
         </figure>
-
-        <p>输出顺序是 <strong>e₀、e₄、e₁、e₅、e₂、e₆、e₃、e₇</strong>。本例的实际矩阵每行 <strong>3,888</strong> 项，开头一对是 <strong>e₀、e₃₈₈₈</strong>。用 RV0 反查，它们分别来自 <strong>d₀</strong> 和 <strong>d₃₉₉₂</strong>。两个相距很远的编码位置经交织一起进入首个调制比特组，随后<a href="../lesson-12/">加扰和调制</a>按照码字顺序处理。</p>
-        <p>高阶 QAM 的不同标签位可能有不同的软判决可靠性。交织规定哪些编码位置分配给这些调制位。Q<sub>m</sub> 改变时行数随之改变，接收端必须按本次调制阶数逆转。整个过程保留已选比特的数目和取值，新增冗余来自编码，重复由循环读取产生。</p>
+        <div class="steps">第一个点　e₀、e₄<br>第二个点　e₁、e₅<br>第三个点　e₂、e₆<br>第四个点　e₃、e₇</div>
+        <p>这个重排叫交织。数量仍是八位。换到高阶调制，标签中决定方向和远近的位，可靠程度可能不同。交织规则规定哪部分编码位进入哪个标签位置。接收时也要按同样的行数拆回来。</p>
+        <details class="derive"><summary>换成 16QAM，行列怎样改变？</summary>
+        <p>同样八位，四行两列。第一列依次读 e₀、e₂、e₄、e₆，第二列读 e₁、e₃、e₅、e₇。改变的是每个调制符号对应的位数，和 RV 从哪里开始选位是两件事。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>接收端沿索引恢复，再合并软观测</h2>
-        <p>接收端先做软解调并解除加扰，再按码块长度拆开码字的软信息，逆转每块的交织。此时软信息与选位顺序 e 对齐。依据 RV、N<sub>cb</sub> 和 NULL 位置重做相同的选位，把每项软信息放回对应的编码位置。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">两次收到的第一位能相加吗？<small>逆交织、速率恢复与软合并</small></b></h2>
+        <p>第一次用 RV0，第二次用 RV2。就算已经撤销交织，两串里的首位也分别指向 0 和 6,000。它们提供的是两个不同问题的证据，不能直接合在一起。</p>
+        <p>图 5 里先找恢复顺序的步骤，再找恢复原编码位置的步骤。只有位置对上，才谈得上合并。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>把一串软信息放回译码器</strong><span>从调制位坐标回到编码位置</span></div>
           <ol class="signal-timeline course-flow">
@@ -171,9 +195,9 @@
           </ol>
           <figcaption><span>图 5</span> 重传时须按同一传输块、码块和编码位置归并。只比较两次输出序列中的先后顺序会对错位置。</figcaption>
         </figure>
-
         <p>例如取 LLR 大于 0 表示倾向 0。若两次对同一编码位 d₆₀₀₀ 得到独立且同尺度的 LLR <strong>+1.2</strong>、<strong>+0.8</strong>，可以合并为 <strong>+2.0</strong>。RV2 新覆盖的 d₉₀₀₀ 则是首次得到观测。实际接收机还会根据缓存和量化实现处理这些度量。HARQ 过程、反馈与重传状态将在后续课程展开。</p>
-        <p>下一步进入<a href="../lesson-18/">第 18 课《PDSCH 完整数据处理流程》</a>，把 DCI、TBS、编码、速率匹配、资源映射和接收端恢复放回同一条链路。</p>
+        <p>没有观测的未知位先给零置信度，已知为零的填充位则可以提供明确先验。前者是「不知道」，后者是「知道它为零」。混淆两者会给译码器错误提示。</p>
+        <p><a href="../lesson-18/">第 18 课</a>将把这次选位接回一条完整下行链，从手机收到调度指令开始，一直走到交付传输块。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
