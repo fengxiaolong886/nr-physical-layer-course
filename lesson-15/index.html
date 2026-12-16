@@ -144,7 +144,7 @@
         </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span><b class="topic">为什么两块装的原始数据不同？<small>码块 CRC、提升尺寸与填充位</small></b></h2>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">两段各装多少原始数据？<small>码块 CRC、提升尺寸与填充位</small></b></h2>
         <p>先算小块。2,280 + 16 = 2,296，选 BG2，一个码块就够，不再加码块 CRC。但编码器可用的输入长度只有若干档。这里最近的可用长度为 2,400，剩下 104 个位置用填充位占住。</p>
         <p>再算大块。8,968 + 24 = 8,992，选 BG1。单块放不下，分两段，每段取 4,496 位。注意是把<strong>加完 TB 校验的整串</strong>对半分。</p>
         <div class="steps">第一段　4,496 位原始数据<br>第二段　4,472 位原始数据 + 24 位 TB 校验<br>每段再加 24 位码块校验 → 4,520 位</div>
@@ -173,7 +173,7 @@
         </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span><b class="topic">分段都通过，还要检查整块吗？<small>码块重组与 TB 校验</small></b></h2>
+        <h2 id="example-heading"><span>4</span><b class="topic">为何还要检查整块？<small>码块重组与 TB 校验</small></b></h2>
         <p>要。两种 CRC 各自检查当初计算时覆盖的那段内容。把属于码块的校验也拼回 TB，会让整块检查的输入比发送时多出 48 位。</p>
         <p>顺着图 4 的两条路径分别往回走。每块先识别 56 个填充位置，再核验并去掉 24 位局部校验。到哪一步才可以接回原序列？</p>
         <figure class="figure shaded">

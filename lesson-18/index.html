@@ -98,7 +98,7 @@
       </div>
 
       <section class="reading-section pdsch-section" id="inputs" aria-labelledby="inputs-heading">
-        <h2 id="inputs-heading"><span>1</span><b class="topic">手机还没收数据，先知道什么？<small>PDSCH 调度与接收配置</small></b></h2>
+        <h2 id="inputs-heading"><span>1</span><b class="topic">接收前能确定什么？<small>PDSCH 调度与接收配置</small></b></h2>
         <p>物理下行共享信道（PDSCH）承载这份数据。手机要先找对时间和频率，再知道如何解释这些位置上的信号。只有一张资源分配图，仍然不知道一个星座点该读成几位。</p>
         <p><strong>PDCCH（Physical Downlink Control Channel，物理下行控制信道）</strong>传送本例的下行控制信息（Downlink Control Information，DCI）。终端解出 DCI 后，结合已有的无线资源控制（Radio Resource Control，RRC）配置，确定本次 PDSCH 的时频位置、调制编码和解调用到的参数。控制信息让终端知道如何接收，PDSCH 负责承载数据。</p>
         <p>设控制在时隙 n 到达，数据在 n+1。先从配置里找三项。PRB 8～31 决定频率宽度，符号 0～13 决定时长，表 1 的 MCS 4 让双方约定按 QPSK 和目标编码率 308/1,024 处理。</p>
@@ -150,7 +150,7 @@
       </section>
 
       <section class="reading-section pdsch-section" id="transmit" aria-labelledby="transmit-heading">
-        <h2 id="transmit-heading"><span>3</span><b class="topic">基站怎样把比特送上天线？<small>DL-SCH 编码、PDSCH 映射与 OFDM</small></b></h2>
+        <h2 id="transmit-heading"><span>3</span><b class="topic">基站怎样把比特送上天线？<small>下行编码、映射与 OFDM</small></b></h2>
         <p>先看发送链，找到长度最大的那一站。它在调制之前还是之后？找到了就从那里往前看为什么会变长，往后看为什么又缩短。</p>
         <figure class="figure shaded">
   <div class="diagram-heading"><strong>基站发送链</strong><span>从上往下</span></div>
