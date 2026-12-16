@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="用两份同一时隙收到的 DCI，逐项算出下行接收、上行发送和反馈的时间、资源与传输块大小。">
+  <meta name="description" content="同一个时隙收到两条指令，一条让手机收，另一条让手机发。把它们分别放上时间轴，再定位到具体的资源块。">
   <title>第 21 课 · DCI：控制信息与资源授权</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">控制信道与协议过程</p>
         <h1>DCI<br class="narrow-break">控制信息与资源授权</h1>
-        <p class="dek">用两份同一时隙收到的 DCI，逐项算出下行接收、上行发送和反馈的时间、资源与传输块大小。</p>
+        <p class="dek">同一个时隙收到两条指令，一条让手机收，另一条让手机发。把它们分别放上时间轴，再定位到具体的资源块。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,19 +85,20 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>辨认格式</a>
-        <a href="#first-path"><span>2</span>还原网格</a>
-        <a href="#second-path"><span>3</span>算 TBS</a>
-        <a href="#example"><span>4</span>执行授权</a>
+        <a href="#context"><span>1</span>DCI 格式</a>
+        <a href="#first-path"><span>2</span>时频分配</a>
+        <a href="#second-path"><span>3</span>块长与进程</a>
+        <a href="#example"><span>4</span>反馈时序</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-20/">第 20 课</a>的终端经过盲检，得到一串有效的 DCI 比特。它接下来怎样知道要在哪几个 PRB 接收下行，又要在哪个时隙发上行？同样是 24 个 PRB，少两个符号又会让 TBS 变多少？</p>
-<p><strong>DCI（Downlink Control Information，下行控制信息）</strong>由基站通过 PDCCH 发给终端。它既能描述下行数据分配，也能给出上行发送授权。本课用同一个控制时隙的两份独立 DCI，把字段逐项还原成时隙、符号、RB 和编码参数。</p>
+        <p><a href="../lesson-20/">第 20 课</a>解决了去哪里找控制消息。现在切换到支持 DCI 1_1 和 0_1 的终端专用搜索空间。假设手机在时隙 10 读对了这两份消息，上下行都用 30 kHz，相关时隙可用，处理时间足够。</p>
+        <p>这一次先在纸上写下三个动作。接收下行数据、发送上行数据、确认刚才的下行结果。三个动作各从哪个时隙开始计时？</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>先辨认 DCI 格式和配置上下文</h2>
-        <p><a href="../lesson-20/">第 20 课</a>解释了如何找到 PDCCH 候选并通过适用 RNTI 的 CRC 检查。终端还要按该搜索空间允许的格式和当前配置解释净荷。常见的 <strong>1_0、1_1</strong> 用于调度 PDSCH，<strong>0_0、0_1</strong> 用于调度 PUSCH。1_0、0_0 是回退格式，通常提供较基本的字段。1_1、0_1 可在适用配置下指示更多参数，字段长度和是否存在由规范及配置共同确定。在本例这对格式中，净荷开头的格式识别位对 0_1 取 0，对 1_1 取 1。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">上行授权为什么也走下行？<small>DCI 1_1 与 0_1 的方向</small></b></h2>
+        <p>先看谁在做决定。基站决定下行发给谁，也要协调不同手机的上行，避免它们未经安排就占用同一批资源。因此两条指令都由基站发给手机。</p>
+        <p>图 1 先看第一行控制消息的方向，再只看末尾是谁在发数据。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一份上行授权为什么走下行</strong><span>消息方向与数据方向</span></div>
           <ul class="channel-routes">
@@ -94,12 +108,15 @@
           </ul>
           <figcaption><span>图 1</span> 两种 DCI 均从基站发往终端。数据方向由 DCI 的用途决定。</figcaption>
         </figure>
-
+        <p>本例用 1_1 告诉手机怎样收 PDSCH，用 0_1 告诉它怎样发 PUSCH。读到「上行」时，要分清记录指的是控制消息本身，还是它安排的那次传输。</p>
+        <details class="derive"><summary>为什么没有沿用上一课的两个候选？</summary>
         <p>这里切换了搜索空间。<a href="../lesson-20/">第 20 课</a>的 Type 3 公共搜索空间示例监听 DCI 0_0 和 1_0。本课在主小区使用 C-RNTI，另配置终端专用搜索空间（USS）监听 DCI 0_1 和 1_1，且时隙 10 是它的监测时机。该小区已激活的下行 BWP 和上行 BWP 均含 <strong>52 个 RB</strong>，上下行 SCS 均为 <strong>30 kHz</strong>，采用普通 CP。以下两份 DCI 均在绝对时隙 <strong>10</strong> 收到。假设是 FDD、终端处理能力和时序满足要求、不跨载波、不切换 BWP，资源编号按各自激活的 BWP 单独计算。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>把时域和频域字段还原成网格</h2>
-        <p><strong>时域资源指派（Time Domain Resource Assignment，TDRA）</strong>字段选择适用时域表的一行。该行给出映射类型、时隙偏移和起始符号及长度，起点和长度可合并为 <strong>SLIV（Start and Length Indicator Value）</strong>。在这一组相同 Numerology 的条件下，PDSCH 目标时隙是 10 + K₀，PUSCH 目标时隙是 10 + K₂。K₀、K₂ 是查出的参数；TDRA 字段值本身是表索引。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">两个字段都是零，会撞在一起吗？<small>时域选行与频域 RIV 解码</small></b></h2>
+        <p>两份 DCI 的时间字段都是 0。按<a href="../lesson-08/">第 08 课</a>的规则，各自选第一行。下行表第一行给出 K₀ = 1，上行表第一行给出 K₂ = 3。选中同一个行号，却查了不同的表。</p>
+        <p>图 2 按列往下读，先加时隙偏移，再从 S 开始数 L 个符号。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两份 DCI 各查一张表</strong><span>示例的已配置数据行</span></div>
           <div class="pdsch-grid-body">
@@ -118,9 +135,9 @@
           </div>
           <figcaption><span>图 2</span> 索引从 0 开始计数。两张配置表各有至少两行，图中只展示各自的第 0 行。符号范围包含两端。</figcaption>
         </figure>
-
-        <p>例如下行表项的 SLIV 为 14 × (14 − 12 + 1) + 13 − 2 = 53，终端解回 S = 2、L = 12。映射类型 A 的 DMRS 位置以时隙为参考。本例首个 DMRS 配在符号 2，刚好落入两笔分配内。跨 Numerology 时，应按各信道的时隙编号规则换算。</p>
-        <p><strong>频域资源指派（Frequency Domain Resource Assignment，FDRA）</strong>要先认资源分配类型。本例两边都配置 <strong>Type 1</strong>，以 <strong>RIV（Resource Indication Value）</strong>表达连续分配。对于这两笔满足 L<sub>RB</sub> − 1 ≤ ⌊N<sub>BWP</sub>/2⌋ 的分配，RIV = N<sub>BWP</sub> × (L<sub>RB</sub> − 1) + RB<sub>start</sub>。52 RB 可组成 52 × 53 / 2 = 1,378 个连续区间，因此本例字段为 11 位。更长的分配使用 RIV 的另一分支。</p>
+        <div class="steps">下行　10 + 1 = 11，符号 2～13<br>上行　10 + 3 = 13，符号 0～13</div>
+        <p>频率方向也要先确认参照范围。本次两个方向各自的 BWP 都有 52 块。采用类型 1 连续分配，下行非交织、上行无跳频。本例两段都满足短区间的解码条件。</p>
+        <p>图 3 里找两次除法的余数。余数是起点，商还需要加几才是块数？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>还原激活的 BWP 内的连续分配</strong><span>本例下行非交织，上行无跳频</span></div>
           <div class="pdsch-grid-body">
@@ -137,12 +154,17 @@
           </div>
           <figcaption><span>图 3</span> 起止编号在各自 BWP 内独立计算。若需要载波坐标，还要结合激活的 BWP 的频域起点。</figcaption>
         </figure>
-
-        <p>下行使用非交织 VRB 到 PRB 映射，因此这次两种编号在 BWP 内直接对应。上行采用连续分配且关闭跳频。需要查某次授权为何落在另一段频率时，可以先比对 BWP 与 FDRA 类型，再看虚拟块映射或跳频设置。</p>
+        <div class="steps">1,204 = 52 × 23 + 8 → 从 8 起取 24 块<br>800 = 52 × 15 + 20 → 从 20 起取 16 块</div>
+        <p>上下行的局部编号虽然有重合，却在不同的传输时刻，也各自相对所在 BWP 编号。仅凭这两个编号范围不能判断发生了冲突。</p>
+        <details class="derive"><summary>怎样复算表中的 SLIV 和 RIV？</summary>
+        <p>例如下行表项的 SLIV 为 14 × (14 − 12 + 1) + 13 − 2 = 53，终端解回 S = 2、L = 12。映射类型 A 的 DMRS 位置以时隙为参考。本例首个 DMRS 配在符号 2，刚好落入两笔分配内。跨 Numerology 时，应按各信道的时隙编号规则换算。</p>
+        <p><strong>频域资源指派（Frequency Domain Resource Assignment，FDRA）</strong>要先认资源分配类型。本例两边都配置 <strong>Type 1</strong>，以 <strong>RIV（Resource Indication Value）</strong>表达连续分配。对于这两笔满足 L<sub>RB</sub> − 1 ≤ ⌊N<sub>BWP</sub>/2⌋ 的分配，RIV = N<sub>BWP</sub> × (L<sub>RB</sub> − 1) + RB<sub>start</sub>。52 RB 可组成 52 × 53 / 2 = 1,378 个连续区间，因此本例字段为 11 位。更长的分配使用 RIV 的另一分支。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>用 MCS 和资源确定 TBS，用 HARQ 字段确定处理上下文</h2>
-        <p>设两笔调度均使用相应的普通 MCS 表 1 的 <strong>MCS 4</strong>，单层、QPSK，目标编码率 308/1,024。假设各有一个 Type 1 单符号 DMRS 位置，只预留一个无数据 CDM 组，且无额外开销。上行关闭变换预编码，基线无 UCI 和 PT-RS，下行无额外保留资源或 PT-RS。每 RB 的 DMRS 开销都是 6 个 RE。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">同一个 MCS 能传一样多吗？<small>资源预算、TBS 与 HARQ 字段</small></b></h2>
+        <p>都用<a href="../lesson-14/">第 14 课</a>表 1 的 MCS 4，单层 QPSK，每个 PRB 扣 6 个 DMRS 位置，其他开销为零，上行不带控制信息。先猜一猜，哪边能放更多点？</p>
+        <p>下行每块只用 12 个符号，剩 138 格，但有 24 块。上行每块能用 14 个符号，剩 162 格，却只有 16 块。图 4 里先算实际容量，再找哪一列碰到了 156 的估算上限。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>同档 MCS 给出不同传输块</strong><span>沿用第 14 课的小块流程</span></div>
           <div class="pdsch-grid-body">
@@ -160,14 +182,20 @@
           </div>
           <figcaption><span>图 4</span> TBS 的每 RB 估算 RE 上限是 156。实际编码预算 G 按真正映射的 RE 数计算。</figcaption>
         </figure>
-
-        <p>算例中两个 Ninfo 都落入 16 位量化步长的区间。两笔调度的 QPSK 和目标编码率相同，但占用的 RB 数和符号数不同，因此 TBS 不同。上行可实际使用每 RB 162 个数据位置，TBS 计算使用每 RB 156 的上限。推导过程与查表规则见<a href="../lesson-14/">第 14 课</a>。</p>
+        <div class="steps">下行 G = 24 × 138 × 2 = 6,624 位<br>上行 G = 16 × 162 × 2 = 5,184 位</div>
+        <p>下行估算仍算 3,312 格，上行只算 16 × 156 = 2,496 格。两边分别乘以 2 × 308/1,024，按小块规则量化查表，得到 2,024 位和 1,544 位的传输块。</p>
+        <p>这些计算按新传输进行。翻看 HARQ 进程记录，先核对是不是原来的数据。如果是重传，就要保留原块长，按这轮资源决定如何选位。</p>
+        <details class="derive"><summary>只缩短下行占用的符号数会怎样？</summary>
         <p>再做一次单参数对照。保持下行 24 个 RB、MCS、层数、S = 2 和同样的 DMRS 开销，只把长度 L 从 12 改为 10。实际数据位置成为 24 × (12 × 10 − 6) = 2,736 RE，Ninfo 降到 1,645.875，按 16 位步长取 1,632，查表得 <strong>1,672 位 TBS</strong>，比原来的 2,024 位少 <strong>352</strong> 位。</p>
+        </details>
+        <details class="derive"><summary>进程号、NDI、RV 分别告诉接收机什么？</summary>
         <p><strong>HARQ 进程号</strong>让接收端找到对应的处理状态。对普通动态调度，<strong>NDI（New Data Indicator，新数据指示）</strong>相对同一进程之前的值发生切换时，通常指示新传输块；本例假定进程均有有效的先前状态，且 NDI 均发生切换。<strong>RV（Redundancy Version，冗余版本）</strong>决定码块速率匹配的读起点，本例两笔都用 RV0。HARQ 进程号归属本方向，两个方向用同一个数字也对应不同的状态。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>把授权变成接收、发送和反馈</h2>
-        <p>下行 DCI 还可指示 <strong>PRI（PUCCH Resource Indicator，PUCCH 资源指示）</strong>和 PDSCH 到 HARQ 反馈的时序。这里采用普通时隙级反馈，未配置 PUCCH 子时隙。将 dl-DataToUL-ACK 配置为 1、2、4、6，字段值 2 选到 K₁ = 4。终端在时隙 11 收到 PDSCH，因而在时隙 <strong>15</strong> 反馈，举例的 PRI = 3 交由 PUCCH 资源选择规则解释。假设此时只有一位 HARQ-ACK，资源集合有 8 项且没有重叠发送，就选择第 4 项。K₁ 的起算点与 K₀、K₂ 不同。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">反馈也从时隙 10 开始算吗？<small>K₀、K₂ 与反馈偏移 K₁</small></b></h2>
+        <p>必须先收到下行数据，才有结果可以反馈。手机查反馈列表 1、2、4、6，字段值 2 从零编号选第三项，得到 K₁ = 4。</p>
+        <p>沿图 5 的事件顺序读。到时隙 13 时手机发了一次上行数据，它会重置下行反馈的起算点吗？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>从时隙 10 的两份授权往后看</strong><span>相同 SCS 时直接相加</span></div>
           <ol class="signal-timeline course-flow">
@@ -178,8 +206,11 @@
           </ol>
           <figcaption><span>图 5</span> 偏移按各自的起点计算，均以时隙为单位。表内顺序沿时间向下。</figcaption>
         </figure>
-
+        <p>不会。本例用完整时隙计时，从收到 PDSCH 的时隙 11 起算，11 + 4 = 15。另一条上行授权有自己的起点，与这笔反馈分开处理。</p>
+        <details class="derive"><summary>只把下行 K₀ 改大一格，三个动作谁会移动？</summary>
         <p>如果 TDRA 改选另一行，且该行只把 K₀ 从 1 改为 2，PDSCH 改至时隙 12，反馈也随其移动到时隙 16。本例 TBS 不变，因为 TBS 所用的资源计数、层数与调制编码配置都没有改变。下行和上行完整链路分别见<a href="../lesson-18/">第 18 课</a>和<a href="../lesson-19/">第 19 课</a>。</p>
+        </details>
+        <p>时隙 15 已经找到了。控制消息还给了资源指示 PRI = 3。<a href="../lesson-22/">第 22 课</a>看看它为什么可能对应编号 17 的资源。</p>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
