@@ -4,9 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f8fc">
-  <meta name="description" content="一处控制资源有 8 个 CCE，终端会尝试哪些位置？从监测时隙算到候选的 CCE，再跟着终端完成盲检。">
+  <meta name="description" content="还没收到调度指令，手机怎么知道该去哪里找指令？跟着 8 个 CCE，找出两处需要尝试的候选位置。">
   <title>第 20 课 · PDCCH、CORESET 与 Search Space</title>
   <link rel="stylesheet" href="../styles.css?v=10">
+  <style>
+    .derive,.steps {margin:1.15em 0;border-left:3px solid var(--accent-dark);background:#f3f6fb;padding:0 14px;border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+    .derive summary {cursor:pointer;color:var(--accent-dark);font-weight:650;line-height:1.6;padding:12px 0;min-height:46px}
+    .derive[open] {padding-bottom:1px}
+    .steps {padding:12px 14px;line-height:1.85;font-variant-numeric:tabular-nums}
+    @media print {details.derive > * {display:block}}
+    .topic {font-weight:inherit;min-width:0;overflow-wrap:anywhere}
+    .topic small {display:block;margin-top:5px;font-size:.76em;line-height:1.5;color:var(--accent-dark);letter-spacing:0}
+    h2:has(.topic) > span {align-self:flex-start;margin-top:.18em}
+    .topic,.topic small {text-wrap:balance}
+    .derive p+p {margin-top:1em}
+    .derive {padding-inline:12px}
+  </style>
 </head>
 <body>
   <a class="skip-link" href="#lesson">跳到正文</a>
@@ -22,7 +35,7 @@
       <header class="lesson-header">
         <p class="lesson-context">控制信道与协议过程</p>
         <h1>PDCCH、CORESET<br class="narrow-break">与 Search Space</h1>
-        <p class="dek">一处控制资源有 8 个 CCE，终端会尝试哪些位置？从监测时隙算到候选的 CCE，再跟着终端完成盲检。</p>
+        <p class="dek">还没收到调度指令，手机怎么知道该去哪里找指令？跟着 8 个 CCE，找出两处需要尝试的候选位置。</p>
         <p class="reading-time"><span class="clock" aria-hidden="true"></span>约 30–45 分钟</p>
       </header>
       <details class="course-menu">
@@ -72,20 +85,21 @@
       </figure>
 
       <nav class="reading-nav course-chapters" aria-label="本课目录">
-        <a href="#context"><span>1</span>控制资源</a>
-        <a href="#first-path"><span>2</span>监测时机</a>
-        <a href="#second-path"><span>3</span>候选算例</a>
-        <a href="#example"><span>4</span>终端盲检</a>
+        <a href="#context"><span>1</span>控制资源集合</a>
+        <a href="#first-path"><span>2</span>搜索空间</a>
+        <a href="#second-path"><span>3</span>聚合等级</a>
+        <a href="#example"><span>4</span>盲检与确认</a>
       </nav>
       <div class="pdsch-intro">
-        <p><a href="../lesson-18/">第 18 课</a>和<a href="../lesson-19/">第 19 课</a>都从一份已经收到的 DCI 开始。终端还没看到调度消息时，怎样知道该去哪个时隙、哪些频率、哪些 CCE 试着译码？这要把控制信道、控制资源集合和搜索空间三层约定接起来。</p>
-<p>本课用一组 <strong>24 个 RB、2 个符号、8 个 CCE</strong> 的配置，算出两个实际候选位置，再跟着终端走完一次盲检。场景限于已激活的下行 BWP 内的一处已配置控制区域。</p>
+        <p>前两课一开始，手机已经拿到了下行分配或上行授权。现在退回一步。假如基站还得先发另一条指令告诉手机第一条指令在哪里，手机又该去哪里找那一条？</p>
+        <p>办法是提前约定一个有限范围和一套寻找规则。到点以后，手机只试约定的几种可能。下面按区域、时间、位置、确认四步走。</p>
       </div>
 
       <section class="reading-section pdsch-section" id="context" aria-labelledby="context-heading">
-        <h2 id="context-heading"><span>1</span>PDCCH 承载 DCI，CORESET 界定可用资源</h2>
-        <p><strong>PDCCH（Physical Downlink Control Channel，物理下行控制信道）</strong>承载下行控制信息 DCI。DCI 可用于通知终端在哪里接收 PDSCH、何时发送 PUSCH，或完成其他控制任务。发送端先做 CRC、Polar 编码和速率匹配，再加扰并用 QPSK 把比特送入选定候选位置。编码过程参见<a href="../lesson-16/">第 16 课</a>。</p>
-        <p><strong>CORESET（Control Resource Set，控制资源集合）</strong>描述一片 PDCCH 可以占用的资源以及 CCE 到 REG 的映射。普通配置的频域位图按每组 6 个 RB 选组，多个选中的组也可以彼此分开。CORESET 的时域长度为 1～3 个 OFDM 符号。普通配置下，3 符号长度要求 dmrs-TypeA-Position 取 3。选在时隙的哪个符号开始，则由关联搜索空间的监测时机给出。</p>
+        <h2 id="context-heading"><span>1</span><b class="topic">控制指令放在哪片资源里？<small>PDCCH、CORESET 与 CCE</small></b></h2>
+        <p>手机要读的内容叫下行控制信息（DCI），承载它的物理下行控制信道叫 PDCCH。基站先圈出一片可以放控制信道的区域，叫控制资源集合（CORESET）。知道区域，还不能确定这一刻里面哪一条是给自己的。</p>
+        <p>先给区域划小格。一个 RB 在一个 OFDM 符号上的部分叫一个资源元素组（REG），含 12 个 RE。六个 REG 组成一个控制信道元素（CCE），用来分配控制资源。</p>
+        <p>沿图 1 从最下面的物理位置往回看。假如区域宽 24 个连续 RB、长两个符号，你会算成 24 个 REG 还是 48 个？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>控制配置到无线资源</strong><span>同一个 CORESET 可关联多个搜索空间</span></div>
           <ol class="signal-timeline course-flow">
@@ -96,13 +110,17 @@
           </ol>
           <figcaption><span>图 1</span> 按从上到下的顺序，先定特定时频范围，再选候选和物理位置。</figcaption>
         </figure>
-
+        <div class="steps">24 × 2 = 48 个 REG<br>48 ÷ 6 = 8 个 CCE，编号 0～7</div>
+        <p>两列时间都要算进去。一个区域有 8 个 CCE，能容纳几个候选还取决于每个候选占几个、手机被要求尝试几个。</p>
+        <details class="derive"><summary>一个 CCE 能放多少编码比特？</summary>
         <p><strong>REG（Resource Element Group，资源元素组）</strong>在此处是 1 个 RB 跨 1 个 OFDM 符号。<strong>CCE（Control Channel Element，控制信道元素）</strong>由 6 个 REG 组成。对于本课的普通 PDCCH，每 REG 有 3 个 PDCCH DMRS RE 和 9 个数据 RE。因此每 CCE 承载 <strong>6 × 9 × 2 = 108</strong> 个速率匹配后的编码比特。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="first-path" aria-labelledby="first-path-heading">
-        <h2 id="first-path-heading"><span>2</span>搜索空间规定何时监听、尝试哪些候选</h2>
-        <p><strong>搜索空间集合（Search Space Set）</strong>关联一个 CORESET。配置包含监测时隙周期与偏移、连续监测的时隙数、时隙内监测起始符号，以及各聚合等级的候选数。搜索空间可分为公共搜索空间（<strong>Common Search Space，CSS</strong>）和 UE 专用搜索空间（<strong>UE-specific Search Space，USS</strong>）。此分类连同配置限制该尝试的 DCI 格式和 RNTI 类型。某些公共搜索空间也可以承载使用终端标识的调度。</p>
-        <p>在主小区的激活的下行 BWP（30 kHz SCS）配置一个 <strong>Type 3 CSS</strong>（SearchSpace 类型为 common），开启 dci-Format0-0-AndFormat1-0，监测 C-RNTI 对应的 DCI 0_0 和 1_0。它关联的 CORESET 占 24 个连续 RB，长度为 2 个符号。示例每 4 个时隙监测一次，偏移为 1，省略 SearchSpace 的 duration 字段（默认持续 1 个时隙），时隙内监测起点只设符号 0。假设相关时机都可用于接收下行控制，未触及监测能力上限。</p>
+        <h2 id="first-path-heading"><span>2</span><b class="topic">手机需要每个时隙都找吗？<small>搜索空间与监测时机</small></b></h2>
+        <p>把区域固定，约定从时隙 1 开始，每隔 4 个时隙看一次，每次只看一个时隙。从 0 开始数，第一次在 1，第二次在 5，下一次就是 9。</p>
+        <p>这类约定属于搜索空间集合（Search Space Set）。它关联一个 CORESET，并规定何时开始监听、每种候选大小尝试多少个等条件。</p>
+        <p>图 2 在时隙 1 的「监测起点」只标了符号 0。再看下一行，为什么还要接收符号 1？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>监测时机怎样落入时隙</strong><span>周期 4，偏移 1</span></div>
           <div class="pdsch-grid-body">
@@ -116,13 +134,18 @@
           </div>
           <figcaption><span>图 2</span> 表中时隙编号从 0 开始。监测标记只表示此次搜索空间的起始符号；接下来两个符号由 CORESET 长度决定。</figcaption>
         </figure>
-
+        <p>起点只告诉手机从哪里开始。关联区域长两个符号，所以从 0 开始要取 0、1。另一个搜索空间即使复用同一个区域，也可以有自己的监测时机。</p>
+        <details class="derive"><summary>本例属于哪种搜索空间？</summary>
+        <p><strong>搜索空间集合（Search Space Set）</strong>关联一个 CORESET。配置包含监测时隙周期与偏移、连续监测的时隙数、时隙内监测起始符号，以及各聚合等级的候选数。搜索空间可分为公共搜索空间（<strong>Common Search Space，CSS</strong>）和 UE 专用搜索空间（<strong>UE-specific Search Space，USS</strong>）。此分类连同配置限制该尝试的 DCI 格式和 RNTI 类型。某些公共搜索空间也可以承载使用终端标识的调度。</p>
+        <p>在主小区的激活的下行 BWP（30 kHz SCS）配置一个 <strong>Type 3 CSS</strong>（SearchSpace 类型为 common），开启 dci-Format0-0-AndFormat1-0，监测 C-RNTI 对应的 DCI 0_0 和 1_0。它关联的 CORESET 占 24 个连续 RB，长度为 2 个符号。示例每 4 个时隙监测一次，偏移为 1，省略 SearchSpace 的 duration 字段（默认持续 1 个时隙），时隙内监测起点只设符号 0。假设相关时机都可用于接收下行控制，未触及监测能力上限。</p>
         <p>对该搜索空间，监测时隙满足 <strong>(n − 1) mod 4 = 0</strong>，其中 n 是按对应 Numerology 连续计数的时隙号。时隙 1、5、9 等符合这个条件。CORESET 的 2 个符号与搜索空间的 1 个时隙是两个不同时间尺度。若仅把起始符号改成 1，在本例相同的适用条件下，监测仍发生在相同的时隙，但控制区域需要使用符号 1 和 2。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="second-path" aria-labelledby="second-path-heading">
-        <h2 id="second-path-heading"><span>3</span>把聚合等级换成候选和 REG</h2>
-        <p><strong>聚合等级（Aggregation Level，AL）</strong>记为 L，表示一个候选使用多少个 CCE。NR 支持 1、2、4、8、16，用哪些等级及每级监测多少候选要看搜索空间。本例 CORESET 有 <strong>24 × 2 = 48 个 REG</strong>，所以共有 <strong>8 个 CCE</strong>。设只监测 <strong>L = 2</strong> 的 <strong>M = 2</strong> 个候选。</p>
-        <p>公共搜索空间的候选计算中，散列项和载波指示项为 0。这个条件下，编号 m 的候选起点是 <strong>L × ⌊mN<sub>CCE</sub> / (LM)⌋</strong>，其中 m = 0、1，N<sub>CCE</sub> = 8。依次计算得到起点 <strong>0、4</strong>。每个候选向后占连续的 2 个逻辑 CCE。</p>
+        <h2 id="second-path-heading"><span>3</span><b class="topic">八个 CCE 要试几次？<small>聚合等级与 PDCCH 候选</small></b></h2>
+        <p>为了让一份控制信息更容易解出，基站可以分给它更多 CCE。一份候选使用的 CCE 数叫聚合等级（AL）。AL2 就是每个候选占两个。</p>
+        <p>8 个位置两两分组，能排出四组。可是本例的公共搜索空间在 AL2 只要求试两个候选。规则把起点分散在 0 和 4。</p>
+        <p>看图 3，沿 CCE 编号找到被选中的两组。空着的两组，能据此判断基站没有用它们吗？</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>两个 AL2 候选如何落在控制资源上</strong><span>从低到高显示 CCE</span></div>
           <div class="pdsch-grid-body">
@@ -136,13 +159,17 @@
           </div>
           <figcaption><span>图 3</span> 本例使用非交织 CCE 到 REG 映射。每项是两个 CCE 的逻辑分组。“无”只表示此级别没有该候选，不能据此判定这些 CCE 在空口空闲。</figcaption>
         </figure>
-
+        <p>不能。这里只说明本搜索空间的这一级候选用到 0、1 和 4、5。按图中的非交织映射，两组各占 12 个 REG，分别落在区域内 RB 0～5 和 12～17，横跨两个符号。</p>
+        <p>一个 REG 中 3 个 RE 用作参考，其余 9 个做 QPSK。一个 AL2 候选能放 2 × 6 × 9 × 2 = 216 个编码比特。若净荷不变而聚合等级升到 4，编码位置翻倍，同时占掉更多控制资源。</p>
+        <details class="derive"><summary>怎样按公式求起点和物理位置？</summary>
+        <p>公共搜索空间的候选计算中，散列项和载波指示项为 0。这个条件下，编号 m 的候选起点是 <strong>L × ⌊mN<sub>CCE</sub> / (LM)⌋</strong>，其中 m = 0、1，N<sub>CCE</sub> = 8。依次计算得到起点 <strong>0、4</strong>。每个候选向后占连续的 2 个逻辑 CCE。</p>
         <p>图中的 RB 从此 CORESET 最低频的 RB 开始相对编号。在其内部，<strong>REG 先按时间编号，再向更高频率推进</strong>，即 RB 0 的符号 0、1 是 REG 0、1，RB 1 的符号 0、1 是 REG 2、3。非交织映射下，CCE 0 由 REG 0～5 组成，覆盖 RB 0～2 的两个符号；CCE 1 紧接其后。因此候选 0 贯穿 RB 0～5 的两个符号。若改成适用的交织映射，逻辑 CCE 可以映射到分散的 REG bundle，候选的逻辑编号与物理落点仍要分别计算。</p>
-        <p>一个 AL2 候选可承载 <strong>216</strong> 个编码比特。若保持该 CORESET，将搜索空间改成允许<strong>两个 AL4 候选</strong>，两个起点仍为 0、4，但占用范围分别变为 CCE 0～3 与 4～7。每个候选可承载 <strong>432</strong> 个编码比特。在 DCI 大小与其余条件相当时，提高 AL 可给译码更多观测，但每份 PDCCH 会消耗更多 CCE。扩大 CORESET 可容纳更多逻辑 CCE，终端实际监测哪些候选仍受搜索空间配置和能力限制。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section" id="example" aria-labelledby="example-heading">
-        <h2 id="example-heading"><span>4</span>终端盲检候选，验出适用的 DCI</h2>
-        <p>终端已知可能的位置和允许的假设，但在尝试之前不知道基站这次到底发了几个 PDCCH、用了哪个候选、或对应哪种可监测的 DCI。这就是<strong>盲检（Blind Detection）</strong>。如果两个候选都没有发给该终端的适用控制信息，即使这次监测时机有效，也可能无 DCI 被接受。</p>
+        <h2 id="example-heading"><span>4</span><b class="topic">试出一串比特就算找到了吗？<small>盲检、Polar 译码与 RNTI</small></b></h2>
+        <p>手机知道该试哪里，却还不知道那里有没有给自己的指令。这就是「盲」的范围。每次尝试都受位置、格式和长度约束。</p>
+        <p>沿图 4 看一遍，先找到参考信号的作用，再找用终端标识检查的步骤。前者帮手机读出信号，后者帮它判断这条消息是否适用。</p>
         <figure class="figure shaded">
           <div class="diagram-heading"><strong>一次盲检怎样变成可执行的授权</strong><span>按候选分别处理</span></div>
           <ol class="signal-timeline course-flow">
@@ -153,8 +180,11 @@
           </ol>
           <figcaption><span>图 4</span> 一个候选只是一次允许尝试的位置。通不过 CRC 或格式检查的结果不会作为授权执行。</figcaption>
         </figure>
-
+        <p>手机用候选上的 DMRS 估计信道，均衡后得到软信息。按允许的长度假设恢复编码位置，做<a href="../lesson-16/">第 16 课</a>的 Polar 译码。基站用适用的无线网络临时标识（RNTI）处理了部分 CRC 位，手机按同一标识还原并校验，再检查格式与字段是否合理。</p>
+        <p>因此，某个候选没通过，不能直接判定数据信道出了错。可能这里只是没有适用的控制消息。<a href="../lesson-21/">第 21 课</a>从两条已通过检查的消息继续，分别读出上行和下行安排。</p>
+        <details class="derive"><summary>换到终端专用搜索空间，候选还在原处吗？</summary>
         <p>USS 的候选公式还含与 UE 标识和时隙相关的散列项。它可以改变候选起点，让不同终端的候选分布有所区别。同一 CORESET 上多个候选仍可能有重叠。实际监测也受每时隙或监测跨度的候选数、非重叠 CCE 数等能力约束。增大候选数和加密监测时机能增加调度选择，也会增加终端的监测工作。下一课再进入 DCI 字段如何给出资源授权。</p>
+        </details>
       </section>
       <section class="reading-section pdsch-section review" id="review" aria-labelledby="review-heading">
         <h2 id="review-heading">理解检查</h2>
